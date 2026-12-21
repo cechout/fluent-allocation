@@ -14,7 +14,7 @@ using WinUIEx;
 namespace FluentAllocation
 {
     // the app shell:
-    // the navigation pane and the Frame every page is shown in; it also owns the theme, since that reaches the
+    // the navigation pane, the page header and the Frame every page is shown in; it also owns the theme, since that reaches the
     // caption buttons beyond the page
     public sealed partial class MainWindow : Window
     {
@@ -26,6 +26,11 @@ namespace FluentAllocation
         private const double StartHeight = 620;
         private const double MinWidth = 340;
         private const double MinHeight = 620;
+
+        // --- page header ---
+        // left margins; (beside the hamburger button, and in line with the page while the pane is open)
+        private static readonly Thickness HeaderBesideButton = new(49, 4, 4, 0);
+        private static readonly Thickness HeaderBesidePane = new(12, 4, 4, 0);
 
         // --- title bar ---
         private const double TitleBarDeactivatedOpacity = 0.5; // TitleBarDeactivatedOpacity of the WinUI TitleBar
@@ -43,8 +48,9 @@ namespace FluentAllocation
             // the pickers need the window, and the first page asks for them while it is built
             App.FileDialogs = new FileDialogService(AppWindow.Id);
 
-            ShowPage(typeof(AllocationPage));
-            NavView.SelectedItem = NavView.MenuItems.OfType<NavigationViewItem>().First(item => (string)item.Tag == "Allocation");
+            NavigationViewItem startItem = NavView.MenuItems.OfType<NavigationViewItem>().First(item => (string)item.Tag == "Allocation");
+            ShowPage(startItem);
+            NavView.SelectedItem = startItem;
 
             // our own title bar in the client area; transparent caption buttons, so the Mica shows through
             AppWindow.TitleBar.ExtendsContentIntoTitleBar = true;
@@ -68,12 +74,12 @@ namespace FluentAllocation
 
         private void NavView_ItemInvoked(NavigationView sender, NavigationViewItemInvokedEventArgs args)
         {
-            Type? page = PageForTag(args.InvokedItemContainer.Tag?.ToString());
+            ShowPage(args.InvokedItemContainer);
+        }
 
-            // a second click on the item already shown would navigate the page onto itself
-            if (page == null || MainFrame.CurrentSourcePageType == page) return;
-
-            ShowPage(page);
+        private void NavView_DisplayModeChanged(NavigationView sender, NavigationViewDisplayModeChangedEventArgs args)
+        {
+            PageHeader.Margin = args.DisplayMode == NavigationViewDisplayMode.Minimal ? HeaderBesideButton : HeaderBesidePane;
         }
 
         private static Type? PageForTag(string? itemTag)
@@ -88,8 +94,15 @@ namespace FluentAllocation
             };
         }
 
-        private void ShowPage(Type page)
+        // shows the page of a navigation item under the items label
+        private void ShowPage(NavigationViewItemBase item)
         {
+            Type? page = PageForTag(item.Tag?.ToString());
+
+            // a second click on the item already shown would navigate the page onto itself
+            if (page == null || MainFrame.CurrentSourcePageType == page) return;
+
+            PageTitle.Text = item.Content?.ToString();
             MainFrame.Navigate(page, null, new SuppressNavigationTransitionInfo());
         }
 

@@ -7,30 +7,12 @@
     xmlns:ui="using:CommunityToolkit.WinUI">
 
     <!--
-        no page margin, so the cards scroll out at the window edge and the scroll bar sits on it
-        (the header and the cards carry the margins of the other pages themselves)
+        no page margin, so the cards scroll out at the edge of the page column and the scroll bar sits on it
+        (the cards carry the margins of the other pages themselves)
     -->
     <Grid>
-        <Grid.RowDefinitions>
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="*" />
-        </Grid.RowDefinitions>
-
-        <!--  page header  -->
-        <!--  (the left margin clears the navigation views hamburger button)  -->
-        <Grid
-            Grid.Row="0"
-            Height="38"
-            Margin="49,4,4,0">
-            <TextBlock
-                VerticalAlignment="Center"
-                Style="{ThemeResource SubtitleTextBlockStyle}"
-                Text="Settings" />
-        </Grid>
-
-        <ScrollViewer Grid.Row="1">
+        <ScrollViewer>
             <StackPanel
-                MaxWidth="1000"
                 Margin="4"
                 Spacing="4">
 

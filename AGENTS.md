@@ -76,6 +76,7 @@ The WPF version 1 predates these conventions and is left as it was written.
 ```text
 FluentAllocation/
 ├── Assets/       the app icon
+├── Controls/     SheetPreview, a few rows of a worksheet drawn in XAML for the help pages, laid out by SheetGrid
 ├── Distribution/ the channel the running build came from, installer or portable: AppDistribution
 ├── Engines/      the allocation, UI-free: SourceWorkbookReader, AllocationEngine, ResultWorkbookWriter, and
 │                 AllocationPipeline, which runs the three in one go
@@ -88,8 +89,10 @@ FluentAllocation/
 ├── Properties/   PublishProfiles, launchSettings
 ├── Services/     IFileDialogService and the Windows App SDK pickers behind it, so no view model touches a
 │                 picker
-├── ViewModels/   AllocationViewModel (the form and one run at a time, on the thread pool), SettingsViewModel
-└── Views/        AllocationPage, SourceHelpPage, InputHelpPage, SettingsPage
+├── ViewModels/   AllocationViewModel (the form and one run at a time, on the thread pool), HelpViewModel
+│                 (the step of a help section), SettingsViewModel
+└── Views/        AllocationPage, SourceHelpPage, InputHelpPage, SettingsPage, and HelpSteps, which shows the
+                  current step of a help page
 
 Kurszuteilung/
 ├── Classes/      the allocation pipeline and its helpers: EvaluateC runs it, Functions1 reads the workbook
@@ -108,10 +111,12 @@ Samples/          example source workbooks with made-up people: employees and va
 Setup/            the Inno Setup script of the WPF version 1 and the script that builds its installer
 ```
 
-`MainWindow` holds the `NavigationView` and the `Frame` the pages are shown in, extends into the title bar
-with a plain 32 px `Grid` rather than the WinUI `TitleBar`, carries Mica, applies the theme and sizes the window
-through `WinUIEx.WindowManager`. The navigation groups Allocation under General and the two help sections under
-Help, with Settings in the footer. Every page but the settings is cached, so it keeps its content across a
+`MainWindow` holds the `NavigationView`, the page header and the `Frame` the pages are shown in, extends into the
+title bar with a plain 32 px `Grid` rather than the WinUI `TitleBar`, carries Mica, applies the theme and sizes the
+window through `WinUIEx.WindowManager`. The navigation groups Allocation under General and the two help sections
+under Help, with Settings in the footer. The pane folds into the hamburger button and opens beside the page once
+the window is 640 wide; the header and the page sit in a column of at most 1016 (1000 of content), and the header
+takes its title from the navigation item. Every page but the settings is cached, so it keeps its content across a
 navigation.
 
 `.github/` holds the workflows, the issue and pull request templates and the public README.
@@ -169,7 +174,8 @@ silently never run.
 ## Test
 
 `FluentAllocation.Tests/` covers the reader, the allocation, the writer and whole runs against files on
-disk, both workbooks in `Samples/` under many seeds, and `AllocationViewModel` with the pickers faked. It targets plain `net10.0` and links the
+disk, both workbooks in `Samples/` under many seeds, `AllocationViewModel` with the pickers faked, and
+`HelpViewModel`. It targets plain `net10.0` and links the
 sources it tests rather than referencing the app, which is a `WinExe` on a Windows target framework and
 cannot be referenced from a plain library, so the suite runs on any dotnet runner. The lottery takes a
 `Random`, so a test seeds it.
