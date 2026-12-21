@@ -258,6 +258,11 @@ repository setting, not in the build.
   output.** Every component ships a package fragment that becomes part of the embedded WinRT manifest; deleting
   only the binaries leaves the manifest declaring classes that are gone, and the process does not start. The
   excluded component versions move together with `Microsoft.WindowsAppSDK`.
+- **`EnableMsixTooling=true` stays, although the app is unpackaged.** Without it a publish leaves
+  `FluentAllocation.pri` out, which holds every page; the build is green and the installed app crashes on start.
+  Both workflows fail when the file is missing from the publish output.
+- **Every `Microsoft.WindowsAppSDK` package stays on one version.** The metapackage and the components excluded
+  with `ExcludeAssets` move together; a dependabot pull request that raises only one side mixes two releases.
 - **Never prune the WinUI `.mui` locale folders.** `Microsoft.ui.xaml.dll` keeps its resources only there and
   loads the folder of the Windows UI language; without it the app dies the moment the visual tree is built.
 
