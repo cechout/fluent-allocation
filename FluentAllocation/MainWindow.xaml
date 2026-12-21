@@ -52,15 +52,15 @@
 
         <!--  navigation view  -->
         <!--
-            the pane opens beside the page once the window holds it and the full page column (240 + 1016),
+            the pane opens beside the page once the page keeps the 400 of the version 1 window (240 + 400),
             and folds into the hamburger button below that; there is no compact strip in between
         -->
         <NavigationView
             x:Name="NavView"
             Grid.Row="1"
-            CompactModeThresholdWidth="1256"
+            CompactModeThresholdWidth="640"
             DisplayModeChanged="NavView_DisplayModeChanged"
-            ExpandedModeThresholdWidth="1256"
+            ExpandedModeThresholdWidth="640"
             IsBackButtonVisible="Collapsed"
             IsSettingsVisible="False"
             ItemInvoked="NavView_ItemInvoked"

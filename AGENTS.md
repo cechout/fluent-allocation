@@ -115,7 +115,7 @@ Setup/            the Inno Setup script of the WPF version 1 and the script that
 title bar with a plain 32 px `Grid` rather than the WinUI `TitleBar`, carries Mica, applies the theme and sizes the
 window through `WinUIEx.WindowManager`. The navigation groups Allocation under General and the two help sections
 under Help, with Settings in the footer. The pane folds into the hamburger button and opens beside the page once
-the window is 1256 wide; the header and the page sit in a column of at most 1016 (1000 of content), and the header
+the window is 640 wide; the header and the page sit in a column of at most 1016 (1000 of content), and the header
 takes its title from the navigation item. Every page but the settings is cached, so it keeps its content across a
 navigation.
 
