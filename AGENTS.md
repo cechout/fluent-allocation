@@ -108,7 +108,8 @@ FluentAllocation.Tests/   the engine tests, plain net10.0, no reference to the a
 
 Samples/          example source workbooks with made-up people: employees and vacation weeks for the WinUI
                   version, students and courses for the WPF version 1
-Setup/            the Inno Setup script of the WPF version 1 and the script that builds its installer
+Setup/            the Inno Setup scripts of both versions, the marker of the portable zip, and the script that
+                  builds the installer of the WPF version 1
 ```
 
 `MainWindow` holds the `NavigationView`, the page header and the `Frame` the pages are shown in, extends into the
@@ -139,6 +140,14 @@ publishing a fresh checkout without one fails with `WMC1509` or `WMC9999`.
 
 ```powershell
 dotnet publish FluentAllocation/FluentAllocation.csproj --no-build -c Release -p:Platform=x64 -p:PublishProfile=win-x64
+```
+
+A version tag runs `release.yml`: it builds and publishes as above, compiles `Setup/FluentAllocation_Setup.iss` with
+Inno Setup 6 into `FluentAllocation_Installer.exe`, packs the publish output with `Setup/Portable/portable.txt` into
+`FluentAllocation_Portable_<version>.zip`, and drafts the release with both. Locally, after a publish:
+
+```powershell
+& "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" Setup\FluentAllocation_Setup.iss
 ```
 
 ### The WPF version 1
@@ -269,8 +278,12 @@ repository setting, not in the build.
 - **`<Version>` in a `.csproj` is the only place a version is written**, the WinUI one for v2.0.0 on and the WPF
   one for v1. The installer script reads it from there and passes it to Inno Setup, so the version in Installed
   apps can never drift from the app. It is bumped in its own release pull request, never in a feature branch.
-- **The installer name is a contract.** `Kurszuteilung_Installer.exe` is what the Inno Setup script produces and
-  what the release notes of the WPF version 1 tell people to download.
+- **The asset names are a contract.** `Kurszuteilung_Installer.exe` is what the Inno Setup script of the WPF
+  version 1 produces and what its release notes tell people to download; `FluentAllocation_Installer.exe` and
+  `FluentAllocation_Portable_<version>.zip` are the same for the WinUI version.
+- **The installer never ships `portable.txt` or a `Persistence` folder.** The marker moves the settings next to the
+  exe, which in Program Files nobody can write to; the `.iss` excludes both, and the zip gets the marker apart from
+  the publish output.
 - **The WPF version 1 never writes next to its executable.** An installed copy sits in Program Files, where a normal user
   cannot write; the database works from the per-user copy in `%LocalAppData%\Kurszuteilung`, which is also why the
   app runs without elevation.
