@@ -1,0 +1,89 @@
+# builds the win-x64 installer and the portable zip of the WinUI version and drafts a release for every
+# version tag, versioned from the csproj
+name: release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - name: checkout
+        uses: actions/checkout@v7
+
+      - name: setup dotnet
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: "10.0.x"
+
+      # reads the version once, so the csproj stays the only place it is bumped
+      - name: read version from csproj
+        id: version
+        shell: pwsh
+        run: |
+          $xml = [xml](Get-Content FluentAllocation/FluentAllocation.csproj)
+          $version = $xml.Project.PropertyGroup.Version | Where-Object { $_ } | Select-Object -First 1
+          "version=$version" >> $env:GITHUB_OUTPUT
+
+      # always the project, never FluentAllocation.slnx, which also holds the WPF version 1
+      # (WinUI 3 has no Any CPU, so every step names the platform)
+      - name: restore
+        run: dotnet restore FluentAllocation/FluentAllocation.csproj -p:Platform=x64 -r win-x64 -p:SelfContained=true
+
+      # one full pass; the XAML compiler needs it before a publish can resolve x:Bind types
+      - name: build win-x64
+        run: dotnet build FluentAllocation/FluentAllocation.csproj --no-restore -c Release -p:Platform=x64 -r win-x64 -p:SelfContained=true
+
+      # through win-x64.pubxml, so CI publishes exactly like a local publish, PublishTrimmed=false included
+      - name: publish win-x64
+        run: dotnet publish FluentAllocation/FluentAllocation.csproj --no-build -c Release -p:Platform=x64 -p:PublishProfile=win-x64
+
+      - name: install inno setup
+        run: choco install innosetup -y --no-progress
+
+      - name: compile installer
+        shell: pwsh
+        run: >
+          & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe"
+          /DMyAppVersion=${{ steps.version.outputs.version }}
+          Setup\FluentAllocation_Setup.iss
+
+      # portable: the publish output with the marker that moves the settings next to the exe; staged apart, so
+      # the marker never reaches the installer
+      # -Path $staging, not $staging/*, so the zip keeps its top level folder
+      - name: package portable zip
+        shell: pwsh
+        run: |
+          $staging = "Setup/Output/FluentAllocation_Portable_${{ steps.version.outputs.version }}"
+          New-Item -ItemType Directory -Force -Path $staging | Out-Null
+          Copy-Item -Path "FluentAllocation/bin/x64/Release/net10.0-windows10.0.19041.0/publish/win-x64/*" -Destination $staging -Recurse -Force
+          Copy-Item -Path "Setup/Portable/portable.txt" -Destination $staging -Force
+          Compress-Archive -Path $staging -DestinationPath "$staging.zip" -Force
+
+      - name: upload installer artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: FluentAllocation_Installer
+          path: Setup/Output/FluentAllocation_Installer.exe
+
+      - name: upload portable artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: FluentAllocation_Portable
+          path: Setup/Output/FluentAllocation_Portable_${{ steps.version.outputs.version }}.zip
+
+      # a draft only; the notes are rewritten by hand before it is published
+      - name: create draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: >
+          gh release create ${{ github.ref_name }}
+          Setup/Output/FluentAllocation_Installer.exe
+          Setup/Output/FluentAllocation_Portable_${{ steps.version.outputs.version }}.zip
+          --draft --generate-notes --title "Fluent Allocation ${{ github.ref_name }}"
