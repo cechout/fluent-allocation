@@ -7,23 +7,6 @@
     NavigationCacheMode="Required">
 
     <Grid>
-        <Grid.RowDefinitions>
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="*" />
-        </Grid.RowDefinitions>
-
-        <!--  page header  -->
-        <!--  (the left margin clears the navigation views hamburger button)  -->
-        <Grid
-            Grid.Row="0"
-            Height="38"
-            Margin="49,4,4,0">
-            <TextBlock
-                VerticalAlignment="Center"
-                Style="{ThemeResource SubtitleTextBlockStyle}"
-                Text="Allocation" />
-        </Grid>
-
         <!--  form  -->
         <!--
             the file buttons and Allocate sit in star rows as in version 1 and grow with the window; the grid
@@ -32,7 +15,6 @@
         -->
         <ScrollViewer
             x:Name="FormScroller"
-            Grid.Row="1"
             SizeChanged="FormScroller_SizeChanged">
             <Grid
                 x:Name="FormGrid"

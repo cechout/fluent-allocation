@@ -9,30 +9,17 @@
 
     <Grid>
         <Grid.RowDefinitions>
-            <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
-        <!--  page header  -->
-        <!--  (the left margin clears the navigation views hamburger button)  -->
-        <Grid
-            Grid.Row="0"
-            Height="38"
-            Margin="49,4,4,0">
-            <TextBlock
-                VerticalAlignment="Center"
-                Style="{ThemeResource SubtitleTextBlockStyle}"
-                Text="Input" />
-        </Grid>
-
         <!--  steps  -->
         <!--
-            one at a time, each the field of the allocation form over its explanation, as in version 1;
+            one at a time, each the field of the allocation form on a card over its explanation, as in version 1;
             the field is the real control, looking live but out of reach of the pointer, the keyboard and
             a screen reader
         -->
-        <Grid Grid.Row="1" Padding="8">
+        <Grid Padding="8">
 
             <!--  step 1: the source workbook  -->
             <Grid Visibility="{x:Bind local:HelpSteps.Show(ViewModel.CurrentStep, 0), Mode=OneWay}">
@@ -41,25 +28,27 @@
                     <RowDefinition Height="*" />
                 </Grid.RowDefinitions>
 
-                <StackPanel AutomationProperties.AccessibilityView="Raw" IsHitTestVisible="False">
-                    <TextBlock
-                        Margin="4,4,0,6"
-                        Style="{StaticResource BodyStrongTextBlockStyle}"
-                        Text="Source Workbook" />
-                    <Button
-                        HorizontalAlignment="Stretch"
-                        HorizontalContentAlignment="Stretch"
-                        IsTabStop="False">
-                        <Grid ColumnSpacing="8">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="Auto" />
-                                <ColumnDefinition Width="*" />
-                            </Grid.ColumnDefinitions>
-                            <FontIcon FontSize="16" Glyph="&#xE74E;" />
-                            <TextBlock Grid.Column="1" Text="Click to choose" />
-                        </Grid>
-                    </Button>
-                </StackPanel>
+                <Border Style="{StaticResource HelpStageStyle}">
+                    <StackPanel AutomationProperties.AccessibilityView="Raw" IsHitTestVisible="False">
+                        <TextBlock
+                            Margin="4,4,0,6"
+                            Style="{StaticResource BodyStrongTextBlockStyle}"
+                            Text="Source Workbook" />
+                        <Button
+                            HorizontalAlignment="Stretch"
+                            HorizontalContentAlignment="Stretch"
+                            IsTabStop="False">
+                            <Grid ColumnSpacing="8">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <FontIcon FontSize="16" Glyph="&#xE74E;" />
+                                <TextBlock Grid.Column="1" Text="Click to choose" />
+                            </Grid>
+                        </Button>
+                    </StackPanel>
+                </Border>
 
                 <ScrollViewer Grid.Row="1" Margin="0,16,0,0">
                     <StackPanel Margin="4,0" Spacing="8">
@@ -80,33 +69,35 @@
                     <RowDefinition Height="*" />
                 </Grid.RowDefinitions>
 
-                <StackPanel AutomationProperties.AccessibilityView="Raw" IsHitTestVisible="False">
-                    <TextBlock
-                        Margin="4,4,0,6"
-                        Style="{StaticResource BodyStrongTextBlockStyle}"
-                        Text="Result Workbook" />
-                    <controls:Segmented
-                        Margin="0,0,0,5"
-                        HorizontalAlignment="Stretch"
-                        IsTabStop="False"
-                        SelectedIndex="0">
-                        <controls:SegmentedItem Content="New File" IsTabStop="False" />
-                        <controls:SegmentedItem Content="Existing File" IsTabStop="False" />
-                    </controls:Segmented>
-                    <Button
-                        HorizontalAlignment="Stretch"
-                        HorizontalContentAlignment="Stretch"
-                        IsTabStop="False">
-                        <Grid ColumnSpacing="8">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="Auto" />
-                                <ColumnDefinition Width="*" />
-                            </Grid.ColumnDefinitions>
-                            <FontIcon FontSize="16" Glyph="&#xE74E;" />
-                            <TextBlock Grid.Column="1" Text="Click to choose" />
-                        </Grid>
-                    </Button>
-                </StackPanel>
+                <Border Style="{StaticResource HelpStageStyle}">
+                    <StackPanel AutomationProperties.AccessibilityView="Raw" IsHitTestVisible="False">
+                        <TextBlock
+                            Margin="4,4,0,6"
+                            Style="{StaticResource BodyStrongTextBlockStyle}"
+                            Text="Result Workbook" />
+                        <controls:Segmented
+                            Margin="0,0,0,5"
+                            HorizontalAlignment="Stretch"
+                            IsTabStop="False"
+                            SelectedIndex="0">
+                            <controls:SegmentedItem Content="New File" IsTabStop="False" />
+                            <controls:SegmentedItem Content="Existing File" IsTabStop="False" />
+                        </controls:Segmented>
+                        <Button
+                            HorizontalAlignment="Stretch"
+                            HorizontalContentAlignment="Stretch"
+                            IsTabStop="False">
+                            <Grid ColumnSpacing="8">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <FontIcon FontSize="16" Glyph="&#xE74E;" />
+                                <TextBlock Grid.Column="1" Text="Click to choose" />
+                            </Grid>
+                        </Button>
+                    </StackPanel>
+                </Border>
 
                 <ScrollViewer Grid.Row="1" Margin="0,16,0,0">
                     <StackPanel Margin="4,0" Spacing="8">
@@ -136,79 +127,81 @@
                     <RowDefinition Height="*" />
                 </Grid.RowDefinitions>
 
-                <Grid
-                    AutomationProperties.AccessibilityView="Raw"
-                    ColumnSpacing="4"
-                    IsHitTestVisible="False">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="*" />
-                    </Grid.ColumnDefinitions>
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="Auto" />
-                        <RowDefinition Height="Auto" />
-                        <RowDefinition Height="Auto" />
-                        <RowDefinition Height="Auto" />
-                        <RowDefinition Height="Auto" />
-                        <RowDefinition Height="Auto" />
-                    </Grid.RowDefinitions>
+                <Border Style="{StaticResource HelpStageStyle}">
+                    <Grid
+                        AutomationProperties.AccessibilityView="Raw"
+                        ColumnSpacing="4"
+                        IsHitTestVisible="False">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
 
-                    <TextBlock
-                        Grid.Row="0"
-                        Grid.Column="0"
-                        Margin="4,4,4,6"
-                        Text="Participants" />
-                    <NumberBox
-                        Grid.Row="1"
-                        Grid.Column="0"
-                        IsTabStop="False"
-                        SpinButtonPlacementMode="Inline"
-                        Value="100" />
-                    <TextBlock
-                        Grid.Row="0"
-                        Grid.Column="1"
-                        Margin="4,4,0,6"
-                        Text="Options" />
-                    <NumberBox
-                        Grid.Row="1"
-                        Grid.Column="1"
-                        IsTabStop="False"
-                        SpinButtonPlacementMode="Inline"
-                        Value="8" />
-                    <TextBlock
-                        Grid.Row="2"
-                        Grid.Column="0"
-                        Margin="4,8,4,6"
-                        Text="Attributes" />
-                    <NumberBox
-                        Grid.Row="3"
-                        Grid.Column="0"
-                        IsTabStop="False"
-                        SpinButtonPlacementMode="Inline"
-                        Value="1" />
-                    <TextBlock
-                        Grid.Row="2"
-                        Grid.Column="1"
-                        Margin="4,8,0,6"
-                        Text="Priorities" />
-                    <NumberBox
-                        Grid.Row="3"
-                        Grid.Column="1"
-                        IsTabStop="False"
-                        SpinButtonPlacementMode="Inline"
-                        Value="4" />
-                    <TextBlock
-                        Grid.Row="4"
-                        Grid.Column="0"
-                        Margin="4,8,4,6"
-                        Text="Options per Participant" />
-                    <NumberBox
-                        Grid.Row="5"
-                        Grid.Column="0"
-                        IsTabStop="False"
-                        SpinButtonPlacementMode="Inline"
-                        Value="2" />
-                </Grid>
+                        <TextBlock
+                            Grid.Row="0"
+                            Grid.Column="0"
+                            Margin="4,4,4,6"
+                            Text="Participants" />
+                        <NumberBox
+                            Grid.Row="1"
+                            Grid.Column="0"
+                            IsTabStop="False"
+                            SpinButtonPlacementMode="Inline"
+                            Value="100" />
+                        <TextBlock
+                            Grid.Row="0"
+                            Grid.Column="1"
+                            Margin="4,4,0,6"
+                            Text="Options" />
+                        <NumberBox
+                            Grid.Row="1"
+                            Grid.Column="1"
+                            IsTabStop="False"
+                            SpinButtonPlacementMode="Inline"
+                            Value="8" />
+                        <TextBlock
+                            Grid.Row="2"
+                            Grid.Column="0"
+                            Margin="4,8,4,6"
+                            Text="Attributes" />
+                        <NumberBox
+                            Grid.Row="3"
+                            Grid.Column="0"
+                            IsTabStop="False"
+                            SpinButtonPlacementMode="Inline"
+                            Value="1" />
+                        <TextBlock
+                            Grid.Row="2"
+                            Grid.Column="1"
+                            Margin="4,8,0,6"
+                            Text="Priorities" />
+                        <NumberBox
+                            Grid.Row="3"
+                            Grid.Column="1"
+                            IsTabStop="False"
+                            SpinButtonPlacementMode="Inline"
+                            Value="4" />
+                        <TextBlock
+                            Grid.Row="4"
+                            Grid.Column="0"
+                            Margin="4,8,4,6"
+                            Text="Options per Participant" />
+                        <NumberBox
+                            Grid.Row="5"
+                            Grid.Column="0"
+                            IsTabStop="False"
+                            SpinButtonPlacementMode="Inline"
+                            Value="2" />
+                    </Grid>
+                </Border>
 
                 <ScrollViewer Grid.Row="1" Margin="0,16,0,0">
                     <StackPanel Margin="4,0" Spacing="8">
@@ -233,26 +226,28 @@
                     <RowDefinition Height="*" />
                 </Grid.RowDefinitions>
 
-                <StackPanel AutomationProperties.AccessibilityView="Raw" IsHitTestVisible="False">
-                    <TextBlock
-                        Margin="4,4,0,6"
-                        Style="{StaticResource BodyStrongTextBlockStyle}"
-                        Text="Group by Attribute" />
-                    <Grid>
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="Auto" />
-                            <ColumnDefinition Width="*" />
-                        </Grid.ColumnDefinitions>
-                        <CheckBox
-                            MinWidth="0"
-                            IsChecked="True"
-                            IsTabStop="False" />
-                        <TextBox
-                            Grid.Column="1"
-                            IsTabStop="False"
-                            Text="Department" />
-                    </Grid>
-                </StackPanel>
+                <Border Style="{StaticResource HelpStageStyle}">
+                    <StackPanel AutomationProperties.AccessibilityView="Raw" IsHitTestVisible="False">
+                        <TextBlock
+                            Margin="4,4,0,6"
+                            Style="{StaticResource BodyStrongTextBlockStyle}"
+                            Text="Group by Attribute" />
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <CheckBox
+                                MinWidth="0"
+                                IsChecked="True"
+                                IsTabStop="False" />
+                            <TextBox
+                                Grid.Column="1"
+                                IsTabStop="False"
+                                Text="Department" />
+                        </Grid>
+                    </StackPanel>
+                </Border>
 
                 <ScrollViewer Grid.Row="1" Margin="0,16,0,0">
                     <StackPanel Margin="4,0" Spacing="8">
@@ -273,7 +268,7 @@
 
         <!--  back, the steps, next  -->
         <Grid
-            Grid.Row="2"
+            Grid.Row="1"
             Padding="8"
             ColumnSpacing="8">
             <Grid.ColumnDefinitions>

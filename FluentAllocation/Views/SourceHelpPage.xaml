@@ -9,29 +9,16 @@
 
     <Grid>
         <Grid.RowDefinitions>
-            <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
-        <!--  page header  -->
-        <!--  (the left margin clears the navigation views hamburger button)  -->
-        <Grid
-            Grid.Row="0"
-            Height="38"
-            Margin="49,4,4,0">
-            <TextBlock
-                VerticalAlignment="Center"
-                Style="{ThemeResource SubtitleTextBlockStyle}"
-                Text="Source Workbook" />
-        </Grid>
-
         <!--  steps  -->
         <!--
-            one at a time, each the picture of a sheet over its explanation, as in version 1; the picture
-            shrinks to the width it gets, the text scrolls
+            one at a time, each the picture of a sheet on a card over its explanation, as in version 1; the
+            picture fills the width and shrinks below its own, the text scrolls
         -->
-        <Grid Grid.Row="1" Padding="8">
+        <Grid Padding="8">
 
             <!--  step 1: the two sheets  -->
             <Grid Visibility="{x:Bind local:HelpSteps.Show(ViewModel.CurrentStep, 0), Mode=OneWay}">
@@ -40,34 +27,35 @@
                     <RowDefinition Height="*" />
                 </Grid.RowDefinitions>
 
-                <!--  sheet tabs  -->
-                <Border
-                    Padding="8"
-                    HorizontalAlignment="Left"
-                    Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
-                    BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
-                    BorderThickness="1"
-                    CornerRadius="4">
-                    <StackPanel Orientation="Horizontal" Spacing="16">
-                        <FontIcon
-                            VerticalAlignment="Center"
-                            FontSize="12"
-                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                            Glyph="&#xE76B;" />
-                        <FontIcon
-                            VerticalAlignment="Center"
-                            FontSize="12"
-                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                            Glyph="&#xE76C;" />
-                        <TextBlock VerticalAlignment="Center" Text="Participants" />
-                        <Border BorderBrush="{ThemeResource AccentFillColorDefaultBrush}" BorderThickness="0,0,0,2">
-                            <TextBlock FontWeight="SemiBold" Text="Options" />
-                        </Border>
-                        <FontIcon
-                            VerticalAlignment="Center"
-                            FontSize="12"
-                            Glyph="&#xE710;" />
-                    </StackPanel>
+                <Border Style="{StaticResource HelpStageStyle}">
+                    <!--  sheet tabs  -->
+                    <Border
+                        Padding="8"
+                        Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                        BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                        BorderThickness="1"
+                        CornerRadius="4">
+                        <StackPanel Orientation="Horizontal" Spacing="16">
+                            <FontIcon
+                                VerticalAlignment="Center"
+                                FontSize="12"
+                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                Glyph="&#xE76B;" />
+                            <FontIcon
+                                VerticalAlignment="Center"
+                                FontSize="12"
+                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                Glyph="&#xE76C;" />
+                            <TextBlock VerticalAlignment="Center" Text="Participants" />
+                            <Border BorderBrush="{ThemeResource AccentFillColorDefaultBrush}" BorderThickness="0,0,0,2">
+                                <TextBlock FontWeight="SemiBold" Text="Options" />
+                            </Border>
+                            <FontIcon
+                                VerticalAlignment="Center"
+                                FontSize="12"
+                                Glyph="&#xE710;" />
+                        </StackPanel>
+                    </Border>
                 </Border>
 
                 <ScrollViewer Grid.Row="1" Margin="0,16,0,0">
@@ -99,9 +87,9 @@
                     <RowDefinition Height="*" />
                 </Grid.RowDefinitions>
 
-                <Viewbox HorizontalAlignment="Left" StretchDirection="DownOnly">
+                <Border Style="{StaticResource HelpStageStyle}">
                     <controls:SheetPreview Headers="Id, Name, Attribute 1?, Attribute 2?, Priority 1, Priority 2" />
-                </Viewbox>
+                </Border>
 
                 <ScrollViewer Grid.Row="1" Margin="0,16,0,0">
                     <StackPanel Margin="4,0" Spacing="8">
@@ -163,9 +151,9 @@
                     <RowDefinition Height="*" />
                 </Grid.RowDefinitions>
 
-                <Viewbox HorizontalAlignment="Left" StretchDirection="DownOnly">
+                <Border Style="{StaticResource HelpStageStyle}">
                     <controls:SheetPreview Headers="Id, Name, Capacity" />
-                </Viewbox>
+                </Border>
 
                 <ScrollViewer Grid.Row="1" Margin="0,16,0,0">
                     <StackPanel Margin="4,0" Spacing="8">
@@ -216,9 +204,9 @@
                     <RowDefinition Height="*" />
                 </Grid.RowDefinitions>
 
-                <Viewbox HorizontalAlignment="Left" StretchDirection="DownOnly">
+                <Border Style="{StaticResource HelpStageStyle}">
                     <controls:SheetPreview Headers="Id, Name, Department?, Priority 1, Priority 2" Rows="1|Alex Baker|Sales|3|1; 2|Sam Carter|Support|2|3; 3|Jordan Ellis|Finance|2|5; 4|Taylor Grant|Sales|1|2; 6|Morgan Reed|Support|5|3" />
-                </Viewbox>
+                </Border>
 
                 <ScrollViewer Grid.Row="1" Margin="0,16,0,0">
                     <StackPanel Margin="4,0" Spacing="8">
@@ -253,9 +241,9 @@
                     <RowDefinition Height="*" />
                 </Grid.RowDefinitions>
 
-                <Viewbox HorizontalAlignment="Left" StretchDirection="DownOnly">
+                <Border Style="{StaticResource HelpStageStyle}">
                     <controls:SheetPreview Headers="Id, Name, Capacity" Rows="1|Week 27|8; 2|Week 28|9; 3|Week 29|10; 5|Week 31|10; 6|Week 32|9" />
-                </Viewbox>
+                </Border>
 
                 <ScrollViewer Grid.Row="1" Margin="0,16,0,0">
                     <StackPanel Margin="4,0" Spacing="8">
@@ -281,7 +269,7 @@
 
         <!--  back, the steps, next  -->
         <Grid
-            Grid.Row="2"
+            Grid.Row="1"
             Padding="8"
             ColumnSpacing="8">
             <Grid.ColumnDefinitions>

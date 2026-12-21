@@ -81,6 +81,6 @@
         BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
         BorderThickness="1,1,0,0"
         CornerRadius="4">
-        <Grid x:Name="CellGrid" />
+        <local:SheetGrid x:Name="CellGrid" />
     </Border>
 </UserControl>

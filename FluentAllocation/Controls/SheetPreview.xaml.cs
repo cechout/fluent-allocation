@@ -61,14 +61,9 @@ namespace FluentAllocation.Controls
         private void Rebuild()
         {
             CellGrid.Children.Clear();
-            CellGrid.RowDefinitions.Clear();
-            CellGrid.ColumnDefinitions.Clear();
 
             string[] headers = Headers.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
             string[] rows = Rows.Split(';', StringSplitOptions.RemoveEmptyEntries);
-
-            for (int column = 0; column <= headers.Length; column++) CellGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-            for (int row = 0; row < rows.Length + 3; row++) CellGrid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
 
             // the frame: the corner, a letter per column, a number per row
             Place(0, 0, string.Empty, SheetCellKind.Frame);
