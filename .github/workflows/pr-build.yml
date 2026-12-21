@@ -83,6 +83,15 @@ jobs:
       - name: publish win-x64
         run: dotnet publish FluentAllocation/FluentAllocation.csproj --no-build -c Release -p:Platform=x64 -p:PublishProfile=win-x64
 
+      # the compiled pages live in FluentAllocation.pri; a publish without it builds green and crashes on start
+      - name: check publish output
+        shell: pwsh
+        run: |
+          if (-not (Test-Path "FluentAllocation/bin/x64/Release/net10.0-windows10.0.19041.0/publish/win-x64/FluentAllocation.pri")) {
+            Write-Error "FluentAllocation.pri is missing from the publish output"
+            exit 1
+          }
+
       # absolute numbers only; the ten largest files show where a jump comes from
       - name: report publish size
         shell: pwsh
