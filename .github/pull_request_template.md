@@ -4,5 +4,5 @@
 
 ## Checklist
 
-- [ ] Builds locally (Release)
+- [ ] Builds locally (x64, Release)
 - [ ] Comments and code are in English
