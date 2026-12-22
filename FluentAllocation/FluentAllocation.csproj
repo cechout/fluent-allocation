@@ -18,6 +18,8 @@
     <PublishProfile>win-$(Platform).pubxml</PublishProfile>
     <UseWinUI>true</UseWinUI>
     <WinUISDKReferences>false</WinUISDKReferences>
+    <!-- without it the build writes FluentAllocation.pri but a publish leaves it out, and the app crashes on start -->
+    <EnableMsixTooling>true</EnableMsixTooling>
     <Nullable>enable</Nullable>
 
     <ApplicationIcon>Assets\Icon\Icon.ico</ApplicationIcon>
@@ -43,7 +45,7 @@
     <PackageReference Include="CommunityToolkit.WinUI.Controls.SettingsControls" Version="8.3.261208" />
     <PackageReference Include="CommunityToolkit.WinUI.Extensions" Version="8.3.261208" />
     <PackageReference Include="Microsoft.Windows.SDK.BuildTools" Version="10.0.28000.3231" />
-    <PackageReference Include="Microsoft.WindowsAppSDK" Version="2.5.1" />
+    <PackageReference Include="Microsoft.WindowsAppSDK" Version="2.7.2" />
     <PackageReference Include="WinUIEx" Version="2.9.3" />
   </ItemGroup>
 
