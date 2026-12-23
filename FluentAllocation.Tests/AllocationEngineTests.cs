@@ -10,13 +10,27 @@ namespace FluentAllocation.Tests
 {
     public class AllocationEngineTests
     {
-        private static (AllocationInput Input, AllocationResult Result) Allocate(object?[][] participants, object?[][] options, int optionsPerParticipant = 1, int seed = 1)
+        // rank by rank unless a test names the procedure; most of these hold for both
+        private static (AllocationInput Input, AllocationResult Result) Allocate(
+            object?[][] participants,
+            object?[][] options,
+            int optionsPerParticipant = 1,
+            int seed = 1,
+            AllocationProcedure procedure = AllocationProcedure.RankByRank,
+            bool fillFreeSeats = false)
         {
             using var workbook = Source(participants, options);
             AllocationRequest request = Request(participants, options, optionsPerParticipant: optionsPerParticipant);
             AllocationInput input = SourceWorkbookReader.Read(workbook, request);
+            var rules = new AllocationRules
+            {
+                PriorityCount = request.PriorityCount,
+                OptionsPerParticipant = optionsPerParticipant,
+                Procedure = procedure,
+                FillFreeSeats = fillFreeSeats
+            };
 
-            return (input, AllocationEngine.Allocate(input, request.PriorityCount, optionsPerParticipant, new Random(seed)));
+            return (input, AllocationEngine.Allocate(input, rules, new Random(seed)));
         }
 
         private static string[] OptionsOf(AllocationInput input, AllocationResult result, int participantId)
@@ -153,6 +167,147 @@ namespace FluentAllocation.Tests
 
             Assert.Empty(result.Assignments.Values.SelectMany(options => options));
             Assert.Empty(result.Unallocated);
+        }
+
+
+        // === lottery number ===
+
+        [Fact]
+        public void TheFirstNumberGetsTheirFirstChoice()
+        {
+            object?[][] participants = Enumerable.Range(1, 6).Select(id => Row(id, $"P{id}", 1, 2)).ToArray();
+            object?[][] options = { Row(1, "Art", 1), Row(2, "Music", 5) };
+
+            var (_, result) = Allocate(participants, options, procedure: AllocationProcedure.LotteryNumber);
+
+            Assert.Equal(1, result.Assignments.Values.Count(given => given.Single().Name.Text == "Art"));
+            Assert.Equal(5, result.Assignments.Values.Count(given => given.Single().Name.Text == "Music"));
+        }
+
+        // rank by rank fills Music with those who put it first, so whoever loses the draw for Art finds it full;
+        // with a lottery number the loser of Art still competes for Music on equal terms
+        [Theory]
+        [InlineData(AllocationProcedure.RankByRank, 0, 0)]
+        [InlineData(AllocationProcedure.LotteryNumber, 160, 240)]
+        public void LosingAFirstChoiceDoesNotCostTheSecond(AllocationProcedure procedure, int least, int most)
+        {
+            object?[][] participants =
+            {
+                Row(1, "Ada", 1, 2), Row(2, "Ben", 1, 2),
+                Row(3, "Cy", 2, 3), Row(4, "Di", 2, 3)
+            };
+            object?[][] options = { Row(1, "Art", 1), Row(2, "Music", 2), Row(3, "Sport", 2) };
+            int loserGotMusic = 0;
+
+            for (int seed = 0; seed < 400; seed++)
+            {
+                var (input, result) = Allocate(participants, options, seed: seed, procedure: procedure);
+                Participant loser = input.Participants.Take(2).Single(participant => OptionsOf(input, result, participant.Id) is not ["Art"]);
+                if (OptionsOf(input, result, loser.Id) is ["Music"]) loserGotMusic++;
+            }
+
+            // with a lottery number the loser misses Music only when they draw the last number: half the runs
+            Assert.InRange(loserGotMusic, least, most);
+        }
+
+        [Fact]
+        public void EveryNumberIsEquallyLikelyToComeFirst()
+        {
+            object?[][] participants = Enumerable.Range(1, 5).Select(id => Row(id, $"P{id}", 1)).ToArray();
+            object?[][] options = { Row(1, "Art", 1) };
+            var wins = new Dictionary<int, int>();
+
+            for (int seed = 0; seed < 1000; seed++)
+            {
+                var (input, result) = Allocate(participants, options, seed: seed, procedure: AllocationProcedure.LotteryNumber);
+                int winner = input.Participants.Single(participant => result.Assignments[participant].Count == 1).Id;
+                wins[winner] = wins.GetValueOrDefault(winner) + 1;
+            }
+
+            Assert.Equal(5, wins.Count);
+            Assert.All(wins.Values, count => Assert.InRange(count, 140, 260));
+        }
+
+        // round two runs backwards, so the last number of round one picks second first
+        [Fact]
+        public void SeveralOptionsAreGivenInSnakeRounds()
+        {
+            object?[][] participants = { Row(1, "Ada", 1, 2, 3), Row(2, "Ben", 1, 2, 3) };
+            object?[][] options = { Row(1, "Art", 1), Row(2, "Music", 1), Row(3, "Sport", 2) };
+
+            for (int seed = 0; seed < 20; seed++)
+            {
+                var (input, result) = Allocate(participants, options, optionsPerParticipant: 2, seed: seed, procedure: AllocationProcedure.LotteryNumber);
+                Participant first = input.Participants.Single(participant => OptionsOf(input, result, participant.Id)[0] == "Art");
+                Participant second = input.Participants.Single(participant => participant != first);
+
+                Assert.Equal(new[] { "Art", "Sport" }, OptionsOf(input, result, first.Id));
+                Assert.Equal(new[] { "Music", "Sport" }, OptionsOf(input, result, second.Id));
+            }
+        }
+
+        [Fact]
+        public void TheLotteryNumberFollowsTheSeed()
+        {
+            object?[][] participants = Enumerable.Range(1, 10).Select(id => Row(id, $"P{id}", 1, 2)).ToArray();
+            object?[][] options = { Row(1, "Art", 3), Row(2, "Music", 3) };
+
+            var first = Allocate(participants, options, seed: 7, procedure: AllocationProcedure.LotteryNumber);
+            var second = Allocate(participants, options, seed: 7, procedure: AllocationProcedure.LotteryNumber);
+
+            foreach (Participant participant in first.Input.Participants)
+            {
+                Assert.Equal(OptionsOf(first.Input, first.Result, participant.Id), OptionsOf(second.Input, second.Result, participant.Id));
+            }
+        }
+
+
+        // === free seats ===
+
+        [Theory]
+        [InlineData(AllocationProcedure.LotteryNumber)]
+        [InlineData(AllocationProcedure.RankByRank)]
+        public void FreeSeatsGoToWhoeverIsLeft(AllocationProcedure procedure)
+        {
+            var (input, result) = Allocate(
+                new[] { Row(1, "Ada", 1), Row(2, "Ben", 1) },
+                new[] { Row(1, "Art", 1), Row(2, "Music", 10) },
+                procedure: procedure,
+                fillFreeSeats: true);
+
+            Assert.Empty(result.Unallocated);
+            Assert.Equal(new[] { "Art", "Music" }, input.Participants.SelectMany(participant => OptionsOf(input, result, participant.Id)).Order());
+        }
+
+        [Fact]
+        public void FreeSeatsNeverOverfillAnOptionOrRepeatOne()
+        {
+            object?[][] participants = Enumerable.Range(1, 8).Select(id => Row(id, $"P{id}", 1)).ToArray();
+            object?[][] options = { Row(1, "Art", 1), Row(2, "Music", 2), Row(3, "Sport", 3) };
+
+            for (int seed = 0; seed < 50; seed++)
+            {
+                var (input, result) = Allocate(participants, options, optionsPerParticipant: 2, seed: seed, procedure: AllocationProcedure.LotteryNumber, fillFreeSeats: true);
+
+                foreach (Option option in input.Options)
+                {
+                    Assert.Equal(option.Capacity, result.Assignments.Values.Count(given => given.Contains(option)));
+                }
+
+                Assert.All(result.Assignments.Values, given => Assert.Equal(given.Distinct(), given));
+                Assert.Equal(input.Participants.Where(participant => result.Assignments[participant].Count < 2), result.Unallocated);
+            }
+        }
+
+        [Fact]
+        public void WithoutFreeSeatsTheLeftoversStayUnallocated()
+        {
+            var (_, result) = Allocate(
+                new[] { Row(1, "Ada", 1), Row(2, "Ben", 1) },
+                new[] { Row(1, "Art", 1), Row(2, "Music", 10) },
+                procedure: AllocationProcedure.LotteryNumber);
+
+            Assert.Single(result.Unallocated);
         }
     }
 }
