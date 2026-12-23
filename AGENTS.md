@@ -6,8 +6,9 @@ courses; the allocation walks the priorities from the top and draws lots whereve
 seats. The original WPF version 1, `Kurszuteilung/`, does exactly that, reading a source workbook through Excel and
 writing the allocation back into one. `FluentAllocation/` rewrites it as a C#/.NET 10 WinUI 3 desktop app with MVVM,
 and that rewrite is no longer tied to students and courses: the same principle has to work in any setting, for
-example employees picking their vacation days. It ships unpackaged and self-contained through an installer and as a
-portable zip, and needs no elevation.
+example employees picking their vacation days. Its default procedure is a lottery number per participant (each in turn
+gets their highest wish that still has a seat); the rank by rank procedure of version 1 stays as a setting. It ships
+unpackaged and self-contained through an installer and as a portable zip, and needs no elevation.
 
 - In the WinUI version, keep names, UI strings and docs general. Nothing there may assume a school, students or
   courses; those words belong to the WPF version 1 only.
