@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
+using ClosedXML.Excel;
 using System.Threading.Tasks;
 using FluentAllocation.Models;
 using FluentAllocation.Services;
@@ -185,6 +187,30 @@ namespace FluentAllocation.Tests
             _viewModel.IsGrouping = true;
 
             Assert.True(_viewModel.IsGroupAttributeEnabled);
+        }
+
+        [Fact]
+        public void TheLotteryNumberIsTheDefaultAndTheSecondItemRanksByRank()
+        {
+            Assert.Equal(AllocationProcedure.LotteryNumber, _viewModel.Procedure);
+
+            _viewModel.ProcedureIndex = 1;
+
+            Assert.Equal(AllocationProcedure.RankByRank, _viewModel.Procedure);
+        }
+
+        // Ben loses Art and nobody chose Music, so only the free seats keep the unallocated sheet away
+        [Fact]
+        public async Task TheFreeSeatsReachTheRun()
+        {
+            await PrepareRun(new[] { Row(1, "Ada", 1), Row(2, "Ben", 1) }, new[] { Row(1, "Art", 1), Row(2, "Music", 1) });
+            _viewModel.FillFreeSeats = true;
+
+            await _viewModel.AllocateCommand.ExecuteAsync(null);
+
+            Assert.True(_viewModel.IsSucceeded);
+            using var workbook = new XLWorkbook(_viewModel.ResultPath);
+            Assert.Equal(new[] { "Participants", "Options" }, workbook.Worksheets.Select(sheet => sheet.Name));
         }
     }
 }

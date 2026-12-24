@@ -264,6 +264,60 @@
                     </StackPanel>
                 </ScrollViewer>
             </Grid>
+
+            <!--  step 5: the lottery  -->
+            <Grid Visibility="{x:Bind local:HelpSteps.Show(ViewModel.CurrentStep, 4), Mode=OneWay}">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
+
+                <Border Style="{StaticResource HelpStageStyle}">
+                    <StackPanel AutomationProperties.AccessibilityView="Raw" IsHitTestVisible="False">
+                        <TextBlock
+                            Margin="4,4,0,6"
+                            Style="{StaticResource BodyStrongTextBlockStyle}"
+                            Text="Lottery" />
+                        <ComboBox
+                            HorizontalAlignment="Stretch"
+                            IsTabStop="False"
+                            SelectedIndex="0">
+                            <ComboBoxItem Content="Lottery number" />
+                            <ComboBoxItem Content="Rank by rank (v2.0)" />
+                        </ComboBox>
+                        <CheckBox
+                            Margin="0,8,0,0"
+                            Content="Give free seats to participants left without an option"
+                            IsChecked="True"
+                            IsTabStop="False" />
+                    </StackPanel>
+                </Border>
+
+                <ScrollViewer Grid.Row="1" Margin="0,16,0,0">
+                    <StackPanel Margin="4,0" Spacing="8">
+                        <TextBlock TextWrapping="Wrap">
+                            <Run Text="Here you choose how the" />
+                            <Run FontWeight="SemiBold" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" Text="lottery" />
+                            <Run Text="decides where there are more wishes than seats." />
+                        </TextBlock>
+                        <TextBlock
+                            Margin="0,8,0,0"
+                            Style="{ThemeResource BodyStrongTextBlockStyle}"
+                            Text="Lottery number" />
+                        <TextBlock TextWrapping="Wrap" Text="Every participant draws one number. In the order of the numbers, everyone gets their highest wish that still has a seat. Everyone has the same chance, and ranking honestly is always the best choice." />
+                        <TextBlock
+                            Margin="0,8,0,0"
+                            Style="{ThemeResource BodyStrongTextBlockStyle}"
+                            Text="Rank by rank (v2.0)" />
+                        <TextBlock TextWrapping="Wrap" Text="Every first choice is handed out before any second choice, with a draw wherever an option has more applicants than seats. Whoever loses a popular first choice often finds their second one already full. This is how earlier versions allocated." />
+                        <TextBlock
+                            Margin="0,8,0,0"
+                            Style="{ThemeResource BodyStrongTextBlockStyle}"
+                            Text="Free seats" />
+                        <TextBlock TextWrapping="Wrap" Text="When this is on, participants still without enough options after their last priority draw for the seats nobody took, so no seat stays empty while someone has none." />
+                    </StackPanel>
+                </ScrollViewer>
+            </Grid>
         </Grid>
 
         <!--  back, the steps, next  -->

@@ -18,7 +18,8 @@ namespace FluentAllocation.ViewModels
     }
 
     // the allocation form:
-    // the two workbooks, the five counts and the grouping, and one run at a time through AllocationPipeline
+    // the two workbooks, the five counts, the grouping and the lottery, and one run at a time through
+    // AllocationPipeline
     //
     // the run goes to the thread pool, so the window keeps responding while a large workbook is read and
     // written; the form is disabled until it is back
@@ -105,6 +106,18 @@ namespace FluentAllocation.ViewModels
 
         [ObservableProperty]
         public partial string GroupAttribute { get; set; } = string.Empty;
+
+
+        // === lottery ===
+
+        // the index of the combo box item, in the order of AllocationProcedure
+        [ObservableProperty]
+        public partial int ProcedureIndex { get; set; }
+
+        public AllocationProcedure Procedure => ProcedureIndex == 1 ? AllocationProcedure.RankByRank : AllocationProcedure.LotteryNumber;
+
+        [ObservableProperty]
+        public partial bool FillFreeSeats { get; set; }
 
 
         // === run state ===
@@ -199,6 +212,8 @@ namespace FluentAllocation.ViewModels
                 AttributeCount = (int)AttributeCount,
                 PriorityCount = (int)PriorityCount,
                 OptionsPerParticipant = (int)OptionsPerParticipant,
+                Procedure = Procedure,
+                FillFreeSeats = FillFreeSeats,
                 GroupAttribute = IsGrouping ? GroupAttribute : null
             };
         }

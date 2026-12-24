@@ -39,6 +39,9 @@
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
                     <RowDefinition Height="*" />
                 </Grid.RowDefinitions>
 
@@ -212,16 +215,41 @@
                         Text="{x:Bind ViewModel.GroupAttribute, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
                 </Grid>
 
+                <!--  lottery: the procedure, then whether the leftovers draw for the free seats  -->
+                <TextBlock
+                    Grid.Row="13"
+                    Grid.ColumnSpan="2"
+                    Margin="4,16,0,6"
+                    Style="{StaticResource BodyStrongTextBlockStyle}"
+                    Text="Lottery" />
+                <ComboBox
+                    Grid.Row="14"
+                    Grid.ColumnSpan="2"
+                    HorizontalAlignment="Stretch"
+                    AutomationProperties.Name="Lottery procedure"
+                    IsEnabled="{x:Bind ViewModel.IsFormEnabled, Mode=OneWay}"
+                    SelectedIndex="{x:Bind ViewModel.ProcedureIndex, Mode=TwoWay}">
+                    <ComboBoxItem Content="Lottery number" />
+                    <ComboBoxItem Content="Rank by rank (v2.0)" />
+                </ComboBox>
+                <CheckBox
+                    Grid.Row="15"
+                    Grid.ColumnSpan="2"
+                    Margin="0,8,0,0"
+                    Content="Give free seats to participants left without an option"
+                    IsChecked="{x:Bind ViewModel.FillFreeSeats, Mode=TwoWay}"
+                    IsEnabled="{x:Bind ViewModel.IsFormEnabled, Mode=OneWay}" />
+
                 <!--  separator  -->
                 <Rectangle
-                    Grid.Row="13"
+                    Grid.Row="16"
                     Grid.ColumnSpan="2"
                     Height="1"
                     Margin="-8,16,-8,0"
                     Fill="{ThemeResource DividerStrokeColorDefaultBrush}" />
 
                 <!--  run: allocate, the progress while it runs, then success or error; one at a time  -->
-                <Grid Grid.Row="14" Grid.ColumnSpan="2">
+                <Grid Grid.Row="17" Grid.ColumnSpan="2">
 
                     <!--  allocate  -->
                     <Button
