@@ -16,10 +16,10 @@ For version [`v2.0.0`](https://github.com/cechout/fluent-allocation/releases/tag
 
 ## ⚙️ Core Mechanics
 ### The Allocation
-1. All students are read in with their priorities, and all courses with their capacity. A priority that repeats an earlier one, or names a course that does not exist, is skipped, and the later priorities of that student move up.
-2. For priority 1, every course takes the students who put it first. If there are more of them than seats, a lottery picks who gets in. Then the same happens for priority 2 with the seats that are left, and so on.
-3. A student who already has enough courses drops out of the following rounds. A student who still lacks courses after the last priority is listed separately, so they can be placed by hand.
-
+1. Everyone is read in with their priorities, and every option with its capacity. A priority that repeats an earlier one, or names an option that does not exist, is skipped, and the later priorities move up.
+2. **By lottery number (the default):** everyone draws one number. In the order of the numbers, everyone gets their highest choice that still has a seat. Everyone has the same chance, and ranking honestly is always the best choice: losing a popular first choice never costs the second one. When everyone needs several options, they are given in rounds of one, and the order of the numbers is reversed every round, so the first number does not take every top seat.
+3. **Rank by rank (the procedure of version 1 and v2.0):** for priority 1, every option takes the people who put it first; if there are more of them than seats, a lottery picks who gets in. Then the same happens for priority 2 with the seats that are left, and so on. It stays available so earlier results can be reproduced.
+4. Whoever still lacks options after the last priority is listed separately. Optionally they draw for the seats that are still free, so no seat stays empty while someone has none.
 
 ## 🛠️ How to Build
 

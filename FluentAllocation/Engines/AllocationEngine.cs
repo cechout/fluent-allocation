@@ -5,52 +5,161 @@ using FluentAllocation.Models;
 
 namespace FluentAllocation.Engines
 {
-    // the allocation:
-    // walks the priorities from the top; per priority every option in ascending id order takes the participants
-    // who still need an option and put it on that priority, and a lottery decides wherever they do not all fit
+    // the allocation, by one of two procedures (AllocationProcedure), then optionally the free seats
     //
-    // there is no fallback into free seats of options a participant did not choose; whoever still lacks options
-    // after the last priority is unallocated
+    // only the first PriorityCount wishes of a participant count; whoever still lacks options at the end is
+    // unallocated
     public static class AllocationEngine
     {
-        // random is handed in, so a test can seed it; the app passes an unseeded one
-        public static AllocationResult Allocate(AllocationInput input, int priorityCount, int optionsPerParticipant, Random random)
+        // random is handed in, so a test can seed it
+        public static AllocationResult Allocate(AllocationInput input, AllocationRules rules, Random random)
         {
-            var assignments = input.Participants.ToDictionary(participant => participant, _ => new List<Option>());
-            var seatsLeft = input.Options.ToDictionary(option => option, option => option.Capacity);
-            List<Option> optionsById = input.Options.OrderBy(option => option.Id).ToList();
+            var run = new Run(input, rules);
+            IReadOnlyList<Participant> order;
 
-            bool StillNeeds(Participant participant) => assignments[participant].Count < optionsPerParticipant;
-
-            for (int rank = 0; rank < priorityCount; rank++)
+            if (rules.Procedure == AllocationProcedure.LotteryNumber)
             {
-                foreach (Option option in optionsById)
-                {
-                    if (!input.Participants.Any(StillNeeds)) break;
-                    if (seatsLeft[option] == 0) continue;
-
-                    List<Participant> candidates = input.Participants
-                        .Where(participant => StillNeeds(participant)
-                            && rank < participant.Priorities.Count
-                            && participant.Priorities[rank] == option.Id
-                            && !assignments[participant].Contains(option))
-                        .ToList();
-
-                    if (candidates.Count > seatsLeft[option]) candidates = Draw(candidates, seatsLeft[option], random);
-
-                    foreach (Participant participant in candidates) assignments[participant].Add(option);
-                    seatsLeft[option] -= candidates.Count;
-                }
+                order = Shuffled(input.Participants, random);
+                run.ByLotteryNumber(order);
+            }
+            else
+            {
+                run.RankByRank(random);
+                order = Shuffled(input.Participants.Where(run.StillNeeds).ToList(), random);
             }
 
-            List<Participant> unallocated = input.Participants.Where(StillNeeds).ToList();
+            if (rules.FillFreeSeats) run.FillFreeSeats(order, random);
+
+            List<Participant> unallocated = input.Participants.Where(run.StillNeeds).ToList();
 
             return new AllocationResult(
-                assignments.ToDictionary(pair => pair.Key, pair => (IReadOnlyList<Option>)pair.Value),
+                run.Assignments.ToDictionary(pair => pair.Key, pair => (IReadOnlyList<Option>)pair.Value),
                 unallocated);
         }
 
-        // count of them, each equally likely; a partial shuffle, which leaves the source list alone
+
+        // === one run ===
+
+        private sealed class Run
+        {
+            private readonly AllocationInput _input;
+            private readonly AllocationRules _rules;
+            private readonly Dictionary<Option, int> _seatsLeft;
+            private readonly Dictionary<int, Option> _optionsById;
+
+            public Run(AllocationInput input, AllocationRules rules)
+            {
+                _input = input;
+                _rules = rules;
+                _seatsLeft = input.Options.ToDictionary(option => option, option => option.Capacity);
+                _optionsById = input.Options.ToDictionary(option => option.Id);
+                Assignments = input.Participants.ToDictionary(participant => participant, _ => new List<Option>());
+            }
+
+            public Dictionary<Participant, List<Option>> Assignments { get; }
+
+            public bool StillNeeds(Participant participant) => Assignments[participant].Count < _rules.OptionsPerParticipant;
+
+            // in rounds of one option each, the order reversed every round (snake), so the first number does not
+            // take every top seat when everyone needs several
+            public void ByLotteryNumber(IReadOnlyList<Participant> order)
+            {
+                for (int round = 0; round < _rules.OptionsPerParticipant; round++)
+                {
+                    foreach (Participant participant in Snake(order, round))
+                    {
+                        if (!StillNeeds(participant)) continue;
+
+                        Option? wish = participant.Priorities
+                            .Take(_rules.PriorityCount)
+                            .Select(id => _optionsById[id])
+                            .FirstOrDefault(option => _seatsLeft[option] > 0 && !Assignments[participant].Contains(option));
+
+                        if (wish != null) Give(participant, wish);
+                    }
+                }
+            }
+
+            // per priority every option in ascending id order takes the participants who still need an option and
+            // put it on that priority, and a draw decides wherever they do not all fit
+            public void RankByRank(Random random)
+            {
+                List<Option> optionsById = _input.Options.OrderBy(option => option.Id).ToList();
+
+                for (int rank = 0; rank < _rules.PriorityCount; rank++)
+                {
+                    foreach (Option option in optionsById)
+                    {
+                        if (!_input.Participants.Any(StillNeeds)) return;
+                        if (_seatsLeft[option] == 0) continue;
+
+                        List<Participant> candidates = _input.Participants
+                            .Where(participant => StillNeeds(participant)
+                                && rank < participant.Priorities.Count
+                                && participant.Priorities[rank] == option.Id
+                                && !Assignments[participant].Contains(option))
+                            .ToList();
+
+                        if (candidates.Count > _seatsLeft[option]) candidates = Draw(candidates, _seatsLeft[option], random);
+
+                        foreach (Participant participant in candidates) Give(participant, option);
+                    }
+                }
+            }
+
+            // in the same snake order, each participant still in need draws one free seat per round, every free
+            // seat equally likely, until nobody needs one or no seat is left that they could take
+            public void FillFreeSeats(IReadOnlyList<Participant> order, Random random)
+            {
+                for (int round = 0; ; round++)
+                {
+                    bool gaveAny = false;
+
+                    foreach (Participant participant in Snake(order, round))
+                    {
+                        if (!StillNeeds(participant)) continue;
+
+                        List<Option> free = _input.Options
+                            .Where(option => _seatsLeft[option] > 0 && !Assignments[participant].Contains(option))
+                            .ToList();
+                        if (free.Count == 0) continue;
+
+                        int seat = random.Next(free.Sum(option => _seatsLeft[option]));
+                        Option drawn = free.First(option => (seat -= _seatsLeft[option]) < 0);
+
+                        Give(participant, drawn);
+                        gaveAny = true;
+                    }
+
+                    if (!gaveAny) return;
+                }
+            }
+
+            private void Give(Participant participant, Option option)
+            {
+                Assignments[participant].Add(option);
+                _seatsLeft[option]--;
+            }
+        }
+
+
+        // === private helpers ===
+
+        // a uniform shuffle (Fisher-Yates), which leaves the source list alone
+        private static List<Participant> Shuffled(IReadOnlyList<Participant> participants, Random random)
+        {
+            var pool = new List<Participant>(participants);
+
+            for (int index = 0; index < pool.Count - 1; index++)
+            {
+                int pick = random.Next(index, pool.Count);
+                (pool[index], pool[pick]) = (pool[pick], pool[index]);
+            }
+
+            return pool;
+        }
+
+        // count of them, each equally likely; a partial shuffle, as in v2.0
         private static List<Participant> Draw(List<Participant> candidates, int count, Random random)
         {
             var pool = new List<Participant>(candidates);
@@ -62,6 +171,11 @@ namespace FluentAllocation.Engines
             }
 
             return pool.GetRange(0, count);
+        }
+
+        private static IEnumerable<Participant> Snake(IReadOnlyList<Participant> order, int round)
+        {
+            return round % 2 == 0 ? order : order.Reverse();
         }
     }
 }

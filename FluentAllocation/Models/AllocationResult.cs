@@ -14,7 +14,7 @@ namespace FluentAllocation.Models
         // every participant, with the options in the order they were given
         public IReadOnlyDictionary<Participant, IReadOnlyList<Option>> Assignments { get; }
 
-        // the participants who still lack options after the last priority, in source order
+        // the participants who still lack options at the end, in source order
         public IReadOnlyList<Participant> Unallocated { get; }
     }
 }

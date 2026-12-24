@@ -15,7 +15,15 @@ namespace FluentAllocation.Engines
             AllocationInput input = SourceWorkbookReader.Read(request.SourcePath, request);
             if (request.GroupAttribute != null) ResultWorkbookWriter.ResolveAttribute(input, request.GroupAttribute);
 
-            AllocationResult result = AllocationEngine.Allocate(input, request.PriorityCount, request.OptionsPerParticipant, random);
+            var rules = new AllocationRules
+            {
+                PriorityCount = request.PriorityCount,
+                OptionsPerParticipant = request.OptionsPerParticipant,
+                Procedure = request.Procedure,
+                FillFreeSeats = request.FillFreeSeats
+            };
+
+            AllocationResult result = AllocationEngine.Allocate(input, rules, random);
             ResultWorkbookWriter.Write(request.ResultPath, input, result, request);
 
             return result;

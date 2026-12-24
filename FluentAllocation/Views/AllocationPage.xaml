@@ -7,18 +7,25 @@
     NavigationCacheMode="Required">
 
     <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
         <!--  form  -->
         <!--
-            the file buttons and Allocate sit in star rows as in version 1 and grow with the window; the grid
-            is held at least as tall as the viewport (FormScroller_SizeChanged) and scrolls once it needs more
-            (the gaps sit in the fixed rows, so the three star rows hold nothing but their button and stay equal)
+            the file buttons sit in star rows as in version 1 and grow with the window; the grid is held at least
+            as tall as the viewport (FormScroller_SizeChanged) and scrolls once it needs more, while the run below
+            the separator stays in place (the gaps sit in the fixed rows, so the two star rows hold nothing but
+            their button and stay equal)
         -->
         <ScrollViewer
             x:Name="FormScroller"
             SizeChanged="FormScroller_SizeChanged">
             <Grid
                 x:Name="FormGrid"
-                Padding="8"
+                Padding="8,8,8,16"
                 ColumnSpacing="4">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" />
@@ -39,7 +46,8 @@
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="Auto" />
-                    <RowDefinition Height="*" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
 
                 <!--  source workbook  -->
@@ -212,122 +220,147 @@
                         Text="{x:Bind ViewModel.GroupAttribute, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
                 </Grid>
 
-                <!--  separator  -->
-                <Rectangle
+                <!--  lottery: the procedure, then whether the leftovers draw for the free seats  -->
+                <TextBlock
                     Grid.Row="13"
                     Grid.ColumnSpan="2"
-                    Height="1"
-                    Margin="-8,16,-8,0"
-                    Fill="{ThemeResource DividerStrokeColorDefaultBrush}" />
-
-                <!--  run: allocate, the progress while it runs, then success or error; one at a time  -->
-                <Grid Grid.Row="14" Grid.ColumnSpan="2">
-
-                    <!--  allocate  -->
-                    <Button
-                        Margin="0,8,0,0"
-                        HorizontalAlignment="Stretch"
-                        VerticalAlignment="Stretch"
-                        Command="{x:Bind ViewModel.AllocateCommand}"
-                        Content="Allocate"
-                        Style="{StaticResource AccentButtonStyle}"
-                        Visibility="{x:Bind ViewModel.IsIdle, Mode=OneWay}" />
-
-                    <!--  running  -->
-                    <StackPanel
-                        HorizontalAlignment="Center"
-                        VerticalAlignment="Center"
-                        Orientation="Horizontal"
-                        Spacing="12"
-                        Visibility="{x:Bind ViewModel.IsRunning, Mode=OneWay}">
-                        <ProgressRing
-                            Width="20"
-                            Height="20"
-                            IsActive="{x:Bind ViewModel.IsRunning, Mode=OneWay}" />
-                        <TextBlock VerticalAlignment="Center" Text="Allocating..." />
-                    </StackPanel>
-
-                    <!--  success  -->
-                    <!--
-                        (the fill stays in every state and follows a theme switch through the theme dictionaries;
-                        the glyph and the text carry the meaning too)
-                    -->
-                    <Button
-                        HorizontalAlignment="Stretch"
-                        VerticalAlignment="Stretch"
-                        Command="{x:Bind ViewModel.DismissResultCommand}"
-                        Visibility="{x:Bind ViewModel.IsSucceeded, Mode=OneWay}">
-                        <Button.Resources>
-                            <ResourceDictionary>
-                                <ResourceDictionary.ThemeDictionaries>
-                                    <ResourceDictionary x:Key="Default">
-                                        <StaticResource x:Key="ButtonBackground" ResourceKey="SystemFillColorSuccessBackgroundBrush" />
-                                        <StaticResource x:Key="ButtonBackgroundPointerOver" ResourceKey="SystemFillColorSuccessBackgroundBrush" />
-                                        <StaticResource x:Key="ButtonBackgroundPressed" ResourceKey="SystemFillColorSuccessBackgroundBrush" />
-                                    </ResourceDictionary>
-                                    <ResourceDictionary x:Key="Light">
-                                        <StaticResource x:Key="ButtonBackground" ResourceKey="SystemFillColorSuccessBackgroundBrush" />
-                                        <StaticResource x:Key="ButtonBackgroundPointerOver" ResourceKey="SystemFillColorSuccessBackgroundBrush" />
-                                        <StaticResource x:Key="ButtonBackgroundPressed" ResourceKey="SystemFillColorSuccessBackgroundBrush" />
-                                    </ResourceDictionary>
-                                </ResourceDictionary.ThemeDictionaries>
-                            </ResourceDictionary>
-                        </Button.Resources>
-                        <StackPanel Orientation="Horizontal" Spacing="8">
-                            <FontIcon
-                                FontSize="14"
-                                Foreground="{ThemeResource SystemFillColorSuccessBrush}"
-                                Glyph="&#xE73E;" />
-                            <TextBlock Text="Allocation complete" />
-                        </StackPanel>
-                    </Button>
-
-                    <!--  error, with the message under it  -->
-                    <Button
-                        HorizontalAlignment="Stretch"
-                        VerticalAlignment="Stretch"
-                        HorizontalContentAlignment="Left"
-                        AutomationProperties.HelpText="{x:Bind ViewModel.ErrorMessage, Mode=OneWay}"
-                        Command="{x:Bind ViewModel.DismissResultCommand}"
-                        Visibility="{x:Bind ViewModel.IsFailed, Mode=OneWay}">
-                        <Button.Resources>
-                            <ResourceDictionary>
-                                <ResourceDictionary.ThemeDictionaries>
-                                    <ResourceDictionary x:Key="Default">
-                                        <StaticResource x:Key="ButtonBackground" ResourceKey="SystemFillColorCriticalBackgroundBrush" />
-                                        <StaticResource x:Key="ButtonBackgroundPointerOver" ResourceKey="SystemFillColorCriticalBackgroundBrush" />
-                                        <StaticResource x:Key="ButtonBackgroundPressed" ResourceKey="SystemFillColorCriticalBackgroundBrush" />
-                                    </ResourceDictionary>
-                                    <ResourceDictionary x:Key="Light">
-                                        <StaticResource x:Key="ButtonBackground" ResourceKey="SystemFillColorCriticalBackgroundBrush" />
-                                        <StaticResource x:Key="ButtonBackgroundPointerOver" ResourceKey="SystemFillColorCriticalBackgroundBrush" />
-                                        <StaticResource x:Key="ButtonBackgroundPressed" ResourceKey="SystemFillColorCriticalBackgroundBrush" />
-                                    </ResourceDictionary>
-                                </ResourceDictionary.ThemeDictionaries>
-                            </ResourceDictionary>
-                        </Button.Resources>
-                        <Grid ColumnSpacing="8">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="Auto" />
-                                <ColumnDefinition Width="*" />
-                            </Grid.ColumnDefinitions>
-                            <FontIcon
-                                Margin="0,2,0,0"
-                                VerticalAlignment="Top"
-                                FontSize="14"
-                                Foreground="{ThemeResource SystemFillColorCriticalBrush}"
-                                Glyph="&#xE783;" />
-                            <StackPanel Grid.Column="1" Spacing="2">
-                                <TextBlock Text="Allocation failed" />
-                                <TextBlock
-                                    Style="{ThemeResource CaptionTextBlockStyle}"
-                                    Text="{x:Bind ViewModel.ErrorMessage, Mode=OneWay}"
-                                    TextWrapping="Wrap" />
-                            </StackPanel>
-                        </Grid>
-                    </Button>
-                </Grid>
+                    Margin="4,16,0,6"
+                    Style="{StaticResource BodyStrongTextBlockStyle}"
+                    Text="Lottery" />
+                <ComboBox
+                    Grid.Row="14"
+                    Grid.ColumnSpan="2"
+                    HorizontalAlignment="Stretch"
+                    AutomationProperties.Name="Lottery procedure"
+                    IsEnabled="{x:Bind ViewModel.IsFormEnabled, Mode=OneWay}"
+                    SelectedIndex="{x:Bind ViewModel.ProcedureIndex, Mode=TwoWay}">
+                    <ComboBoxItem Content="Lottery number" />
+                    <ComboBoxItem Content="Rank by rank (v2.0)" />
+                </ComboBox>
+                <CheckBox
+                    Grid.Row="15"
+                    Grid.ColumnSpan="2"
+                    Margin="0,8,0,0"
+                    Content="Give free seats to participants left without an option"
+                    IsChecked="{x:Bind ViewModel.FillFreeSeats, Mode=TwoWay}"
+                    IsEnabled="{x:Bind ViewModel.IsFormEnabled, Mode=OneWay}" />
             </Grid>
         </ScrollViewer>
+
+        <!--  separator  -->
+        <Rectangle
+            Grid.Row="1"
+            Height="1"
+            Fill="{ThemeResource DividerStrokeColorDefaultBrush}" />
+
+        <!--  run: allocate, the progress while it runs, then success or error; one at a time  -->
+        <Grid
+            x:Name="RunArea"
+            Grid.Row="2"
+            Padding="8">
+
+            <!--  allocate  -->
+            <Button
+                HorizontalAlignment="Stretch"
+                VerticalAlignment="Stretch"
+                Command="{x:Bind ViewModel.AllocateCommand}"
+                Content="Allocate"
+                Style="{StaticResource AccentButtonStyle}"
+                Visibility="{x:Bind ViewModel.IsIdle, Mode=OneWay}" />
+
+            <!--  running  -->
+            <StackPanel
+                HorizontalAlignment="Center"
+                VerticalAlignment="Center"
+                Orientation="Horizontal"
+                Spacing="12"
+                Visibility="{x:Bind ViewModel.IsRunning, Mode=OneWay}">
+                <ProgressRing
+                    Width="20"
+                    Height="20"
+                    IsActive="{x:Bind ViewModel.IsRunning, Mode=OneWay}" />
+                <TextBlock VerticalAlignment="Center" Text="Allocating..." />
+            </StackPanel>
+
+            <!--  success  -->
+            <!--
+                (the fill stays in every state and follows a theme switch through the theme dictionaries;
+                the glyph and the text carry the meaning too)
+            -->
+            <Button
+                HorizontalAlignment="Stretch"
+                VerticalAlignment="Stretch"
+                Command="{x:Bind ViewModel.DismissResultCommand}"
+                Visibility="{x:Bind ViewModel.IsSucceeded, Mode=OneWay}">
+                <Button.Resources>
+                    <ResourceDictionary>
+                        <ResourceDictionary.ThemeDictionaries>
+                            <ResourceDictionary x:Key="Default">
+                                <StaticResource x:Key="ButtonBackground" ResourceKey="SystemFillColorSuccessBackgroundBrush" />
+                                <StaticResource x:Key="ButtonBackgroundPointerOver" ResourceKey="SystemFillColorSuccessBackgroundBrush" />
+                                <StaticResource x:Key="ButtonBackgroundPressed" ResourceKey="SystemFillColorSuccessBackgroundBrush" />
+                            </ResourceDictionary>
+                            <ResourceDictionary x:Key="Light">
+                                <StaticResource x:Key="ButtonBackground" ResourceKey="SystemFillColorSuccessBackgroundBrush" />
+                                <StaticResource x:Key="ButtonBackgroundPointerOver" ResourceKey="SystemFillColorSuccessBackgroundBrush" />
+                                <StaticResource x:Key="ButtonBackgroundPressed" ResourceKey="SystemFillColorSuccessBackgroundBrush" />
+                            </ResourceDictionary>
+                        </ResourceDictionary.ThemeDictionaries>
+                    </ResourceDictionary>
+                </Button.Resources>
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <FontIcon
+                        FontSize="14"
+                        Foreground="{ThemeResource SystemFillColorSuccessBrush}"
+                        Glyph="&#xE73E;" />
+                    <TextBlock Text="Allocation complete" />
+                </StackPanel>
+            </Button>
+
+            <!--  error, with the message under it  -->
+            <Button
+                HorizontalAlignment="Stretch"
+                VerticalAlignment="Stretch"
+                HorizontalContentAlignment="Left"
+                AutomationProperties.HelpText="{x:Bind ViewModel.ErrorMessage, Mode=OneWay}"
+                Command="{x:Bind ViewModel.DismissResultCommand}"
+                Visibility="{x:Bind ViewModel.IsFailed, Mode=OneWay}">
+                <Button.Resources>
+                    <ResourceDictionary>
+                        <ResourceDictionary.ThemeDictionaries>
+                            <ResourceDictionary x:Key="Default">
+                                <StaticResource x:Key="ButtonBackground" ResourceKey="SystemFillColorCriticalBackgroundBrush" />
+                                <StaticResource x:Key="ButtonBackgroundPointerOver" ResourceKey="SystemFillColorCriticalBackgroundBrush" />
+                                <StaticResource x:Key="ButtonBackgroundPressed" ResourceKey="SystemFillColorCriticalBackgroundBrush" />
+                            </ResourceDictionary>
+                            <ResourceDictionary x:Key="Light">
+                                <StaticResource x:Key="ButtonBackground" ResourceKey="SystemFillColorCriticalBackgroundBrush" />
+                                <StaticResource x:Key="ButtonBackgroundPointerOver" ResourceKey="SystemFillColorCriticalBackgroundBrush" />
+                                <StaticResource x:Key="ButtonBackgroundPressed" ResourceKey="SystemFillColorCriticalBackgroundBrush" />
+                            </ResourceDictionary>
+                        </ResourceDictionary.ThemeDictionaries>
+                    </ResourceDictionary>
+                </Button.Resources>
+                <Grid ColumnSpacing="8">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <FontIcon
+                        Margin="0,2,0,0"
+                        VerticalAlignment="Top"
+                        FontSize="14"
+                        Foreground="{ThemeResource SystemFillColorCriticalBrush}"
+                        Glyph="&#xE783;" />
+                    <StackPanel Grid.Column="1" Spacing="2">
+                        <TextBlock Text="Allocation failed" />
+                        <TextBlock
+                            Style="{ThemeResource CaptionTextBlockStyle}"
+                            Text="{x:Bind ViewModel.ErrorMessage, Mode=OneWay}"
+                            TextWrapping="Wrap" />
+                    </StackPanel>
+                </Grid>
+            </Button>
+        </Grid>
     </Grid>
 </Page>

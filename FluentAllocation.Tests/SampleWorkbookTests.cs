@@ -10,16 +10,18 @@ namespace FluentAllocation.Tests
     // the two workbooks in Samples/, run through with many seeds against what has to hold for any lottery
     public class SampleWorkbookTests
     {
-        public static TheoryData<string, int, int, int, int, int> Samples => new()
+        public static TheoryData<string, int, int, int, int, int, AllocationProcedure> Samples => new()
         {
-            // file, participants, options, attributes, priorities, options per participant
-            { "employees-and-vacation-weeks.xlsx", 40, 8, 1, 4, 2 },
-            { "students-and-courses.xlsx", 60, 8, 1, 4, 2 }
+            // file, participants, options, attributes, priorities, options per participant, procedure
+            { "employees-and-vacation-weeks.xlsx", 40, 8, 1, 4, 2, AllocationProcedure.LotteryNumber },
+            { "employees-and-vacation-weeks.xlsx", 40, 8, 1, 4, 2, AllocationProcedure.RankByRank },
+            { "students-and-courses.xlsx", 60, 8, 1, 4, 2, AllocationProcedure.LotteryNumber },
+            { "students-and-courses.xlsx", 60, 8, 1, 4, 2, AllocationProcedure.RankByRank }
         };
 
         [Theory]
         [MemberData(nameof(Samples))]
-        public void EveryRunKeepsTheRules(string file, int participants, int options, int attributes, int priorities, int perParticipant)
+        public void EveryRunKeepsTheRules(string file, int participants, int options, int attributes, int priorities, int perParticipant, AllocationProcedure procedure)
         {
             var request = new AllocationRequest
             {
@@ -35,7 +37,8 @@ namespace FluentAllocation.Tests
 
             for (int seed = 0; seed < 50; seed++)
             {
-                AllocationResult result = AllocationEngine.Allocate(input, priorities, perParticipant, new Random(seed));
+                var rules = new AllocationRules { PriorityCount = priorities, OptionsPerParticipant = perParticipant, Procedure = procedure };
+                AllocationResult result = AllocationEngine.Allocate(input, rules, new Random(seed));
 
                 // no option over its capacity
                 foreach (Option option in input.Options)

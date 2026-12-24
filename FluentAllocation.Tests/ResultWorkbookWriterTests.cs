@@ -32,7 +32,7 @@ namespace FluentAllocation.Tests
             using var source = Source(Participants, Options, AttributeNames);
             AllocationRequest request = Request(Participants, Options, AttributeNames.Length) with { GroupAttribute = groupAttribute };
             AllocationInput input = SourceWorkbookReader.Read(source, request);
-            AllocationResult result = AllocationEngine.Allocate(input, request.PriorityCount, 1, new Random(1));
+            AllocationResult result = AllocationEngine.Allocate(input, new AllocationRules { PriorityCount = request.PriorityCount, OptionsPerParticipant = 1 }, new Random(1));
 
             return ResultWorkbookWriter.Build(input, result, request);
         }
@@ -61,7 +61,7 @@ namespace FluentAllocation.Tests
             using var source = Source(participants, Options);
             AllocationRequest request = Request(participants, Options);
             AllocationInput input = SourceWorkbookReader.Read(source, request);
-            AllocationResult result = AllocationEngine.Allocate(input, 1, 1, new Random(1));
+            AllocationResult result = AllocationEngine.Allocate(input, new AllocationRules { PriorityCount = 1, OptionsPerParticipant = 1 }, new Random(1));
 
             using XLWorkbook workbook = ResultWorkbookWriter.Build(input, result, request);
 
@@ -135,7 +135,7 @@ namespace FluentAllocation.Tests
             using var source = Source(participants, options, attributes);
             AllocationRequest request = Request(participants, options, attributes.Length);
             AllocationInput input = SourceWorkbookReader.Read(source, request);
-            AllocationResult result = AllocationEngine.Allocate(input, 1, 1, new Random(1));
+            AllocationResult result = AllocationEngine.Allocate(input, new AllocationRules { PriorityCount = 1, OptionsPerParticipant = 1 }, new Random(1));
             using XLWorkbook workbook = ResultWorkbookWriter.Build(input, result, request);
             IXLWorksheet sheet = workbook.Worksheet("Participants");
 

@@ -19,6 +19,9 @@ namespace FluentAllocation.Models
         public int PriorityCount { get; init; }
         public int OptionsPerParticipant { get; init; }
 
+        public AllocationProcedure Procedure { get; init; } = AllocationProcedure.LotteryNumber;
+        public bool FillFreeSeats { get; init; }
+
         // null when the result is not grouped
         public string? GroupAttribute { get; init; }
     }
