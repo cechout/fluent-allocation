@@ -48,9 +48,12 @@ namespace FluentAllocation
             // the pickers need the window, and the first page asks for them while it is built
             App.FileDialogs = new FileDialogService(AppWindow.Id);
 
-            NavigationViewItem startItem = NavView.MenuItems.OfType<NavigationViewItem>().First(item => (string)item.Tag == "Allocation");
+            NavigationViewItem startItem = NavView.MenuItems.OfType<NavigationViewItem>().First(item => (string)item.Tag == "Start");
             ShowPage(startItem);
             NavView.SelectedItem = startItem;
+
+            // whatever opens a project, the start page or later a file, lands on it
+            App.Session.Opened += ShowOpenProject;
 
             // our own title bar in the client area; transparent caption buttons, so the Mica shows through
             AppWindow.TitleBar.ExtendsContentIntoTitleBar = true;
@@ -86,7 +89,8 @@ namespace FluentAllocation
         {
             return itemTag switch
             {
-                "Allocation" => typeof(AllocationPage),
+                "Start" => typeof(StartPage),
+                "Project" => typeof(ProjectPage),
                 "SourceHelp" => typeof(SourceHelpPage),
                 "InputHelp" => typeof(InputHelpPage),
                 "Settings" => typeof(SettingsPage),
@@ -104,6 +108,20 @@ namespace FluentAllocation
 
             PageTitle.Text = item.Content?.ToString();
             MainFrame.Navigate(page, null, new SuppressNavigationTransitionInfo());
+        }
+
+
+        // the project item takes the name of the project, and the window title with it
+        private void ShowOpenProject()
+        {
+            string name = App.Session.Name;
+            ProjectItem.Content = name;
+            ProjectItem.IsEnabled = true;
+            AppTitleText.Text = $"{name} · Fluent Allocation";
+            this.Title = AppTitleText.Text;
+
+            ShowPage(ProjectItem);
+            NavView.SelectedItem = ProjectItem;
         }
 
 

@@ -77,11 +77,20 @@
             </NavigationView.Resources>
 
             <NavigationView.MenuItems>
-                <NavigationViewItemHeader Content="General" />
-
-                <NavigationViewItem Content="Allocation" Tag="Allocation">
+                <NavigationViewItem Content="Start" Tag="Start">
                     <NavigationViewItem.Icon>
-                        <FontIcon Glyph="&#xE716;" />
+                        <FontIcon Glyph="&#xE80F;" />
+                    </NavigationViewItem.Icon>
+                </NavigationViewItem>
+
+                <!--  the open project, named after it; there is nothing to show until one is open  -->
+                <NavigationViewItem
+                    x:Name="ProjectItem"
+                    Content="Project"
+                    IsEnabled="False"
+                    Tag="Project">
+                    <NavigationViewItem.Icon>
+                        <FontIcon Glyph="&#xE8A5;" />
                     </NavigationViewItem.Icon>
                 </NavigationViewItem>
 

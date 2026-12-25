@@ -79,21 +79,26 @@ FluentAllocation/
 ├── Assets/       the app icon
 ├── Controls/     SheetPreview, a few rows of a worksheet drawn in XAML for the help pages, laid out by SheetGrid
 ├── Distribution/ the channel the running build came from, installer or portable: AppDistribution
-├── Engines/      the allocation, UI-free: SourceWorkbookReader, AllocationEngine, ResultWorkbookWriter, and
-│                 AllocationPipeline, which runs the three in one go
-├── Models/       Participant, Option, SheetValue, AllocationInput, AllocationRequest, AllocationResult,
-│                 AllocationException (a message meant for the user)
+├── Engines/      the allocation, UI-free: SourceWorkbookReader (which also finds the layout of a workbook),
+│                 CsvSource (two csv files as a workbook), AllocationEngine, ResultWorkbookWriter, ResultCsvWriter
+├── Models/       Participant, Option, SheetValue, AllocationInput, AllocationRules, SourceLayout, Project (the
+│                 data, the rules and the last result), AllocationResult, AllocationException (a message meant
+│                 for the user)
 ├── Persistence/  what survives a restart, as json under %LocalAppData%\FluentAllocation, or in a Persistence
 │                 folder next to the exe in the portable build:
-│   ├── Models/   the file shapes, whose initial values are the defaults: AppSettingsData
-│   └── Services/ PersistenceService (the disk), AppDataFolder, and the live SettingsService
+│   ├── Models/   the file shapes, whose initial values are the defaults: AppSettingsData, and ProjectFileData,
+│   │             the shape of an .allocation project file
+│   └── Services/ PersistenceService (the disk), AppDataFolder, the live SettingsService (which keeps the
+│                 recent projects), and ProjectFile, which reads and writes a project file
 ├── Properties/   PublishProfiles, launchSettings
 ├── Services/     IFileDialogService and the Windows App SDK pickers behind it, so no view model touches a
-│                 picker
-├── ViewModels/   AllocationViewModel (the form and one run at a time, on the thread pool), HelpViewModel
-│                 (the step of a help section), SettingsViewModel
-└── Views/        AllocationPage, SourceHelpPage, InputHelpPage, SettingsPage, and HelpSteps, which shows the
-                  current step of a help page
+│                 picker; ProjectSession, the open project, saved after every change
+├── ViewModels/   StartViewModel (new, open, import, recent), ImportViewModel (the import dialog),
+│                 ProjectViewModel (the tabs of a project and one run at a time, on the thread pool),
+│                 HelpViewModel (the step of a help section), SettingsViewModel
+└── Views/        StartPage, ImportDialog, ProjectPage (Participants, Options, Lottery and Result as fixed
+                  tabs), SourceHelpPage, InputHelpPage, SettingsPage, and HelpSteps, which shows the current
+                  step of a help page
 
 Kurszuteilung/
 ├── Classes/      the allocation pipeline and its helpers: EvaluateC runs it, Functions1 reads the workbook
@@ -115,11 +120,12 @@ Setup/            the Inno Setup scripts of both versions, the marker of the por
 
 `MainWindow` holds the `NavigationView`, the page header and the `Frame` the pages are shown in, extends into the
 title bar with a plain 32 px `Grid` rather than the WinUI `TitleBar`, carries Mica, applies the theme and sizes the
-window through `WinUIEx.WindowManager`. The navigation groups Allocation under General and the two help sections
-under Help, with Settings in the footer. The pane folds into the hamburger button and opens beside the page once
-the window is 640 wide; the header and the page sit in a column of at most 1016 (1000 of content), and the header
-takes its title from the navigation item. Every page but the settings is cached, so it keeps its content across a
-navigation.
+window through `WinUIEx.WindowManager`. The navigation holds Start and the open project, which is named after it and
+stays disabled until one is open, the two help sections under Help, and Settings in the footer. Opening a project
+from anywhere moves to its page and puts its name into the window title. The pane folds into the hamburger button
+and opens beside the page once the window is 640 wide; the header and the page sit in a column of at most 1016 (1000
+of content), and the header takes its title from the navigation item. Every page but the settings is cached, so it
+keeps its content across a navigation.
 
 `.github/` holds the workflows, the issue and pull request templates and the public README.
 
@@ -183,12 +189,12 @@ silently never run.
 
 ## Test
 
-`FluentAllocation.Tests/` covers the reader, the allocation, the writer and whole runs against files on
-disk, both workbooks in `Samples/` under many seeds, `AllocationViewModel` with the pickers faked, and
-`HelpViewModel`. It targets plain `net10.0` and links the
-sources it tests rather than referencing the app, which is a `WinExe` on a Windows target framework and
-cannot be referenced from a plain library, so the suite runs on any dotnet runner. The lottery takes a
-`Random`, so a test seeds it.
+`FluentAllocation.Tests/` covers the reader, the allocation, the writer and whole runs against files on disk,
+both workbooks in `Samples/` under many seeds, the csv import and export, the project file, the session and
+the start, import and project view models together with the pickers faked, and `HelpViewModel`. It targets
+plain `net10.0` and links the sources it tests rather than referencing the app, which is a `WinExe` on a
+Windows target framework and cannot be referenced from a plain library, so the suite runs on any dotnet
+runner. The lottery takes a `Random`, so a test seeds it.
 
 ```powershell
 dotnet test FluentAllocation.Tests/FluentAllocation.Tests.csproj
