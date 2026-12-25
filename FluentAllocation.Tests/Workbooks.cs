@@ -29,20 +29,17 @@ namespace FluentAllocation.Tests
             return workbook;
         }
 
-        // the counts a form would send for exactly this data
-        public static AllocationRequest Request(object?[][] participants, object?[][] options, int attributeCount = 0, int optionsPerParticipant = 1)
+        // the layout of exactly this data
+        public static SourceLayout Layout(object?[][] participants, object?[][] options, int attributeCount = 0)
         {
             int priorityCount = participants.Length == 0 ? 0 : participants.Max(row => row.Length) - 2 - attributeCount;
 
-            return new AllocationRequest
+            return new SourceLayout
             {
-                SourcePath = "source.xlsx",
-                ResultPath = "result.xlsx",
                 ParticipantCount = participants.Length,
                 OptionCount = options.Length,
                 AttributeCount = attributeCount,
-                PriorityCount = priorityCount,
-                OptionsPerParticipant = optionsPerParticipant
+                PriorityCount = priorityCount
             };
         }
 

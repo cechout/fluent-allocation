@@ -30,11 +30,11 @@ namespace FluentAllocation.Tests
         private static XLWorkbook Build(string? groupAttribute = null)
         {
             using var source = Source(Participants, Options, AttributeNames);
-            AllocationRequest request = Request(Participants, Options, AttributeNames.Length) with { GroupAttribute = groupAttribute };
-            AllocationInput input = SourceWorkbookReader.Read(source, request);
-            AllocationResult result = AllocationEngine.Allocate(input, new AllocationRules { PriorityCount = request.PriorityCount, OptionsPerParticipant = 1 }, new Random(1));
+            SourceLayout layout = Layout(Participants, Options, AttributeNames.Length);
+            AllocationInput input = SourceWorkbookReader.Read(source, layout);
+            AllocationResult result = AllocationEngine.Allocate(input, new AllocationRules { PriorityCount = layout.PriorityCount, OptionsPerParticipant = 1 }, new Random(1));
 
-            return ResultWorkbookWriter.Build(input, result, request);
+            return ResultWorkbookWriter.Build(input, result, 1, groupAttribute);
         }
 
         // the shown text of a row, empty cells as ""
@@ -59,11 +59,10 @@ namespace FluentAllocation.Tests
         {
             object?[][] participants = { Row(1, "Ada", 1) };
             using var source = Source(participants, Options);
-            AllocationRequest request = Request(participants, Options);
-            AllocationInput input = SourceWorkbookReader.Read(source, request);
+            AllocationInput input = SourceWorkbookReader.Read(source, Layout(participants, Options));
             AllocationResult result = AllocationEngine.Allocate(input, new AllocationRules { PriorityCount = 1, OptionsPerParticipant = 1 }, new Random(1));
 
-            using XLWorkbook workbook = ResultWorkbookWriter.Build(input, result, request);
+            using XLWorkbook workbook = ResultWorkbookWriter.Build(input, result, 1, null);
 
             Assert.Equal(new[] { "Participants", "Options" }, workbook.Worksheets.Select(sheet => sheet.Name));
         }
@@ -104,12 +103,13 @@ namespace FluentAllocation.Tests
             using XLWorkbook workbook = Build("class");
             IXLWorksheet sheet = workbook.Worksheet("Groups");
 
-            Assert.Equal("class 10a", sheet.Cell(1, 1).GetFormattedString());
+            // headed by the attribute as the project spells it, whatever case it was asked for in
+            Assert.Equal("Class 10a", sheet.Cell(1, 1).GetFormattedString());
             Assert.Equal(new[] { "Id", "Name", "Age", "Class", "Option 1" }, RowText(sheet, 2, 5));
             Assert.Equal(new[] { "2", "Ben" }, RowText(sheet, 3, 2));
             Assert.Equal(new[] { "3", "Cy" }, RowText(sheet, 4, 2));
             Assert.True(sheet.Row(5).IsEmpty());
-            Assert.Equal("class 10b", sheet.Cell(6, 1).GetFormattedString());
+            Assert.Equal("Class 10b", sheet.Cell(6, 1).GetFormattedString());
             Assert.Equal(new[] { "1", "Ada" }, RowText(sheet, 8, 2));
             Assert.Equal(new[] { "4", "Di" }, RowText(sheet, 9, 2));
         }
@@ -133,10 +133,9 @@ namespace FluentAllocation.Tests
             string[] attributes = { "Age", "Start" };
 
             using var source = Source(participants, options, attributes);
-            AllocationRequest request = Request(participants, options, attributes.Length);
-            AllocationInput input = SourceWorkbookReader.Read(source, request);
+            AllocationInput input = SourceWorkbookReader.Read(source, Layout(participants, options, attributes.Length));
             AllocationResult result = AllocationEngine.Allocate(input, new AllocationRules { PriorityCount = 1, OptionsPerParticipant = 1 }, new Random(1));
-            using XLWorkbook workbook = ResultWorkbookWriter.Build(input, result, request);
+            using XLWorkbook workbook = ResultWorkbookWriter.Build(input, result, 1, null);
             IXLWorksheet sheet = workbook.Worksheet("Participants");
 
             Assert.True(sheet.Cell(2, 1).Value.IsNumber);

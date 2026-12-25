@@ -6,14 +6,10 @@ using Microsoft.Windows.Storage.Pickers;
 
 namespace FluentAllocation.Services
 {
-    // the Windows App SDK pickers, which take the window id directly and so work in an unpackaged app
+    // the Windows App SDK pickers, which take the window id directly and so work in an unpackaged app;
+    // every one starts in Documents, as version 1 did
     public sealed class FileDialogService : IFileDialogService
     {
-        // --- workbook filter ---
-        private const string WorkbookExtension = ".xlsx";
-        private const string WorkbookTypeName = "Excel Workbook";
-        private const string NewWorkbookName = "Allocation";
-
         private readonly WindowId _windowId;
 
         public FileDialogService(WindowId windowId)
@@ -21,31 +17,44 @@ namespace FluentAllocation.Services
             _windowId = windowId;
         }
 
-        public async Task<string?> PickWorkbookToOpenAsync()
+        public async Task<string?> PickToOpenAsync(FileKind kind)
         {
             var picker = new FileOpenPicker(_windowId)
             {
                 SuggestedStartLocation = PickerLocationId.DocumentsLibrary
             };
-            picker.FileTypeFilter.Add(WorkbookExtension);
+            picker.FileTypeFilter.Add(Extension(kind));
 
             PickFileResult? result = await picker.PickSingleFileAsync();
             return result?.Path;
         }
 
-        // starts in Documents, as version 1 did; the picker asks before it lets an existing file be chosen
-        public async Task<string?> PickWorkbookToSaveAsync()
+        public async Task<string?> PickToSaveAsync(FileKind kind, string suggestedName)
         {
             var picker = new FileSavePicker(_windowId)
             {
                 SuggestedStartLocation = PickerLocationId.DocumentsLibrary,
-                SuggestedFileName = NewWorkbookName,
-                DefaultFileExtension = WorkbookExtension
+                SuggestedFileName = suggestedName,
+                DefaultFileExtension = Extension(kind)
             };
-            picker.FileTypeChoices.Add(WorkbookTypeName, new List<string> { WorkbookExtension });
+            picker.FileTypeChoices.Add(TypeName(kind), new List<string> { Extension(kind) });
 
             PickFileResult? result = await picker.PickSaveFileAsync();
             return result?.Path;
         }
+
+        private static string Extension(FileKind kind) => kind switch
+        {
+            FileKind.Workbook => ".xlsx",
+            FileKind.Csv => ".csv",
+            _ => ".allocation"
+        };
+
+        private static string TypeName(FileKind kind) => kind switch
+        {
+            FileKind.Workbook => "Excel Workbook",
+            FileKind.Csv => "CSV File",
+            _ => "Fluent Allocation Project"
+        };
     }
 }

@@ -9,21 +9,20 @@ namespace FluentAllocation.Engines
 {
     // reads the source workbook:
     // sheet 1 holds the participants, sheet 2 the options; names and header labels do not matter, only the order
-    // of the sheets and of the columns, and the counts from the form decide how far it reads
+    // of the sheets and of the columns, and a SourceLayout decides how far it reads
     //
     // every problem a user can fix ends in an AllocationException that names the sheet and the cell
     public static class SourceWorkbookReader
     {
         // === public api ===
 
-        // shared for reading, so a workbook that is open in Excel can still be read
-        public static AllocationInput Read(string path, AllocationRequest request)
+        // shared for reading, so a workbook that is open in Excel can still be read; the caller disposes it
+        public static XLWorkbook Open(string path)
         {
             try
             {
                 using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
-                using var workbook = new XLWorkbook(stream);
-                return Read(workbook, request);
+                return new XLWorkbook(stream);
             }
             catch (AllocationException)
             {
@@ -43,22 +42,68 @@ namespace FluentAllocation.Engines
             }
         }
 
-        public static AllocationInput Read(XLWorkbook workbook, AllocationRequest request)
+        public static AllocationInput Read(XLWorkbook workbook, SourceLayout layout)
+        {
+            RequireTwoSheets(workbook);
+
+            List<Option> options = ReadOptions(workbook.Worksheet(2), layout.OptionCount);
+            var optionIds = new HashSet<int>();
+            foreach (Option option in options) optionIds.Add(option.Id);
+
+            IXLWorksheet participantSheet = workbook.Worksheet(1);
+            List<string> attributeNames = ReadAttributeNames(participantSheet, layout.AttributeCount);
+            List<Participant> participants = ReadParticipants(participantSheet, layout, attributeNames, optionIds);
+
+            return new AllocationInput(participants, options, attributeNames);
+        }
+
+        // the rows down to the first empty Id on each sheet, and every column of sheet 1 after the attributes as a
+        // priority
+        public static SourceLayout Detect(XLWorkbook workbook, int attributeCount)
+        {
+            RequireTwoSheets(workbook);
+            IXLWorksheet participantSheet = workbook.Worksheet(1);
+            int lastColumn = participantSheet.LastColumnUsed()?.ColumnNumber() ?? 0;
+
+            return new SourceLayout
+            {
+                ParticipantCount = FilledRows(participantSheet),
+                OptionCount = FilledRows(workbook.Worksheet(2)),
+                AttributeCount = attributeCount,
+                PriorityCount = Math.Max(0, lastColumn - 2 - attributeCount)
+            };
+        }
+
+        // the columns from C up to the first header that names a priority; a first guess the import dialog
+        // offers, which the user corrects where the headers say nothing
+        public static int GuessAttributeCount(XLWorkbook workbook)
+        {
+            RequireTwoSheets(workbook);
+            IXLWorksheet sheet = workbook.Worksheet(1);
+            int lastColumn = sheet.LastColumnUsed()?.ColumnNumber() ?? 0;
+
+            for (int column = 3; column <= lastColumn; column++)
+            {
+                string header = sheet.Cell(1, column).GetFormattedString();
+                if (header.Contains("priorit", StringComparison.OrdinalIgnoreCase) || header.Contains("wish", StringComparison.OrdinalIgnoreCase)) return column - 3;
+            }
+
+            return 0;
+        }
+
+        private static void RequireTwoSheets(XLWorkbook workbook)
         {
             if (workbook.Worksheets.Count < 2)
             {
                 throw new AllocationException("The source workbook needs two sheets: the participants first, the options second.");
             }
+        }
 
-            List<Option> options = ReadOptions(workbook.Worksheet(2), request.OptionCount);
-            var optionIds = new HashSet<int>();
-            foreach (Option option in options) optionIds.Add(option.Id);
-
-            IXLWorksheet participantSheet = workbook.Worksheet(1);
-            List<string> attributeNames = ReadAttributeNames(participantSheet, request.AttributeCount);
-            List<Participant> participants = ReadParticipants(participantSheet, request, attributeNames, optionIds);
-
-            return new AllocationInput(participants, options, attributeNames);
+        private static int FilledRows(IXLWorksheet sheet)
+        {
+            int row = 2;
+            while (!IsEmpty(sheet.Cell(row, 1).Value)) row++;
+            return row - 2;
         }
 
 
@@ -113,15 +158,15 @@ namespace FluentAllocation.Engines
         }
 
         // A id, B name, then the attribute columns, then the priority columns, from row 2
-        private static List<Participant> ReadParticipants(IXLWorksheet sheet, AllocationRequest request, List<string> attributeNames, HashSet<int> optionIds)
+        private static List<Participant> ReadParticipants(IXLWorksheet sheet, SourceLayout layout, List<string> attributeNames, HashSet<int> optionIds)
         {
             var participants = new List<Participant>();
             var seen = new HashSet<int>();
             int firstPriorityColumn = 3 + attributeNames.Count;
 
-            for (int row = 2; row <= request.ParticipantCount + 1; row++)
+            for (int row = 2; row <= layout.ParticipantCount + 1; row++)
             {
-                int id = ReadId(sheet, row, "Participants", request.ParticipantCount, seen);
+                int id = ReadId(sheet, row, "Participants", layout.ParticipantCount, seen);
 
                 var attributes = new Dictionary<string, SheetValue>(StringComparer.OrdinalIgnoreCase);
                 for (int index = 0; index < attributeNames.Count; index++)
@@ -129,7 +174,7 @@ namespace FluentAllocation.Engines
                     attributes[attributeNames[index]] = ToSheetValue(sheet.Cell(row, 3 + index));
                 }
 
-                List<int> priorities = ReadPriorities(sheet, row, firstPriorityColumn, request.PriorityCount, optionIds);
+                List<int> priorities = ReadPriorities(sheet, row, firstPriorityColumn, layout.PriorityCount, optionIds);
 
                 participants.Add(new Participant(id, ToSheetValue(sheet.Cell(row, 2)), attributes, priorities));
             }

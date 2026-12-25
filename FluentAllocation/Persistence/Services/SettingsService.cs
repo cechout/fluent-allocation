@@ -1,11 +1,13 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using FluentAllocation.Persistence.Models;
 
 namespace FluentAllocation.Persistence.Services
 {
     // the live settings:
     // every setter saves and raises its own event; MainWindow applies the theme
-    public class SettingsService
+    public class SettingsService : IRecentProjects
     {
         // === singleton instance ===
 
@@ -14,7 +16,10 @@ namespace FluentAllocation.Persistence.Services
 
         // === fields ===
 
+        private const int RecentProjectLimit = 10;
+
         private AppTheme _appTheme = AppTheme.System;
+        private List<RecentProjectData> _recentProjects = [];
 
 
         // === events ===
@@ -38,15 +43,35 @@ namespace FluentAllocation.Persistence.Services
         }
 
 
+        // === recent projects ===
+
+        public IReadOnlyList<RecentProjectData> RecentProjects => _recentProjects;
+
+        // moves the path to the top, or adds it there
+        public void AddRecent(string path, DateTime openedAt)
+        {
+            _recentProjects.RemoveAll(item => string.Equals(item.Path, path, StringComparison.OrdinalIgnoreCase));
+            _recentProjects.Insert(0, new RecentProjectData { Path = path, OpenedAt = openedAt });
+            if (_recentProjects.Count > RecentProjectLimit) _recentProjects.RemoveRange(RecentProjectLimit, _recentProjects.Count - RecentProjectLimit);
+            Save();
+        }
+
+        public void RemoveRecent(string path)
+        {
+            if (_recentProjects.RemoveAll(item => string.Equals(item.Path, path, StringComparison.OrdinalIgnoreCase)) > 0) Save();
+        }
+
+
         // === load and save ===
 
         // an unknown theme in the file falls back to the system one
         public void LoadFromData(AppSettingsData data)
         {
             _appTheme = Enum.IsDefined(data.AppTheme) ? data.AppTheme : AppTheme.System;
+            _recentProjects = data.RecentProjects.Where(item => !string.IsNullOrWhiteSpace(item.Path)).Take(RecentProjectLimit).ToList();
         }
 
-        public AppSettingsData ToData() => new AppSettingsData { AppTheme = _appTheme };
+        public AppSettingsData ToData() => new AppSettingsData { AppTheme = _appTheme, RecentProjects = _recentProjects.ToList() };
 
         private void Save() => PersistenceService.Instance.SaveSettings(ToData());
     }

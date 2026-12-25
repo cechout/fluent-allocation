@@ -15,15 +15,15 @@ namespace FluentAllocation.Tests
             Row(3, "Sport", 2)
         };
 
-        private static AllocationInput Read(object?[][] participants, object?[][] options, string[]? attributes = null, AllocationRequest? request = null)
+        private static AllocationInput Read(object?[][] participants, object?[][] options, string[]? attributes = null, SourceLayout? layout = null)
         {
             using var workbook = Source(participants, options, attributes);
-            return SourceWorkbookReader.Read(workbook, request ?? Request(participants, options, attributes?.Length ?? 0));
+            return SourceWorkbookReader.Read(workbook, layout ?? Layout(participants, options, attributes?.Length ?? 0));
         }
 
-        private static string ReadError(object?[][] participants, object?[][] options, string[]? attributes = null, AllocationRequest? request = null)
+        private static string ReadError(object?[][] participants, object?[][] options, string[]? attributes = null, SourceLayout? layout = null)
         {
-            return Assert.Throws<AllocationException>(() => Read(participants, options, attributes, request)).Message;
+            return Assert.Throws<AllocationException>(() => Read(participants, options, attributes, layout)).Message;
         }
 
 
@@ -59,7 +59,7 @@ namespace FluentAllocation.Tests
         public void ACountBelowTheDataReadsOnlyThatManyRows()
         {
             object?[][] participants = { Row(1, "Ada", 1), Row(2, "Ben", 2), Row(3, "Cy", 3) };
-            AllocationInput input = Read(participants, ThreeOptions, request: Request(participants, ThreeOptions) with { ParticipantCount = 2 });
+            AllocationInput input = Read(participants, ThreeOptions, layout: Layout(participants, ThreeOptions) with { ParticipantCount = 2 });
 
             Assert.Equal(new[] { 1, 2 }, input.Participants.Select(participant => participant.Id));
         }
@@ -124,7 +124,7 @@ namespace FluentAllocation.Tests
         public void AnEmptyIdInsideTheCountIsAnError()
         {
             object?[][] participants = { Row(1, "Ada", 1) };
-            string message = ReadError(participants, ThreeOptions, request: Request(participants, ThreeOptions) with { ParticipantCount = 2 });
+            string message = ReadError(participants, ThreeOptions, layout: Layout(participants, ThreeOptions) with { ParticipantCount = 2 });
 
             Assert.Equal("Sheet 1 \"People\", A3: the Id is empty, but Participants is set to 2. Lower it to the number of rows in the sheet.", message);
         }
@@ -173,7 +173,7 @@ namespace FluentAllocation.Tests
             using var workbook = new ClosedXML.Excel.XLWorkbook();
             workbook.AddWorksheet("Only");
 
-            var error = Assert.Throws<AllocationException>(() => SourceWorkbookReader.Read(workbook, Request(new object?[0][], new object?[0][])));
+            var error = Assert.Throws<AllocationException>(() => SourceWorkbookReader.Read(workbook, Layout(new object?[0][], new object?[0][])));
             Assert.Equal("The source workbook needs two sheets: the participants first, the options second.", error.Message);
         }
 
@@ -188,10 +188,30 @@ namespace FluentAllocation.Tests
         [Fact]
         public void AMissingFileIsAnError()
         {
-            var request = Request(new object?[0][], new object?[0][]);
-
-            var error = Assert.Throws<AllocationException>(() => SourceWorkbookReader.Read("does-not-exist.xlsx", request));
+            var error = Assert.Throws<AllocationException>(() => SourceWorkbookReader.Open("does-not-exist.xlsx"));
             Assert.Equal("The source workbook no longer exists. Choose it again.", error.Message);
+        }
+
+        // === detecting the layout ===
+
+        [Fact]
+        public void TheRowsAndPrioritiesAreFoundInTheData()
+        {
+            object?[][] participants = { Row(1, "Ada", "10a", 2, 1, 3), Row(2, "Ben", "10b", 1), Row(null, null, null), Row(4, "Gap", "10c", 1) };
+            using var workbook = Source(participants, ThreeOptions, new[] { "Class" });
+
+            SourceLayout layout = SourceWorkbookReader.Detect(workbook, 1);
+
+            // the empty Id ends the participants; the widest row sets the priority columns
+            Assert.Equal((2, 3, 1, 3), (layout.ParticipantCount, layout.OptionCount, layout.AttributeCount, layout.PriorityCount));
+        }
+
+        [Fact]
+        public void TheAttributeCountIsGuessedFromTheFirstPriorityHeader()
+        {
+            using var workbook = Source(new[] { Row(1, "Ada", "10a", "Berlin", 2) }, ThreeOptions, new[] { "Class", "City" });
+
+            Assert.Equal(2, SourceWorkbookReader.GuessAttributeCount(workbook));
         }
     }
 }

@@ -20,11 +20,11 @@ namespace FluentAllocation.Tests
             bool fillFreeSeats = false)
         {
             using var workbook = Source(participants, options);
-            AllocationRequest request = Request(participants, options, optionsPerParticipant: optionsPerParticipant);
-            AllocationInput input = SourceWorkbookReader.Read(workbook, request);
+            SourceLayout layout = Layout(participants, options);
+            AllocationInput input = SourceWorkbookReader.Read(workbook, layout);
             var rules = new AllocationRules
             {
-                PriorityCount = request.PriorityCount,
+                PriorityCount = layout.PriorityCount,
                 OptionsPerParticipant = optionsPerParticipant,
                 Procedure = procedure,
                 FillFreeSeats = fillFreeSeats
