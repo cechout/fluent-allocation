@@ -3,6 +3,7 @@
     x:Class="FluentAllocation.Views.ProjectPage"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:tv="using:WinUI.TableView"
     xmlns:viewmodels="using:FluentAllocation.ViewModels"
     NavigationCacheMode="Required">
 
@@ -57,7 +58,7 @@
             </ResourceDictionary>
         </TabView.Resources>
 
-        <!--  participants  -->
+        <!--  participants: the editable table (a spike), with the problems counted above it  -->
         <TabViewItem Header="Participants" IsClosable="False">
             <TabViewItem.IconSource>
                 <FontIconSource Glyph="&#xE716;" />
@@ -65,17 +66,29 @@
             <Grid Background="{ThemeResource LayerOnMicaBaseAltFillColorDefaultBrush}">
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
                     <RowDefinition Height="*" />
                 </Grid.RowDefinitions>
                 <TextBlock
                     Margin="12,12,12,4"
                     Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                     Text="{x:Bind ViewModel.ParticipantsSummary, Mode=OneWay}" />
-                <ListView
+                <InfoBar
                     Grid.Row="1"
-                    ItemTemplate="{StaticResource ListRowTemplate}"
-                    ItemsSource="{x:Bind ViewModel.Participants}"
-                    SelectionMode="None" />
+                    Margin="8,4,8,4"
+                    IsClosable="False"
+                    IsOpen="{x:Bind ViewModel.ParticipantTable.HasProblems, Mode=OneWay}"
+                    Message="{x:Bind ViewModel.ParticipantTable.ProblemSummary, Mode=OneWay}"
+                    Severity="{x:Bind ProblemSeverity(ViewModel.ParticipantTable.HasErrors), Mode=OneWay}" />
+                <tv:TableView
+                    x:Name="ParticipantTable"
+                    Grid.Row="2"
+                    AutoGenerateColumns="False"
+                    CanFilterColumns="True"
+                    CanSortColumns="True"
+                    ItemsSource="{x:Bind ViewModel.ParticipantTable.Rows}"
+                    SelectionMode="Extended"
+                    SelectionUnit="CellOrRow" />
             </Grid>
         </TabViewItem>
 

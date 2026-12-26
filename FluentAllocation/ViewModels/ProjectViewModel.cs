@@ -58,6 +58,9 @@ namespace FluentAllocation.ViewModels
         public partial int SelectedTabIndex { get; set; }
 
         public ObservableCollection<ListRow> Participants { get; } = [];
+
+        // the editable participant table, a spike next to the read only list
+        public ParticipantTableViewModel ParticipantTable { get; } = new ParticipantTableViewModel();
         public ObservableCollection<ListRow> Options { get; } = [];
 
         [ObservableProperty]
@@ -226,6 +229,7 @@ namespace FluentAllocation.ViewModels
                 GroupIndex = project.GroupAttribute == null ? 0 : Math.Max(0, GroupChoices.IndexOf(project.GroupAttribute));
             }
 
+            ParticipantTable.Load(project);
             ParticipantsSummary = Count(Participants.Count, "participant");
             OptionsSummary = Count(Options.Count, "option");
             State = RunState.Idle;

@@ -95,6 +95,7 @@ FluentAllocation/
 │                 picker; ProjectSession, the open project, saved after every change
 ├── ViewModels/   StartViewModel (new, open, import, recent), ImportViewModel (the import dialog),
 │                 ProjectViewModel (the tabs of a project and one run at a time, on the thread pool),
+│                 ParticipantTableViewModel and TableCell (the editable participant table, checked on every edit),
 │                 HelpViewModel (the step of a help section), SettingsViewModel
 └── Views/        StartPage, ImportDialog, ProjectPage (Participants, Options, Lottery and Result as fixed
                   tabs), SourceHelpPage, InputHelpPage, SettingsPage, and HelpSteps, which shows the current
