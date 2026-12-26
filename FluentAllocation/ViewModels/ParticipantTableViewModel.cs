@@ -65,6 +65,7 @@ namespace FluentAllocation.ViewModels
 
         public void Load(Project? project)
         {
+            IsExample = false;
             foreach (ParticipantRow row in Rows) Unwatch(row);
             Rows.Clear();
             ColumnHeaders.Clear();
@@ -101,9 +102,50 @@ namespace FluentAllocation.ViewModels
                 AttributeCount = 0;
             }
 
+            if (Rows.Count == 0) LoadExamples();
+
             Check();
             ColumnsChanged?.Invoke();
         }
+
+
+        // an empty project shows made up rows, so the table can be looked at; one priority names a missing option and
+        // one repeats an earlier one, so both frames show
+        private void LoadExamples()
+        {
+            IsExample = true;
+            string[] weeks = ["Week 28", "Week 29", "Week 30", "Week 31", "Week 32", "Week 33"];
+            _options = [.. weeks.Select((name, index) => new Option(index + 1, new SheetValue(name, name), 3))];
+            AttributeCount = 1;
+
+            ColumnHeaders.Clear();
+            ColumnHeaders.AddRange(["Id", "Name", "Department", "Priority 1", "Priority 2", "Priority 3"]);
+
+            string[][] examples =
+            [
+                ["1", "Alex Baker", "Sales", "Week 31", "Week 32", "Week 30"],
+                ["2", "Sam Carter", "Support", "Week 32", "Week 33", "Week 28"],
+                ["3", "Jordan Ellis", "Finance", "Week 28", "Week 31", "Week 32"],
+                ["4", "Taylor Grant", "Sales", "Week 31", "Week 40", "Week 33"],
+                ["5", "Morgan Reed", "Support", "Week 33", "Week 28", "Week 31"],
+                ["6", "Casey Hill", "Sales", "Week 28", "Week 30", "Week 28"],
+                ["7", "Riley Moss", "Finance", "Week 29", "Week 31", "Week 32"],
+                ["8", "Jamie Park", "Support", "Week 30", "Week 28", "Week 31"],
+                ["9", "Drew Quinn", "Sales", "Week 32", "Week 31", "Week 30"],
+                ["10", "Avery Stone", "Finance", "Week 31", "Week 33", "Week 32"]
+            ];
+
+            foreach (string[] cells in examples)
+            {
+                var row = new ParticipantRow(cells, weeks);
+                Watch(row);
+                Rows.Add(row);
+            }
+        }
+
+        // true while the table shows the made up rows of an empty project
+        [ObservableProperty]
+        public partial bool IsExample { get; set; }
 
 
         // === checking ===

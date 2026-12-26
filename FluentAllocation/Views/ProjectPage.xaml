@@ -69,10 +69,13 @@
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="*" />
                 </Grid.RowDefinitions>
-                <TextBlock
-                    Margin="12,12,12,4"
-                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                    Text="{x:Bind ViewModel.ParticipantsSummary, Mode=OneWay}" />
+                <StackPanel Margin="12,12,12,4">
+                    <TextBlock Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="{x:Bind ViewModel.ParticipantsSummary, Mode=OneWay}" />
+                    <TextBlock
+                        Foreground="{ThemeResource TextFillColorTertiaryBrush}"
+                        Text="Example rows to try the table with; they are not part of the project."
+                        Visibility="{x:Bind ViewModel.ParticipantTable.IsExample, Mode=OneWay}" />
+                </StackPanel>
                 <InfoBar
                     Grid.Row="1"
                     Margin="8,4,8,4"

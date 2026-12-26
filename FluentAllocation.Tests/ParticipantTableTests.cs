@@ -92,5 +92,16 @@ namespace FluentAllocation.Tests
 
             Assert.Equal("\"x1\" is not a whole number.", table.Rows[0].Cells[0].Problem);
         }
+
+        [Fact]
+        public void AnEmptyProjectShowsExampleRowsWithOneErrorAndOneWarning()
+        {
+            var table = new ParticipantTableViewModel();
+            table.Load(Project.Empty);
+
+            Assert.True(table.IsExample);
+            Assert.Equal(10, table.Rows.Count);
+            Assert.Equal("1 error, 1 warning. Errors stop the allocation; warnings do not.", table.ProblemSummary);
+        }
     }
 }
