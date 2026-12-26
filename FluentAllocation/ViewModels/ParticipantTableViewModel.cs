@@ -115,11 +115,11 @@ namespace FluentAllocation.ViewModels
         {
             IsExample = true;
             string[] weeks = ["Week 28", "Week 29", "Week 30", "Week 31", "Week 32", "Week 33"];
-            _options = [.. weeks.Select((name, index) => new Option(index + 1, new SheetValue(name, name), 3))];
+            _options = weeks.Select((name, index) => new Option(index + 1, new SheetValue(name, name), 3)).ToList();
             AttributeCount = 1;
 
             ColumnHeaders.Clear();
-            ColumnHeaders.AddRange(["Id", "Name", "Department", "Priority 1", "Priority 2", "Priority 3"]);
+            ColumnHeaders.AddRange(new[] { "Id", "Name", "Department", "Priority 1", "Priority 2", "Priority 3" });
 
             string[][] examples =
             [
