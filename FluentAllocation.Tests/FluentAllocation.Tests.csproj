@@ -21,6 +21,7 @@
     <Compile Include="..\FluentAllocation\Services\IFileDialogService.cs" />
     <Compile Include="..\FluentAllocation\Services\ProjectSession.cs" />
     <Compile Include="..\FluentAllocation\ViewModels\TableCell.cs" />
+    <Compile Include="..\FluentAllocation\ViewModels\Table\*.cs" />
     <Compile Include="..\FluentAllocation\ViewModels\*ViewModel.cs" Exclude="..\FluentAllocation\ViewModels\SettingsViewModel.cs" />
   </ItemGroup>
 

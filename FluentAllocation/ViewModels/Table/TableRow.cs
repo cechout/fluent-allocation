@@ -1,0 +1,50 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using CommunityToolkit.Mvvm.ComponentModel;
+
+namespace FluentAllocation.ViewModels.Table
+{
+    // a row of an editable table: one cell per column of the table, and whether its check box is ticked
+    public sealed partial class TableRow : ObservableObject
+    {
+        public TableRow(IEnumerable<string> cells)
+        {
+            Cells = cells.Select(text => new TableCell(text)).ToList();
+        }
+
+        public IReadOnlyList<TableCell> Cells { get; }
+
+        [ObservableProperty]
+        public partial bool IsChecked { get; set; }
+    }
+
+    // a block of cells by their place on screen: rows of the shown rows, columns of the shown columns, both ends in
+    public readonly record struct TableRange(int Top, int Left, int Bottom, int Right)
+    {
+        public static TableRange Between(int row, int column, int otherRow, int otherColumn)
+        {
+            return new TableRange(Math.Min(row, otherRow), Math.Min(column, otherColumn), Math.Max(row, otherRow), Math.Max(column, otherColumn));
+        }
+
+        public bool IsSingleCell => Top == Bottom && Left == Right;
+    }
+
+    // a value a column filters on, how many rows have it, and whether the filter lets it through
+    public sealed partial class TableFilterValue : ObservableObject
+    {
+        public TableFilterValue(string value, int count, bool isSelected)
+        {
+            Value = value;
+            Count = count;
+            IsSelected = isSelected;
+        }
+
+        public string Value { get; } // empty for the rows that have nothing there
+
+        public int Count { get; }
+
+        [ObservableProperty]
+        public partial bool IsSelected { get; set; }
+    }
+}

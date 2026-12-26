@@ -1,0 +1,117 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<UserControl
+    x:Class="FluentAllocation.Controls.DataTable"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="using:FluentAllocation.Controls"
+    IsTabStop="True"
+    UseSystemFocusVisuals="False">
+
+    <!--
+        the editable table: square and without an outer border; the header stays while the rows scroll under it, and
+        both scroll sideways together once the columns are wider than the table; over the rows lies one layer with the
+        current cell, the selected block and the one editor, placed by the row height and the column widths
+    -->
+    <ScrollViewer
+        x:Name="HorizontalScroller"
+        HorizontalScrollBarVisibility="Auto"
+        HorizontalScrollMode="Auto"
+        IsTabStop="False"
+        VerticalScrollBarVisibility="Disabled"
+        VerticalScrollMode="Disabled">
+        <Grid x:Name="Sheet" HorizontalAlignment="Left">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+
+            <!--  header  -->
+            <Grid x:Name="HeaderRow">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition x:Name="HeaderCheckColumn" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <CheckBox
+                    x:Name="AllCheck"
+                    MinWidth="0"
+                    Padding="0"
+                    HorizontalAlignment="Center"
+                    VerticalAlignment="Center"
+                    AutomationProperties.Name="Select all rows"
+                    Click="AllCheck_Click"
+                    IsTabStop="False" />
+                <local:DataTableCellsPanel x:Name="HeaderCells" Grid.Column="1" />
+                <Rectangle
+                    Grid.ColumnSpan="2"
+                    Height="1"
+                    VerticalAlignment="Bottom"
+                    Fill="{ThemeResource DividerStrokeColorDefaultBrush}" />
+            </Grid>
+
+            <!--  rows  -->
+            <ScrollViewer
+                x:Name="BodyScroller"
+                Grid.Row="1"
+                HorizontalScrollBarVisibility="Disabled"
+                HorizontalScrollMode="Disabled"
+                IsTabStop="False"
+                VerticalScrollBarVisibility="Auto">
+                <Grid
+                    x:Name="Body"
+                    VerticalAlignment="Top"
+                    Background="Transparent"
+                    DoubleTapped="Body_DoubleTapped"
+                    PointerCaptureLost="Body_PointerCaptureLost"
+                    PointerMoved="Body_PointerMoved"
+                    PointerPressed="Body_PointerPressed"
+                    PointerReleased="Body_PointerReleased">
+                    <ItemsRepeater
+                        x:Name="RowsRepeater"
+                        ElementClearing="RowsRepeater_ElementClearing"
+                        ElementPrepared="RowsRepeater_ElementPrepared">
+                        <ItemsRepeater.Layout>
+                            <StackLayout />
+                        </ItemsRepeater.Layout>
+                        <ItemsRepeater.ItemTemplate>
+                            <DataTemplate>
+                                <local:DataTableRow />
+                            </DataTemplate>
+                        </ItemsRepeater.ItemTemplate>
+                    </ItemsRepeater>
+
+                    <Canvas x:Name="Overlay">
+                        <!--  the selected block, tinted with the accent; first cut  -->
+                        <Border
+                            x:Name="RangeFill"
+                            Background="{ThemeResource AccentFillColorDefaultBrush}"
+                            IsHitTestVisible="False"
+                            Opacity="0.12"
+                            Visibility="Collapsed" />
+                        <!--  the current cell  -->
+                        <Border
+                            x:Name="CurrentFrame"
+                            BorderBrush="{ThemeResource FocusStrokeColorOuterBrush}"
+                            BorderThickness="2"
+                            IsHitTestVisible="False"
+                            Visibility="Collapsed" />
+                        <TextBox
+                            x:Name="TextEditor"
+                            MinWidth="0"
+                            MinHeight="0"
+                            LostFocus="Editor_LostFocus"
+                            PreviewKeyDown="Editor_PreviewKeyDown"
+                            Visibility="Collapsed" />
+                        <AutoSuggestBox
+                            x:Name="ChoiceEditor"
+                            MinWidth="0"
+                            LostFocus="Editor_LostFocus"
+                            PreviewKeyDown="Editor_PreviewKeyDown"
+                            QuerySubmitted="ChoiceEditor_QuerySubmitted"
+                            TextChanged="ChoiceEditor_TextChanged"
+                            Visibility="Collapsed" />
+                    </Canvas>
+                </Grid>
+            </ScrollViewer>
+        </Grid>
+    </ScrollViewer>
+</UserControl>

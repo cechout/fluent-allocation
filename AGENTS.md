@@ -77,9 +77,9 @@ The WPF version 1 predates these conventions and is left as it was written.
 ```text
 FluentAllocation/
 ├── Assets/       the app icon
-├── Controls/     SheetPreview, a few rows of a worksheet drawn in XAML for the help pages, laid out by SheetGrid
-│                 and TableCellColumn, a column of the participant table that fills its editor and writes back on commit;
-│                 TableStyles, the column header of the table, with TrailingIconPanel to keep its sort arrow by the title
+├── Controls/     SheetPreview, a few rows of a worksheet drawn in XAML for the help pages, laid out by SheetGrid;
+│   └── Table/    DataTable, the editable table of the app: its rows, cells and column headers, the filter flyout
+│                 of a column, and TrailingIconPanel, which keeps the sort arrow by the title
 ├── Distribution/ the channel the running build came from, installer or portable: AppDistribution
 ├── Engines/      the allocation, UI-free: SourceWorkbookReader (which also finds the layout of a workbook),
 │                 CsvSource (two csv files as a workbook), AllocationEngine, ResultWorkbookWriter, ResultCsvWriter
@@ -98,6 +98,8 @@ FluentAllocation/
 ├── ViewModels/   StartViewModel (new, open, import, recent), ImportViewModel (the import dialog),
 │                 ProjectViewModel (the tabs of a project and one run at a time, on the thread pool),
 │                 ParticipantTableViewModel and TableCell (the editable participant table, checked on every edit),
+│                 and under Table/ the TableModel behind a DataTable (columns, rows, sort, filter, search, the
+│                 clipboard and the problems to walk), free of WinUI so the tests cover it,
 │                 HelpViewModel (the step of a help section), SettingsViewModel
 └── Views/        StartPage, ImportDialog, ProjectPage (Participants, Options, Lottery and Result as fixed
                   tabs), SourceHelpPage, InputHelpPage, SettingsPage, and HelpSteps, which shows the current

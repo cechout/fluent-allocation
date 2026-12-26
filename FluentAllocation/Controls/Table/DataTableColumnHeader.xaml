@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<UserControl
+    x:Class="FluentAllocation.Controls.DataTableColumnHeader"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="using:FluentAllocation.Controls"
+    IsTabStop="False">
+
+    <!--
+        a column header: the title sorts on a click and has its sort arrow right behind it; the column menu is a
+        button over the whole height; the separator at the right edge is also where the column is dragged wider
+    -->
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition x:Name="MenuColumn" Width="32" />
+        </Grid.ColumnDefinitions>
+
+        <Button
+            x:Name="SortButton"
+            Padding="12,0,8,0"
+            HorizontalAlignment="Stretch"
+            VerticalAlignment="Stretch"
+            HorizontalContentAlignment="Left"
+            Background="Transparent"
+            BorderThickness="0"
+            Click="SortButton_Click"
+            CornerRadius="0"
+            IsTabStop="False">
+            <local:TrailingIconPanel>
+                <TextBlock
+                    x:Name="Title"
+                    VerticalAlignment="Center"
+                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                    TextTrimming="CharacterEllipsis"
+                    TextWrapping="NoWrap" />
+                <FontIcon
+                    x:Name="SortIcon"
+                    Margin="6,0,0,0"
+                    VerticalAlignment="Center"
+                    FontSize="10"
+                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                    Visibility="Collapsed" />
+            </local:TrailingIconPanel>
+        </Button>
+
+        <Button
+            x:Name="MenuButton"
+            Grid.Column="1"
+            Padding="0"
+            HorizontalAlignment="Stretch"
+            VerticalAlignment="Stretch"
+            Background="Transparent"
+            BorderThickness="0"
+            Click="MenuButton_Click"
+            CornerRadius="0"
+            IsTabStop="False"
+            ToolTipService.ToolTip="Sort and filter">
+            <Grid>
+                <FontIcon
+                    x:Name="MenuIcon"
+                    FontSize="12"
+                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                    Glyph="&#xE712;" />
+                <FontIcon
+                    x:Name="FilterIcon"
+                    FontSize="12"
+                    Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"
+                    Glyph="&#xE71C;"
+                    Visibility="Collapsed" />
+            </Grid>
+        </Button>
+
+        <Rectangle
+            x:Name="Separator"
+            Grid.Column="1"
+            Width="1"
+            Margin="0,8,0,8"
+            HorizontalAlignment="Right"
+            Fill="{ThemeResource DividerStrokeColorDefaultBrush}" />
+        <local:ColumnResizeGrip
+            x:Name="Grip"
+            Grid.Column="1"
+            Width="6"
+            HorizontalAlignment="Right" />
+    </Grid>
+</UserControl>

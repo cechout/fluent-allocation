@@ -27,9 +27,9 @@ namespace FluentAllocation.Tests
         {
             ParticipantTableViewModel table = Table();
 
-            Assert.Equal(new[] { "Id", "Name", "Team", "Priority 1", "Priority 2" }, table.ColumnHeaders);
-            Assert.Equal(new[] { "1", "Ada", "North", "Art", "Music" }, table.Rows[0].Cells.Select(cell => cell.Text));
-            Assert.Equal(new[] { "2", "Ben", "South", "Music", "" }, table.Rows[1].Cells.Select(cell => cell.Text));
+            Assert.Equal(new[] { "Id", "Name", "Team", "Priority 1", "Priority 2" }, table.Table.Columns.Select(column => column.Header));
+            Assert.Equal(new[] { "1", "Ada", "North", "Art", "Music" }, table.Table.Rows[0].Cells.Select(cell => cell.Text));
+            Assert.Equal(new[] { "2", "Ben", "South", "Music", "" }, table.Table.Rows[1].Cells.Select(cell => cell.Text));
             Assert.False(table.HasProblems);
         }
 
@@ -38,11 +38,10 @@ namespace FluentAllocation.Tests
         {
             ParticipantTableViewModel table = Table();
 
-            table.Rows[1].Cells[4].Text = "Dance";
+            table.Table.Rows[1].Cells[4].Text = "Dance";
 
-            Assert.Equal(CellSeverity.Error, table.Rows[1].Cells[4].Severity);
-            Assert.Equal("No option is called \"Dance\".", table.Rows[1].Cells[4].Problem);
-            Assert.Equal(1, table.Rows[1].Cells[4].ErrorOpacity);
+            Assert.Equal(CellSeverity.Error, table.Table.Rows[1].Cells[4].Severity);
+            Assert.Equal("No option is called \"Dance\".", table.Table.Rows[1].Cells[4].Problem);
             Assert.True(table.HasErrors);
             Assert.Equal("1 error. Errors stop the allocation.", table.ProblemSummary);
         }
@@ -52,10 +51,10 @@ namespace FluentAllocation.Tests
         {
             ParticipantTableViewModel table = Table();
 
-            table.Rows[0].Cells[4].Text = "art";
+            table.Table.Rows[0].Cells[4].Text = "art";
 
-            Assert.Equal(CellSeverity.Warning, table.Rows[0].Cells[4].Severity);
-            Assert.Equal("Repeats priority 1; it will be skipped.", table.Rows[0].Cells[4].Problem);
+            Assert.Equal(CellSeverity.Warning, table.Table.Rows[0].Cells[4].Severity);
+            Assert.Equal("Repeats priority 1; it will be skipped.", table.Table.Rows[0].Cells[4].Problem);
             Assert.False(table.HasErrors);
         }
 
@@ -64,9 +63,9 @@ namespace FluentAllocation.Tests
         {
             ParticipantTableViewModel table = Table();
 
-            table.Rows[1].Cells[4].Text = "1";
+            table.Table.Rows[1].Cells[4].Text = "1";
 
-            Assert.Equal(CellSeverity.None, table.Rows[1].Cells[4].Severity);
+            Assert.Equal(CellSeverity.None, table.Table.Rows[1].Cells[4].Severity);
         }
 
         [Fact]
@@ -74,12 +73,12 @@ namespace FluentAllocation.Tests
         {
             ParticipantTableViewModel table = Table();
 
-            table.Rows[1].Cells[0].Text = "1";
-            Assert.All(table.Rows, row => Assert.Equal("Id 1 is used 2 times.", row.Cells[0].Problem));
+            table.Table.Rows[1].Cells[0].Text = "1";
+            Assert.All(table.Table.Rows, row => Assert.Equal("Id 1 is used 2 times.", row.Cells[0].Problem));
             Assert.Equal("2 errors. Errors stop the allocation.", table.ProblemSummary);
 
-            table.Rows[1].Cells[0].Text = "3";
-            Assert.All(table.Rows, row => Assert.Null(row.Cells[0].Problem));
+            table.Table.Rows[1].Cells[0].Text = "3";
+            Assert.All(table.Table.Rows, row => Assert.Null(row.Cells[0].Problem));
             Assert.False(table.HasProblems);
         }
 
@@ -88,9 +87,9 @@ namespace FluentAllocation.Tests
         {
             ParticipantTableViewModel table = Table();
 
-            table.Rows[0].Cells[0].Text = "x1";
+            table.Table.Rows[0].Cells[0].Text = "x1";
 
-            Assert.Equal("\"x1\" is not a whole number.", table.Rows[0].Cells[0].Problem);
+            Assert.Equal("\"x1\" is not a whole number.", table.Table.Rows[0].Cells[0].Problem);
         }
 
         [Fact]
@@ -100,7 +99,7 @@ namespace FluentAllocation.Tests
             table.Load(Project.Empty);
 
             Assert.True(table.IsExample);
-            Assert.Equal(10, table.Rows.Count);
+            Assert.Equal(10, table.Table.Rows.Count);
             Assert.Equal("1 error, 1 warning. Errors stop the allocation; warnings do not.", table.ProblemSummary);
         }
     }

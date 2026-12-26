@@ -1,0 +1,157 @@
+using System.Linq;
+using FluentAllocation.ViewModels;
+using FluentAllocation.ViewModels.Table;
+using Xunit;
+
+namespace FluentAllocation.Tests
+{
+    public class TableModelTests
+    {
+        // Id, Name, Team; rows 10, 2 and 1 in the order of the file
+        private static TableModel Table()
+        {
+            var table = new TableModel("person", "people", () => new TableRow(new[] { "", "", "" }));
+            table.SetColumns(new[] { new TableColumn("Id", 0, 1), new TableColumn("Name", 1, 2), new TableColumn("Team", 2, 1) });
+            table.SetRows(new[]
+            {
+                new TableRow(new[] { "10", "Cleo", "North" }),
+                new TableRow(new[] { "2", "ada", "South" }),
+                new TableRow(new[] { "1", "Ben", "North" })
+            });
+            return table;
+        }
+
+        private static string[] Names(TableModel table) => [.. table.VisibleRows.Select(row => row.Cells[1].Text)];
+
+        [Fact]
+        public void NumbersSortByTheirValueAndTextsWithoutCase()
+        {
+            TableModel table = Table();
+
+            table.Sort(table.Columns[0], TableSortDirection.Ascending);
+            Assert.Equal(new[] { "Ben", "ada", "Cleo" }, Names(table));
+
+            table.Sort(table.Columns[1], TableSortDirection.Descending);
+            Assert.Equal(new[] { "Cleo", "Ben", "ada" }, Names(table));
+            Assert.Equal(TableSortDirection.None, table.Columns[0].SortDirection);
+        }
+
+        [Fact]
+        public void AHeaderClickSortsUpThenDownThenNot()
+        {
+            TableModel table = Table();
+
+            table.CycleSort(table.Columns[0]);
+            table.CycleSort(table.Columns[0]);
+            Assert.Equal(new[] { "Cleo", "ada", "Ben" }, Names(table));
+
+            table.CycleSort(table.Columns[0]);
+            Assert.Equal(new[] { "Cleo", "ada", "Ben" }, Names(table)); // the order of the file
+            Assert.Equal(TableSortDirection.None, table.Columns[0].SortDirection);
+        }
+
+        [Fact]
+        public void AFilterShowsOnlyTheTickedValuesAndSaysSo()
+        {
+            TableModel table = Table();
+
+            Assert.Equal(new[] { ("North", 2), ("South", 1) }, table.FilterValues(table.Columns[2]).Select(value => (value.Value, value.Count)));
+
+            table.SetFilter(table.Columns[2], new[] { "North" });
+
+            Assert.Equal(new[] { "Cleo", "Ben" }, Names(table));
+            Assert.True(table.Columns[2].IsFiltered);
+            Assert.Equal("2 of 3 people shown, filtered by Team", table.StatusText);
+            Assert.Equal(new[] { true, false }, table.FilterValues(table.Columns[2]).Select(value => value.IsSelected));
+        }
+
+        [Fact]
+        public void TickingEveryValueClearsTheFilter()
+        {
+            TableModel table = Table();
+
+            table.SetFilter(table.Columns[2], new[] { "North", "South" });
+
+            Assert.False(table.Columns[2].IsFiltered);
+            Assert.Equal("3 people", table.StatusText);
+        }
+
+        [Fact]
+        public void TheSearchLooksAtEveryShownColumn()
+        {
+            TableModel table = Table();
+
+            table.SearchText = "south";
+            Assert.Equal(new[] { "ada" }, Names(table));
+            Assert.Equal("1 of 3 people shown, filtered by the search", table.StatusText);
+
+            table.Columns[2].IsVisible = false;
+            table.Refresh();
+            Assert.Empty(Names(table));
+        }
+
+        [Fact]
+        public void CopyGivesTabsAndLineBreaksOfTheShownColumns()
+        {
+            TableModel table = Table();
+            table.Columns[0].IsVisible = false;
+
+            Assert.Equal("Cleo\tNorth\r\nada\tSouth", table.Copy(new TableRange(0, 0, 1, 1)));
+        }
+
+        [Fact]
+        public void PasteWritesFromTheCellOnAndAddsRowsPastTheEnd()
+        {
+            TableModel table = Table();
+
+            TableRange written = table.Paste(2, 1, "Dora\tEast\tleft out\nEve\tWest\n");
+
+            Assert.Equal(new TableRange(2, 1, 3, 2), written);
+            Assert.Equal(new[] { "Cleo", "ada", "Dora", "Eve" }, Names(table));
+            Assert.Equal("East", table.VisibleRows[2].Cells[2].Text);
+            Assert.Equal(4, table.Rows.Count);
+        }
+
+        [Fact]
+        public void ClearEmptiesTheBlock()
+        {
+            TableModel table = Table();
+
+            table.Clear(new TableRange(0, 1, 1, 2));
+
+            Assert.Equal(new[] { "10", "", "" }, table.VisibleRows[0].Cells.Select(cell => cell.Text));
+            Assert.Equal("Ben", table.VisibleRows[2].Cells[1].Text);
+        }
+
+        [Fact]
+        public void TickedRowsAreCountedAndRemoved()
+        {
+            TableModel table = Table();
+
+            table.VisibleRows[0].IsChecked = true;
+            Assert.Equal("1 selected", table.CheckedText);
+            Assert.Null(table.AllChecked);
+
+            table.CheckAll(true);
+            Assert.True(table.AllChecked);
+
+            table.VisibleRows[1].IsChecked = false;
+            table.RemoveChecked();
+            Assert.Equal(new[] { "ada" }, Names(table));
+            Assert.Equal("1 person", table.StatusText);
+            Assert.False(table.HasChecked);
+        }
+
+        [Fact]
+        public void TheNextProblemWrapsRoundInBothDirections()
+        {
+            TableModel table = Table();
+            table.VisibleRows[0].Cells[2].Mark(CellSeverity.Warning, "w");
+            table.VisibleRows[2].Cells[0].Mark(CellSeverity.Error, "e");
+
+            Assert.Equal((2, 0), table.NextProblem(0, 2, backwards: false));
+            Assert.Equal((0, 2), table.NextProblem(2, 0, backwards: false));
+            Assert.Equal((2, 0), table.NextProblem(0, 2, backwards: true));
+        }
+    }
+}

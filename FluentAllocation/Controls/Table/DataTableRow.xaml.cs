@@ -1,0 +1,79 @@
+using System.Collections.Generic;
+using System.ComponentModel;
+using FluentAllocation.ViewModels.Table;
+using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Input;
+
+namespace FluentAllocation.Controls
+{
+    // one row of a DataTable; the rows are recycled while the table scrolls, so Show binds a row to other data
+    public sealed partial class DataTableRow : UserControl
+    {
+        private TableRow? _row;
+        private bool _pointerOver;
+
+        public DataTableRow()
+        {
+            InitializeComponent();
+            Height = DataTable.RowHeight;
+            CheckColumn.Width = new GridLength(DataTable.CheckColumnWidth);
+        }
+
+        public void Show(DataTable owner, TableRow? row, IReadOnlyList<TableColumn> columns)
+        {
+            Cells.Owner = owner;
+
+            while (Cells.Children.Count > columns.Count) Cells.Children.RemoveAt(Cells.Children.Count - 1);
+            while (Cells.Children.Count < columns.Count) Cells.Children.Add(new DataTableCell());
+            for (int index = 0; index < columns.Count; index++)
+            {
+                ((DataTableCell)Cells.Children[index]).Show(row?.Cells[columns[index].CellIndex]);
+            }
+            Cells.InvalidateMeasure();
+
+            if (_row != null) _row.PropertyChanged -= Row_PropertyChanged;
+            _row = row;
+            if (_row != null) _row.PropertyChanged += Row_PropertyChanged;
+            UpdateState();
+        }
+
+        // the column widths changed
+        public void Relayout() => Cells.InvalidateMeasure();
+
+        private void Row_PropertyChanged(object? sender, PropertyChangedEventArgs e)
+        {
+            if (e.PropertyName == nameof(TableRow.IsChecked)) UpdateState();
+        }
+
+        private void Check_Click(object sender, RoutedEventArgs e)
+        {
+            if (_row != null) _row.IsChecked = Check.IsChecked == true;
+        }
+
+        private void Root_PointerEntered(object sender, PointerRoutedEventArgs e)
+        {
+            _pointerOver = true;
+            UpdateState();
+        }
+
+        private void Root_PointerExited(object sender, PointerRoutedEventArgs e)
+        {
+            _pointerOver = false;
+            UpdateState();
+        }
+
+        private void UpdateState()
+        {
+            bool isChecked = _row?.IsChecked == true;
+            Check.IsChecked = isChecked;
+            VisualStateManager.GoToState(this, (isChecked, _pointerOver) switch
+            {
+                (true, true) => "CheckedPointerOver",
+                (true, false) => "Checked",
+                (false, true) => "PointerOver",
+                _ => "Normal"
+            }, false);
+        }
+    }
+}

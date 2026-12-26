@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<UserControl
+    x:Class="FluentAllocation.Controls.ColumnFilterPanel"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="using:FluentAllocation.Controls">
+
+    <!--  the filter of one column in a flyout: a search over its values, the values with a box each, OK and Cancel  -->
+    <StackPanel Width="240" Spacing="8">
+        <TextBox
+            x:Name="SearchBox"
+            AutomationProperties.Name="Search values"
+            PlaceholderText="Search"
+            TextChanged="SearchBox_TextChanged" />
+
+        <CheckBox
+            x:Name="AllBox"
+            Click="AllBox_Click"
+            Content="Select all"
+            IsThreeState="False" />
+
+        <ScrollViewer
+            MaxHeight="240"
+            Margin="0,-8,0,0"
+            VerticalScrollBarVisibility="Auto">
+            <ItemsRepeater x:Name="ValueList" ItemsSource="{x:Bind Shown}">
+                <ItemsRepeater.ItemTemplate>
+                    <DataTemplate x:DataType="local:FilterChoice">
+                        <CheckBox Content="{x:Bind Label}" IsChecked="{x:Bind IsSelected, Mode=TwoWay}" />
+                    </DataTemplate>
+                </ItemsRepeater.ItemTemplate>
+            </ItemsRepeater>
+        </ScrollViewer>
+
+        <Grid ColumnSpacing="8">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+            <Button
+                x:Name="OkButton"
+                HorizontalAlignment="Stretch"
+                Click="OkButton_Click"
+                Content="OK"
+                Style="{StaticResource AccentButtonStyle}" />
+            <Button
+                Grid.Column="1"
+                HorizontalAlignment="Stretch"
+                Click="CancelButton_Click"
+                Content="Cancel" />
+        </Grid>
+    </StackPanel>
+</UserControl>

@@ -1,32 +1,18 @@
 using System;
 using System.Collections.Generic;
-using System.Collections.ObjectModel;
+using System.Collections.Specialized;
+using System.ComponentModel;
 using System.Globalization;
 using System.Linq;
 using CommunityToolkit.Mvvm.ComponentModel;
 using FluentAllocation.Models;
+using FluentAllocation.ViewModels.Table;
 
 namespace FluentAllocation.ViewModels
 {
-    // a row of the participant table: Id, Name, the attributes, then the priorities, each a cell of its own
-    public sealed class ParticipantRow
-    {
-        public ParticipantRow(IEnumerable<string> cells, IReadOnlyList<string> optionNames)
-        {
-            Cells = [.. cells.Select(text => new TableCell(text))];
-            OptionNames = optionNames;
-        }
-
-        public ObservableCollection<TableCell> Cells { get; }
-
-        // what a priority cell suggests while it is edited
-        public IReadOnlyList<string> OptionNames { get; }
-    }
-
-    // --- revisit: participant table spike ---
-    // the table of #38 on WinUI.TableView, to try what it can do: edits stay in memory and are not yet written to
-    // the project, the options are not editable yet, and there is no undo; replaced by the real editors once the
-    // spike is accepted
+    // --- revisit: participant table, not yet saved ---
+    // the editable table of #38: edits stay in memory and are not yet written to the project, the options are not
+    // editable yet, and there is no undo; the project file takes the rows once the table is accepted
     public partial class ParticipantTableViewModel : ObservableObject
     {
         // === fields ===
@@ -35,19 +21,22 @@ namespace FluentAllocation.ViewModels
 
         private IReadOnlyList<Option> _options = [];
         private bool _checking; // a check marks cells, which must not start another one
+        private bool _loading; // the rows of a load are checked once at its end, not one by one
+
+
+        public ParticipantTableViewModel()
+        {
+            Table = new TableModel("participant", "participants", NewRow);
+            Table.Rows.CollectionChanged += Rows_CollectionChanged;
+        }
 
 
         // === state ===
 
-        public ObservableCollection<ParticipantRow> Rows { get; } = [];
-
-        // Id, Name, the attribute names, then Priority 1 to n; a column knows its cell by its index here
-        public List<string> ColumnHeaders { get; } = [];
+        // Id, Name, the attributes, then Priority 1 to n; a cell of a row has the index of its column here
+        public TableModel Table { get; }
 
         public int AttributeCount { get; private set; }
-
-        // raised after a load, when the page has to build its columns again
-        public event Action? ColumnsChanged;
 
         [ObservableProperty]
         [NotifyPropertyChangedFor(nameof(HasProblems))]
@@ -58,6 +47,10 @@ namespace FluentAllocation.ViewModels
 
         public bool HasProblems => ProblemSummary.Length > 0;
 
+        // true while the table shows the made up rows of an empty project
+        [ObservableProperty]
+        public partial bool IsExample { get; set; }
+
         public bool IsPriorityColumn(int index) => index >= FixedColumns + AttributeCount;
 
 
@@ -66,60 +59,45 @@ namespace FluentAllocation.ViewModels
         public void Load(Project? project)
         {
             IsExample = false;
-            foreach (ParticipantRow row in Rows) Unwatch(row);
-            Rows.Clear();
-            ColumnHeaders.Clear();
+            _loading = true;
 
-            if (project != null)
+            if (project != null && project.Input.Participants.Count > 0)
             {
                 AllocationInput input = project.Input;
                 _options = input.Options;
                 AttributeCount = input.AttributeNames.Count;
                 int priorityColumns = Math.Max(project.Rules.PriorityCount, input.Participants.Select(p => p.Priorities.Count).DefaultIfEmpty(0).Max());
 
-                ColumnHeaders.Add("Id");
-                ColumnHeaders.Add("Name");
-                ColumnHeaders.AddRange(input.AttributeNames);
-                for (int rank = 1; rank <= priorityColumns; rank++) ColumnHeaders.Add($"Priority {rank}");
-
                 Dictionary<int, string> names = input.Options.ToDictionary(option => option.Id, option => option.Name.Text);
                 List<string> optionNames = [.. input.Options.Select(option => option.Name.Text).Where(name => name.Length > 0)];
+                Table.SetColumns(Columns(input.AttributeNames, priorityColumns, optionNames));
 
-                foreach (Participant participant in input.Participants)
+                Table.SetRows(input.Participants.Select(participant =>
                 {
                     var cells = new List<string> { participant.Id.ToString(CultureInfo.CurrentCulture), participant.Name.Text };
                     cells.AddRange(input.AttributeNames.Select(name => participant.Attributes[name].Text));
                     cells.AddRange(Enumerable.Range(0, priorityColumns).Select(rank => rank < participant.Priorities.Count ? names[participant.Priorities[rank]] : string.Empty));
-
-                    var row = new ParticipantRow(cells, optionNames);
-                    Watch(row);
-                    Rows.Add(row);
-                }
+                    return new TableRow(cells);
+                }));
             }
             else
             {
-                _options = [];
-                AttributeCount = 0;
+                LoadExamples();
             }
 
-            if (Rows.Count == 0) LoadExamples();
-
+            _loading = false;
             Check();
-            ColumnsChanged?.Invoke();
         }
 
-
         // an empty project shows made up rows, so the table can be looked at; one priority names a missing option and
-        // one repeats an earlier one, so both frames show
+        // one repeats an earlier one, so both marks show
         private void LoadExamples()
         {
             IsExample = true;
             string[] weeks = ["Week 28", "Week 29", "Week 30", "Week 31", "Week 32", "Week 33"];
             _options = weeks.Select((name, index) => new Option(index + 1, new SheetValue(name, name), 3)).ToList();
             AttributeCount = 1;
-
-            ColumnHeaders.Clear();
-            ColumnHeaders.AddRange(new[] { "Id", "Name", "Department", "Priority 1", "Priority 2", "Priority 3" });
+            Table.SetColumns(Columns(new[] { "Department" }, 3, weeks));
 
             string[][] examples =
             [
@@ -134,35 +112,46 @@ namespace FluentAllocation.ViewModels
                 ["9", "Drew Quinn", "Sales", "Week 32", "Week 31", "Week 30"],
                 ["10", "Avery Stone", "Finance", "Week 31", "Week 33", "Week 32"]
             ];
-
-            foreach (string[] cells in examples)
-            {
-                var row = new ParticipantRow(cells, weeks);
-                Watch(row);
-                Rows.Add(row);
-            }
+            Table.SetRows(examples.Select(cells => new TableRow(cells)));
         }
 
-        // true while the table shows the made up rows of an empty project
-        [ObservableProperty]
-        public partial bool IsExample { get; set; }
+        // the Id narrow, the name wide; first cut
+        private static List<TableColumn> Columns(IReadOnlyList<string> attributeNames, int priorityColumns, IReadOnlyList<string> optionNames)
+        {
+            List<TableColumn> columns = [new TableColumn("Id", 0, 0.6), new TableColumn("Name", 1, 2)];
+            columns.AddRange(attributeNames.Select((name, index) => new TableColumn(name, FixedColumns + index, 1)));
+            columns.AddRange(Enumerable.Range(0, priorityColumns).Select(rank =>
+                new TableColumn($"Priority {rank + 1}", FixedColumns + attributeNames.Count + rank, 1, TableColumnKind.Choice, optionNames)));
+            return columns;
+        }
+
+        // a new participant gets the next free Id and nothing else
+        private TableRow NewRow()
+        {
+            int next = Table.Rows
+                .Select(row => int.TryParse(row.Cells[0].Text.Trim(), NumberStyles.Integer, CultureInfo.CurrentCulture, out int id) ? id : 0)
+                .DefaultIfEmpty(0)
+                .Max() + 1;
+            var cells = new List<string> { next.ToString(CultureInfo.CurrentCulture) };
+            cells.AddRange(Enumerable.Repeat(string.Empty, Table.Columns.Count - 1));
+            return new TableRow(cells);
+        }
 
 
         // === checking ===
-
         // every cell again after any edit; a first cut, a table of thousands wants only the touched row and its Id
         public void Check()
         {
             _checking = true;
             int errors = 0, warnings = 0;
 
-            Dictionary<string, int> idCounts = Rows
+            Dictionary<string, int> idCounts = Table.Rows
                 .Select(row => row.Cells[0].Text.Trim())
                 .Where(id => id.Length > 0)
                 .GroupBy(id => id)
                 .ToDictionary(group => group.Key, group => group.Count());
 
-            foreach (ParticipantRow row in Rows)
+            foreach (TableRow row in Table.Rows)
             {
                 for (int index = 0; index < row.Cells.Count; index++)
                 {
@@ -184,7 +173,7 @@ namespace FluentAllocation.ViewModels
             _checking = false;
         }
 
-        private (CellSeverity, string?) CheckCell(ParticipantRow row, int index, Dictionary<string, int> idCounts)
+        private (CellSeverity, string?) CheckCell(TableRow row, int index, Dictionary<string, int> idCounts)
         {
             string text = row.Cells[index].Text.Trim();
 
@@ -222,17 +211,24 @@ namespace FluentAllocation.ViewModels
 
         // === private helpers ===
 
-        private void Watch(ParticipantRow row)
+        private void Rows_CollectionChanged(object? sender, NotifyCollectionChangedEventArgs e)
+        {
+            if (e.OldItems != null) foreach (TableRow row in e.OldItems) Unwatch(row);
+            if (e.NewItems != null) foreach (TableRow row in e.NewItems) Watch(row);
+            if (!_checking && !_loading) Check();
+        }
+
+        private void Watch(TableRow row)
         {
             foreach (TableCell cell in row.Cells) cell.PropertyChanged += Cell_PropertyChanged;
         }
 
-        private void Unwatch(ParticipantRow row)
+        private void Unwatch(TableRow row)
         {
             foreach (TableCell cell in row.Cells) cell.PropertyChanged -= Cell_PropertyChanged;
         }
 
-        private void Cell_PropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+        private void Cell_PropertyChanged(object? sender, PropertyChangedEventArgs e)
         {
             if (!_checking && e.PropertyName == nameof(TableCell.Text)) Check();
         }

@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<UserControl
+    x:Class="FluentAllocation.Controls.DataTableCell"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    IsTabStop="False">
+
+    <!--  a cell: its text, and behind it a Fluent fill over the whole cell while it has a problem  -->
+    <Grid Background="Transparent">
+        <VisualStateManager.VisualStateGroups>
+            <VisualStateGroup x:Name="ProblemStates">
+                <VisualState x:Name="NoProblem" />
+                <VisualState x:Name="Warning">
+                    <VisualState.Setters>
+                        <Setter Target="ProblemFill.Background" Value="{ThemeResource SystemFillColorCautionBackgroundBrush}" />
+                    </VisualState.Setters>
+                </VisualState>
+                <VisualState x:Name="Error">
+                    <VisualState.Setters>
+                        <Setter Target="ProblemFill.Background" Value="{ThemeResource SystemFillColorCriticalBackgroundBrush}" />
+                    </VisualState.Setters>
+                </VisualState>
+            </VisualStateGroup>
+        </VisualStateManager.VisualStateGroups>
+
+        <Border x:Name="ProblemFill" />
+        <TextBlock
+            x:Name="Label"
+            VerticalAlignment="Center"
+            TextTrimming="CharacterEllipsis"
+            TextWrapping="NoWrap" />
+    </Grid>
+</UserControl>
