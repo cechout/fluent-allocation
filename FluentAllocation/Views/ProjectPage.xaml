@@ -22,9 +22,11 @@
 
     <!--
         the four steps of a project as fixed tabs: nothing closes, nothing is added, nothing moves;
-        flush with the page edges, and each tab carries its own padding, so its lists scroll out at the edge
+        flush with the page edges, and each tab carries its own padding, so its lists scroll out at the edge;
+        stretched by hand, since the platform style sets it to the top, which would lift the run area off the foot
     -->
     <TabView
+        VerticalAlignment="Stretch"
         CanDragTabs="False"
         CanReorderTabs="False"
         IsAddTabButtonVisible="False"
