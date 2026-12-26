@@ -21,16 +21,11 @@ namespace FluentAllocation
         // === fields ===
 
         // --- window size ---
-        // in DIP; (the start size is the one of version 1)
-        private const double StartWidth = 340;
-        private const double StartHeight = 620;
-        private const double MinWidth = 340;
-        private const double MinHeight = 620;
-
-        // --- page header ---
-        // left margins; (beside the hamburger button, and in line with the page while the pane is open)
-        private static readonly Thickness HeaderBesideButton = new(49, 4, 4, 0);
-        private static readonly Thickness HeaderBesidePane = new(12, 4, 4, 0);
+        // in DIP; the main window of the sibling app this one follows
+        private const double StartWidth = 640;
+        private const double StartHeight = 770;
+        private const double MinWidth = 600;
+        private const double MinHeight = 400;
 
         // --- title bar ---
         private const double TitleBarDeactivatedOpacity = 0.5; // TitleBarDeactivatedOpacity of the WinUI TitleBar
@@ -78,11 +73,6 @@ namespace FluentAllocation
         private void NavView_ItemInvoked(NavigationView sender, NavigationViewItemInvokedEventArgs args)
         {
             ShowPage(args.InvokedItemContainer);
-        }
-
-        private void NavView_DisplayModeChanged(NavigationView sender, NavigationViewDisplayModeChangedEventArgs args)
-        {
-            PageHeader.Margin = args.DisplayMode == NavigationViewDisplayMode.Minimal ? HeaderBesideButton : HeaderBesidePane;
         }
 
         private static Type? PageForTag(string? itemTag)

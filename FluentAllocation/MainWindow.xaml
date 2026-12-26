@@ -51,21 +51,16 @@
         </Grid>
 
         <!--  navigation view  -->
-        <!--
-            the pane opens beside the page once the page keeps the 400 of the version 1 window (240 + 400),
-            and folds into the hamburger button below that; there is no compact strip in between
-        -->
+        <!--  the icon strip on the left at every width; the hamburger button opens the pane over it  -->
         <NavigationView
             x:Name="NavView"
             Grid.Row="1"
-            CompactModeThresholdWidth="640"
-            DisplayModeChanged="NavView_DisplayModeChanged"
-            ExpandedModeThresholdWidth="640"
             IsBackButtonVisible="Collapsed"
+            IsPaneOpen="False"
             IsSettingsVisible="False"
             ItemInvoked="NavView_ItemInvoked"
             OpenPaneLength="240"
-            PaneDisplayMode="Auto">
+            PaneDisplayMode="Left">
 
             <!--
                 the content fill and the 1px line above it, both transparent, so the pages sit on the bare Mica
@@ -117,23 +112,18 @@
                 </NavigationViewItem>
             </NavigationView.FooterMenuItems>
 
-            <!--  page column  -->
-            <!--  (at most 1000 wide plus the 8 of page padding on each side; a wider window leaves the rest empty on the right)  -->
+            <!--  page column, as wide and tall as the window leaves it  -->
             <Grid>
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*" MaxWidth="1016" />
-                </Grid.ColumnDefinitions>
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="*" />
                 </Grid.RowDefinitions>
 
-                <!--  page header  -->
-                <!--  (the left margin clears the hamburger button while the pane is folded; NavView_DisplayModeChanged)  -->
+                <!--  page header, in line with the page  -->
                 <Grid
                     x:Name="PageHeader"
                     Height="38"
-                    Margin="49,4,4,0">
+                    Margin="12,4,4,0">
                     <TextBlock
                         x:Name="PageTitle"
                         VerticalAlignment="Center"

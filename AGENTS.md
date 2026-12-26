@@ -122,10 +122,10 @@ Setup/            the Inno Setup scripts of both versions, the marker of the por
 title bar with a plain 32 px `Grid` rather than the WinUI `TitleBar`, carries Mica, applies the theme and sizes the
 window through `WinUIEx.WindowManager`. The navigation holds Start and the open project, which is named after it and
 stays disabled until one is open, the two help sections under Help, and Settings in the footer. Opening a project
-from anywhere moves to its page and puts its name into the window title. The pane folds into the hamburger button
-and opens beside the page once the window is 640 wide; the header and the page sit in a column of at most 1016 (1000
-of content), and the header takes its title from the navigation item. Every page but the settings is cached, so it
-keeps its content across a navigation.
+from anywhere moves to its page and puts its name into the window title. The pane stays an icon strip on the left at
+every width and opens over the page from the hamburger button; the header and the page stretch with the window, and
+the header takes its title from the navigation item. Every page but the settings is cached, so it keeps its content
+across a navigation.
 
 `.github/` holds the workflows, the issue and pull request templates and the public README.
 
