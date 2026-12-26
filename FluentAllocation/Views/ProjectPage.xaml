@@ -34,11 +34,27 @@
         TabWidthMode="SizeToContent">
 
         <!--
-            the selected tab and the content under it are see through, so both are the page surface itself;
-            the outline of the selected tab and the line under the strip still mark which one is open
+            the selected tab and the content under it are one translucent layer over the page, the way the Files app
+            draws its tabs; the others stay clear with the subtle fills on hover and press, and no shadow
         -->
         <TabView.Resources>
-            <SolidColorBrush x:Key="TabViewItemHeaderBackgroundSelected" Color="Transparent" />
+            <ResourceDictionary>
+                <ResourceDictionary.ThemeDictionaries>
+                    <ResourceDictionary x:Key="Default">
+                        <StaticResource x:Key="TabViewItemHeaderBackground" ResourceKey="SubtleFillColorTransparentBrush" />
+                        <StaticResource x:Key="TabViewItemHeaderBackgroundSelected" ResourceKey="LayerOnMicaBaseAltFillColorDefaultBrush" />
+                        <StaticResource x:Key="TabViewItemHeaderBackgroundPointerOver" ResourceKey="SubtleFillColorSecondaryBrush" />
+                        <StaticResource x:Key="TabViewItemHeaderBackgroundPressed" ResourceKey="SubtleFillColorTertiaryBrush" />
+                    </ResourceDictionary>
+                    <ResourceDictionary x:Key="Light">
+                        <StaticResource x:Key="TabViewItemHeaderBackground" ResourceKey="SubtleFillColorTransparentBrush" />
+                        <StaticResource x:Key="TabViewItemHeaderBackgroundSelected" ResourceKey="LayerOnMicaBaseAltFillColorDefaultBrush" />
+                        <StaticResource x:Key="TabViewItemHeaderBackgroundPointerOver" ResourceKey="SubtleFillColorSecondaryBrush" />
+                        <StaticResource x:Key="TabViewItemHeaderBackgroundPressed" ResourceKey="SubtleFillColorTertiaryBrush" />
+                    </ResourceDictionary>
+                </ResourceDictionary.ThemeDictionaries>
+                <x:Double x:Key="TabViewShadowDepth">0</x:Double>
+            </ResourceDictionary>
         </TabView.Resources>
 
         <!--  participants  -->
@@ -46,7 +62,7 @@
             <TabViewItem.IconSource>
                 <FontIconSource Glyph="&#xE716;" />
             </TabViewItem.IconSource>
-            <Grid>
+            <Grid Background="{ThemeResource LayerOnMicaBaseAltFillColorDefaultBrush}">
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="*" />
@@ -68,7 +84,7 @@
             <TabViewItem.IconSource>
                 <FontIconSource Glyph="&#xE8FD;" />
             </TabViewItem.IconSource>
-            <Grid>
+            <Grid Background="{ThemeResource LayerOnMicaBaseAltFillColorDefaultBrush}">
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="*" />
@@ -90,7 +106,7 @@
             <TabViewItem.IconSource>
                 <FontIconSource Glyph="&#xE895;" />
             </TabViewItem.IconSource>
-            <Grid>
+            <Grid Background="{ThemeResource LayerOnMicaBaseAltFillColorDefaultBrush}">
                 <Grid.RowDefinitions>
                     <RowDefinition Height="*" />
                     <RowDefinition Height="Auto" />
@@ -250,7 +266,7 @@
             <TabViewItem.IconSource>
                 <FontIconSource Glyph="&#xE9D2;" />
             </TabViewItem.IconSource>
-            <Grid>
+            <Grid Background="{ThemeResource LayerOnMicaBaseAltFillColorDefaultBrush}">
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="*" />
