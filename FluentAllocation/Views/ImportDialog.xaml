@@ -1,0 +1,115 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentDialog
+    x:Class="FluentAllocation.Views.ImportDialog"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="using:CommunityToolkit.WinUI.Controls"
+    xmlns:local="using:FluentAllocation.Controls"
+    Title="Import"
+    CloseButtonText="Cancel"
+    DefaultButton="Primary"
+    IsPrimaryButtonEnabled="{x:Bind ViewModel.CanImport, Mode=OneWay}"
+    PrimaryButtonText="Import"
+    Style="{StaticResource DefaultContentDialogStyle}">
+
+    <!--  the source, the attribute columns, then what that reads; the counts come from the data  -->
+    <StackPanel MinWidth="320" Spacing="8">
+
+        <controls:Segmented
+            HorizontalAlignment="Stretch"
+            AutomationProperties.Name="Source"
+            SelectedIndex="{x:Bind ViewModel.SourceIndex, Mode=TwoWay}">
+            <controls:SegmentedItem Content="Excel Workbook" />
+            <controls:SegmentedItem Content="CSV Files" />
+        </controls:Segmented>
+
+        <!--  workbook  -->
+        <Button
+            HorizontalAlignment="Stretch"
+            HorizontalContentAlignment="Stretch"
+            AutomationProperties.Name="Workbook"
+            Command="{x:Bind ViewModel.PickWorkbookCommand}"
+            ToolTipService.ToolTip="{x:Bind ViewModel.WorkbookPath, Mode=OneWay}"
+            Visibility="{x:Bind ViewModel.IsWorkbook, Mode=OneWay}">
+            <Grid ColumnSpacing="8">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <FontIcon FontSize="16" Glyph="&#xE74E;" />
+                <TextBlock
+                    Grid.Column="1"
+                    Text="{x:Bind ViewModel.WorkbookLabel, Mode=OneWay}"
+                    TextTrimming="CharacterEllipsis" />
+            </Grid>
+        </Button>
+
+        <!--  csv: participants, then options  -->
+        <StackPanel Spacing="6" Visibility="{x:Bind ViewModel.IsCsv, Mode=OneWay}">
+            <TextBlock Margin="4,0,0,0" Text="Participants" />
+            <Button
+                HorizontalAlignment="Stretch"
+                HorizontalContentAlignment="Stretch"
+                AutomationProperties.Name="Participants file"
+                Command="{x:Bind ViewModel.PickParticipantsCsvCommand}"
+                ToolTipService.ToolTip="{x:Bind ViewModel.ParticipantsCsvPath, Mode=OneWay}">
+                <Grid ColumnSpacing="8">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <FontIcon FontSize="16" Glyph="&#xE74E;" />
+                    <TextBlock
+                        Grid.Column="1"
+                        Text="{x:Bind ViewModel.ParticipantsCsvLabel, Mode=OneWay}"
+                        TextTrimming="CharacterEllipsis" />
+                </Grid>
+            </Button>
+            <TextBlock Margin="4,2,0,0" Text="Options" />
+            <Button
+                HorizontalAlignment="Stretch"
+                HorizontalContentAlignment="Stretch"
+                AutomationProperties.Name="Options file"
+                Command="{x:Bind ViewModel.PickOptionsCsvCommand}"
+                ToolTipService.ToolTip="{x:Bind ViewModel.OptionsCsvPath, Mode=OneWay}">
+                <Grid ColumnSpacing="8">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <FontIcon FontSize="16" Glyph="&#xE74E;" />
+                    <TextBlock
+                        Grid.Column="1"
+                        Text="{x:Bind ViewModel.OptionsCsvLabel, Mode=OneWay}"
+                        TextTrimming="CharacterEllipsis" />
+                </Grid>
+            </Button>
+        </StackPanel>
+
+        <!--  attribute columns, the one count the data cannot tell  -->
+        <TextBlock Margin="4,8,0,0" Text="Attribute columns" />
+        <NumberBox
+            AutomationProperties.Name="Attribute columns"
+            Minimum="0"
+            SpinButtonPlacementMode="Inline"
+            Value="{x:Bind ViewModel.AttributeCount, Mode=TwoWay}" />
+
+        <!--  what it reads  -->
+        <InfoBar
+            IsClosable="False"
+            IsOpen="{x:Bind ViewModel.HasProblem, Mode=OneWay}"
+            Message="{x:Bind ViewModel.Problem, Mode=OneWay}"
+            Severity="Error" />
+        <StackPanel Spacing="6" Visibility="{x:Bind ViewModel.HasPreview, Mode=OneWay}">
+            <TextBlock
+                Margin="4,8,0,0"
+                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                Text="{x:Bind ViewModel.Summary, Mode=OneWay}"
+                TextWrapping="Wrap" />
+            <!--  the attribute columns drawn as optional, so they stand apart from the priorities  -->
+            <Border Style="{StaticResource HelpStageStyle}">
+                <local:SheetPreview Headers="{x:Bind ViewModel.PreviewHeaders, Mode=OneWay}" Rows="{x:Bind ViewModel.PreviewCells, Mode=OneWay}" />
+            </Border>
+        </StackPanel>
+    </StackPanel>
+</ContentDialog>

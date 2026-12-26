@@ -15,9 +15,12 @@
   <ItemGroup>
     <Compile Include="..\FluentAllocation\Models\*.cs" />
     <Compile Include="..\FluentAllocation\Engines\*.cs" />
+    <Compile Include="..\FluentAllocation\Persistence\Models\*.cs" />
+    <Compile Include="..\FluentAllocation\Persistence\Services\ProjectFile.cs" />
+    <Compile Include="..\FluentAllocation\Persistence\Services\IRecentProjects.cs" />
     <Compile Include="..\FluentAllocation\Services\IFileDialogService.cs" />
-    <Compile Include="..\FluentAllocation\ViewModels\AllocationViewModel.cs" />
-    <Compile Include="..\FluentAllocation\ViewModels\HelpViewModel.cs" />
+    <Compile Include="..\FluentAllocation\Services\ProjectSession.cs" />
+    <Compile Include="..\FluentAllocation\ViewModels\*ViewModel.cs" Exclude="..\FluentAllocation\ViewModels\SettingsViewModel.cs" />
   </ItemGroup>
 
   <!-- the sample workbooks, read by the end to end tests -->

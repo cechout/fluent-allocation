@@ -23,17 +23,12 @@ namespace FluentAllocation.Tests
         [MemberData(nameof(Samples))]
         public void EveryRunKeepsTheRules(string file, int participants, int options, int attributes, int priorities, int perParticipant, AllocationProcedure procedure)
         {
-            var request = new AllocationRequest
-            {
-                SourcePath = Path.Combine(AppContext.BaseDirectory, "Samples", file),
-                ResultPath = "unused.xlsx",
-                ParticipantCount = participants,
-                OptionCount = options,
-                AttributeCount = attributes,
-                PriorityCount = priorities,
-                OptionsPerParticipant = perParticipant
-            };
-            AllocationInput input = SourceWorkbookReader.Read(request.SourcePath, request);
+            using var workbook = SourceWorkbookReader.Open(Path.Combine(AppContext.BaseDirectory, "Samples", file));
+            SourceLayout layout = SourceWorkbookReader.Detect(workbook, attributes);
+            AllocationInput input = SourceWorkbookReader.Read(workbook, layout);
+
+            // the layout is found in the data, as the import finds it
+            Assert.Equal((participants, options, priorities), (layout.ParticipantCount, layout.OptionCount, layout.PriorityCount));
 
             for (int seed = 0; seed < 50; seed++)
             {

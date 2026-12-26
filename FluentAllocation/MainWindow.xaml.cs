@@ -21,16 +21,11 @@ namespace FluentAllocation
         // === fields ===
 
         // --- window size ---
-        // in DIP; (the start size is the one of version 1)
-        private const double StartWidth = 340;
-        private const double StartHeight = 620;
-        private const double MinWidth = 340;
-        private const double MinHeight = 620;
-
-        // --- page header ---
-        // left margins; (beside the hamburger button, and in line with the page while the pane is open)
-        private static readonly Thickness HeaderBesideButton = new(49, 4, 4, 0);
-        private static readonly Thickness HeaderBesidePane = new(12, 4, 4, 0);
+        // in DIP; a landscape start that fits a 1366 by 768 screen with the taskbar, a first cut
+        private const double StartWidth = 1024;
+        private const double StartHeight = 700;
+        private const double MinWidth = 600;
+        private const double MinHeight = 400;
 
         // --- title bar ---
         private const double TitleBarDeactivatedOpacity = 0.5; // TitleBarDeactivatedOpacity of the WinUI TitleBar
@@ -48,9 +43,12 @@ namespace FluentAllocation
             // the pickers need the window, and the first page asks for them while it is built
             App.FileDialogs = new FileDialogService(AppWindow.Id);
 
-            NavigationViewItem startItem = NavView.MenuItems.OfType<NavigationViewItem>().First(item => (string)item.Tag == "Allocation");
+            NavigationViewItem startItem = NavView.MenuItems.OfType<NavigationViewItem>().First(item => (string)item.Tag == "Start");
             ShowPage(startItem);
             NavView.SelectedItem = startItem;
+
+            // whatever opens a project, the start page or later a file, lands on it
+            App.Session.Opened += ShowOpenProject;
 
             // our own title bar in the client area; transparent caption buttons, so the Mica shows through
             AppWindow.TitleBar.ExtendsContentIntoTitleBar = true;
@@ -77,16 +75,12 @@ namespace FluentAllocation
             ShowPage(args.InvokedItemContainer);
         }
 
-        private void NavView_DisplayModeChanged(NavigationView sender, NavigationViewDisplayModeChangedEventArgs args)
-        {
-            PageHeader.Margin = args.DisplayMode == NavigationViewDisplayMode.Minimal ? HeaderBesideButton : HeaderBesidePane;
-        }
-
         private static Type? PageForTag(string? itemTag)
         {
             return itemTag switch
             {
-                "Allocation" => typeof(AllocationPage),
+                "Start" => typeof(StartPage),
+                "Project" => typeof(ProjectPage),
                 "SourceHelp" => typeof(SourceHelpPage),
                 "InputHelp" => typeof(InputHelpPage),
                 "Settings" => typeof(SettingsPage),
@@ -104,6 +98,20 @@ namespace FluentAllocation
 
             PageTitle.Text = item.Content?.ToString();
             MainFrame.Navigate(page, null, new SuppressNavigationTransitionInfo());
+        }
+
+
+        // the project item takes the name of the project, and the window title with it
+        private void ShowOpenProject()
+        {
+            string name = App.Session.Name;
+            ProjectItem.Content = name;
+            ProjectItem.IsEnabled = true;
+            AppTitleText.Text = $"{name} · Fluent Allocation";
+            this.Title = AppTitleText.Text;
+
+            ShowPage(ProjectItem);
+            NavView.SelectedItem = ProjectItem;
         }
 
 

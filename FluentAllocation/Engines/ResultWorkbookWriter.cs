@@ -10,6 +10,8 @@ namespace FluentAllocation.Engines
     // writes the result workbook:
     // Participants, Options, Groups (only when grouping) and Unallocated (only when someone is), in that order;
     // the chosen file holds exactly these sheets afterwards, whether it was new or existing
+    //
+    // optionsPerParticipant is the number of option columns, groupAttribute null for no group sheet
     public static class ResultWorkbookWriter
     {
         // === fields ===
@@ -26,9 +28,9 @@ namespace FluentAllocation.Engines
 
         // === public api ===
 
-        public static void Write(string path, AllocationInput input, AllocationResult result, AllocationRequest request)
+        public static void Write(string path, AllocationInput input, AllocationResult result, int optionsPerParticipant, string? groupAttribute)
         {
-            using XLWorkbook workbook = Build(input, result, request);
+            using XLWorkbook workbook = Build(input, result, optionsPerParticipant, groupAttribute);
 
             // saved to a stream of our own, so a file that is open elsewhere fails here with a message rather than
             // halfway through
@@ -39,7 +41,7 @@ namespace FluentAllocation.Engines
             }
             catch (IOException exception)
             {
-                throw new AllocationException("The result workbook is open in another program. Close it there and allocate again.", exception);
+                throw new AllocationException("The result workbook is open in another program. Close it there and export again.", exception);
             }
             catch (UnauthorizedAccessException exception)
             {
@@ -47,11 +49,11 @@ namespace FluentAllocation.Engines
             }
         }
 
-        public static XLWorkbook Build(AllocationInput input, AllocationResult result, AllocationRequest request)
+        public static XLWorkbook Build(AllocationInput input, AllocationResult result, int optionsPerParticipant, string? groupAttribute)
         {
             var workbook = new XLWorkbook();
             List<string> attributeNames = input.AttributeNames.OrderBy(name => name, SortOrder).ToList();
-            int optionColumns = request.OptionsPerParticipant;
+            int optionColumns = optionsPerParticipant;
 
             // participants
             IXLWorksheet participants = workbook.AddWorksheet(ParticipantsSheet);
@@ -71,15 +73,15 @@ namespace FluentAllocation.Engines
             }
 
             // groups, one block per value of the chosen attribute
-            if (request.GroupAttribute != null)
+            if (groupAttribute != null)
             {
                 IXLWorksheet groups = workbook.AddWorksheet(GroupsSheet);
-                string key = ResolveAttribute(input, request.GroupAttribute);
+                string key = ResolveAttribute(input, groupAttribute);
                 row = 1;
 
                 foreach (string value in GroupValues(input, key))
                 {
-                    groups.Cell(row, 1).Value = $"{request.GroupAttribute} {value}";
+                    groups.Cell(row, 1).Value = $"{key} {value}";
                     row = WriteHeader(groups, row + 1, attributeNames, optionColumns);
 
                     IEnumerable<Participant> members = input.Participants.Where(participant => SortOrder.Equals(participant.Attributes[key].Text, value));
@@ -105,7 +107,7 @@ namespace FluentAllocation.Engines
             if (match != null) return match;
 
             string known = input.AttributeNames.Count == 0
-                ? "The source workbook has no attributes."
+                ? "The project has no attributes."
                 : $"The attributes are: {string.Join(", ", input.AttributeNames)}.";
             throw new AllocationException($"There is no attribute named \"{typedName.Trim()}\". {known}");
         }

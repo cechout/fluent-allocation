@@ -12,6 +12,11 @@ namespace FluentAllocation
         // set by MainWindow, which the pickers belong to
         public static IFileDialogService FileDialogs { get; set; } = null!;
 
+        // --- revisit: one session per window ---
+        // a second window for a second project needs a session of its own; until that lands, the one window
+        // holds the only one
+        public static ProjectSession Session { get; } = new ProjectSession(SettingsService.Instance);
+
         public App()
         {
             InitializeComponent();
