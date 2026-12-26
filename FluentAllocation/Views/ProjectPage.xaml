@@ -8,17 +8,22 @@
     NavigationCacheMode="Required">
 
     <Page.Resources>
-        <!--  a row of the participant, option and result lists: the name, and what belongs to it under it  -->
-        <DataTemplate x:Key="ListRowTemplate" x:DataType="viewmodels:ListRow">
-            <StackPanel Padding="0,6">
-                <TextBlock Text="{x:Bind Title}" TextTrimming="CharacterEllipsis" />
-                <TextBlock
-                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                    Style="{StaticResource CaptionTextBlockStyle}"
-                    Text="{x:Bind Detail}"
-                    TextWrapping="Wrap" />
-            </StackPanel>
-        </DataTemplate>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="ms-appx:///Controls/TableStyles.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+            <!--  a row of the participant, option and result lists: the name, and what belongs to it under it  -->
+            <DataTemplate x:Key="ListRowTemplate" x:DataType="viewmodels:ListRow">
+                <StackPanel Padding="0,6">
+                    <TextBlock Text="{x:Bind Title}" TextTrimming="CharacterEllipsis" />
+                    <TextBlock
+                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                        Style="{StaticResource CaptionTextBlockStyle}"
+                        Text="{x:Bind Detail}"
+                        TextWrapping="Wrap" />
+                </StackPanel>
+            </DataTemplate>
+        </ResourceDictionary>
     </Page.Resources>
 
     <!--
@@ -83,16 +88,54 @@
                     IsOpen="{x:Bind ViewModel.ParticipantTable.HasProblems, Mode=OneWay}"
                     Message="{x:Bind ViewModel.ParticipantTable.ProblemSummary, Mode=OneWay}"
                     Severity="{x:Bind ProblemSeverity(ViewModel.ParticipantTable.HasErrors), Mode=OneWay}" />
+                <!--
+                    the table in the look of the other lists: flush, square, no outer border, caption text in rows as
+                    low as the sensor list of a monitor app, a check box column for whole rows, and a hover over the
+                    whole row instead of the cell
+                -->
                 <tv:TableView
                     x:Name="ParticipantTable"
                     Grid.Row="2"
                     AutoGenerateColumns="False"
+                    BorderThickness="0"
                     CanFilterColumns="True"
                     CanSortColumns="True"
+                    ColumnHeaderStyle="{StaticResource AppTableViewColumnHeaderStyle}"
+                    CornerRadius="0"
+                    FontSize="12"
+                    HeadersVisibility="Columns"
                     ItemsSource="{x:Bind ViewModel.ParticipantTable.Rows}"
-                    SelectionMode="Extended"
+                    RowHeight="36"
+                    RowMinHeight="36"
+                    SelectionMode="Multiple"
                     SelectionUnit="CellOrRow">
-                    <!--  a cell stretches its content to the full row height, so the problem frame lines the whole cell  -->
+                    <tv:TableView.Resources>
+                        <ResourceDictionary>
+                            <ResourceDictionary.ThemeDictionaries>
+                                <ResourceDictionary x:Key="Default">
+                                    <StaticResource x:Key="TableViewCellBackgroundPointerOver" ResourceKey="SubtleFillColorTransparentBrush" />
+                                </ResourceDictionary>
+                                <ResourceDictionary x:Key="Light">
+                                    <StaticResource x:Key="TableViewCellBackgroundPointerOver" ResourceKey="SubtleFillColorTransparentBrush" />
+                                </ResourceDictionary>
+                            </ResourceDictionary.ThemeDictionaries>
+                            <CornerRadius x:Key="TableViewRowCornerRadius">0</CornerRadius>
+                            <CornerRadius x:Key="TableViewRowCellSelectionBorderCornerRadius">0</CornerRadius>
+                            <CornerRadius x:Key="TableViewRowCheckBoxCornerRadius">4</CornerRadius>
+                            <!--  the last column reaches 1 past the table, so the line it draws on its right is clipped away  -->
+                            <Style x:Key="LastColumnCellStyle" TargetType="tv:TableViewCell">
+                                <Setter Property="VerticalContentAlignment" Value="Stretch" />
+                                <Setter Property="Margin" Value="0,0,-1,0" />
+                            </Style>
+                            <Style
+                                x:Key="LastColumnHeaderStyle"
+                                BasedOn="{StaticResource AppTableViewColumnHeaderStyle}"
+                                TargetType="tv:TableViewColumnHeader">
+                                <Setter Property="Margin" Value="0,0,-1,0" />
+                            </Style>
+                        </ResourceDictionary>
+                    </tv:TableView.Resources>
+                    <!--  a cell stretches its content to the full row height, so a problem fills the whole cell  -->
                     <tv:TableView.CellStyle>
                         <Style TargetType="tv:TableViewCell">
                             <Setter Property="VerticalContentAlignment" Value="Stretch" />

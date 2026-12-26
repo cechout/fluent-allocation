@@ -34,7 +34,7 @@ namespace FluentAllocation.Views
         // === participant table ===
 
         // one template column per cell, since the attributes and priorities differ from project to project; a cell
-        // draws a red or an amber frame around its text, bound to the cell, so a check shows the moment it runs
+        // fills itself red or amber behind its text, bound to the cell, so a check shows the moment it runs
         // (a conditional cell style of the table is only applied when a row is built, not when its item changes);
         // a template column sorts and filters nothing by itself, so each one names the text it shows
         private void BuildParticipantColumns()
@@ -58,12 +58,23 @@ namespace FluentAllocation.Views
                     Width = new GridLength(index == 1 ? 2 : 1, GridUnitType.Star)
                 });
             }
+
+            // the table has no outer border, but every cell draws the line on its right, the last one too; the last
+            // column reaches 1 past the table, so its line falls outside and is clipped away
+            if (ParticipantTable.Columns.Count > 0)
+            {
+                TableViewColumn last = ParticipantTable.Columns[^1];
+                last.CellStyle = LastColumnCellStyle;
+                last.HeaderStyle = LastColumnHeaderStyle;
+            }
         }
 
-        // the text sits as far in as the column headers; the frame lines the cell a little inside its edges, so
-        // it never touches the grid lines or the next cell; first cut
+        private Style LastColumnCellStyle => (Style)ParticipantTable.Resources["LastColumnCellStyle"];
+
+        private Style LastColumnHeaderStyle => (Style)ParticipantTable.Resources["LastColumnHeaderStyle"];
+
+        // the text sits as far in as the column headers; first cut
         private const string TextInset = "12,0,12,0";
-        private const string FrameInset = "4,4,4,4";
 
         private static DataTemplate CellTemplateOf(string body)
         {
@@ -76,8 +87,8 @@ namespace FluentAllocation.Views
             string cell = string.Format(CultureInfo.InvariantCulture, "Cells[{0}]", index);
             return $"""
                 <Grid Background="Transparent" ToolTipService.ToolTip="{"{"}Binding {cell}.Problem{"}"}">
-                    <Border Margin="{FrameInset}" BorderThickness="2" CornerRadius="4" BorderBrush="{"{"}ThemeResource SystemFillColorCriticalBrush{"}"}" Opacity="{"{"}Binding {cell}.ErrorOpacity{"}"}" />
-                    <Border Margin="{FrameInset}" BorderThickness="2" CornerRadius="4" BorderBrush="{"{"}ThemeResource SystemFillColorCautionBrush{"}"}" Opacity="{"{"}Binding {cell}.WarningOpacity{"}"}" />
+                    <Border Background="{"{"}ThemeResource SystemFillColorCriticalBackgroundBrush{"}"}" Opacity="{"{"}Binding {cell}.ErrorOpacity{"}"}" />
+                    <Border Background="{"{"}ThemeResource SystemFillColorCautionBackgroundBrush{"}"}" Opacity="{"{"}Binding {cell}.WarningOpacity{"}"}" />
                     <TextBlock Margin="{TextInset}" VerticalAlignment="Center" Text="{"{"}Binding {cell}.Text{"}"}" TextTrimming="CharacterEllipsis" />
                 </Grid>
                 """;

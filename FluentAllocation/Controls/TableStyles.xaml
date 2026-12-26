@@ -1,0 +1,267 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!--
+    the participant table in the look of the other lists of the app: caption text, the column menu as a button over
+    the whole height of its header, the sort arrow right behind the title; the template is the column header of
+    WinUI.TableView (MIT, w-ahmad) with only its layout changed
+-->
+<ResourceDictionary
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:app="using:FluentAllocation.Controls"
+    xmlns:controls="using:WinUI.TableView.Controls"
+    xmlns:local="using:WinUI.TableView">
+
+    <ResourceDictionary.MergedDictionaries>
+        <ResourceDictionary Source="ms-appx:///WinUI.TableView/Themes/TableViewColumnHeader.xaml" />
+    </ResourceDictionary.MergedDictionaries>
+
+    <Style
+        x:Key="AppTableViewColumnHeaderStyle"
+        BasedOn="{StaticResource DefaultTableViewColumnHeaderStyle}"
+        TargetType="local:TableViewColumnHeader">
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="FontWeight" Value="Normal" />
+        <Setter Property="Foreground" Value="{ThemeResource TextFillColorSecondaryBrush}" />
+        <Setter Property="Padding" Value="12,0,0,0" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="local:TableViewColumnHeader">
+                    <Grid x:Name="rootGrid">
+                        <VisualStateManager.VisualStateGroups>
+                            <VisualStateGroup x:Name="CommonStates">
+                                <VisualState x:Name="Normal" />
+                                <VisualState x:Name="PointerOver" />
+                                <VisualState x:Name="Pressed" />
+                            </VisualStateGroup>
+                            <VisualStateGroup x:Name="FocusStates">
+                                <VisualState x:Name="Unfocused" />
+                                <VisualState x:Name="Focused" />
+                            </VisualStateGroup>
+                            <VisualStateGroup x:Name="SortStates">
+                                <VisualState x:Name="Unsorted" />
+                                <VisualState x:Name="Sortable">
+                                    <VisualState.Setters>
+                                        <Setter Target="SortIcon.Visibility"
+                                                Value="Visible" />
+                                        <Setter Target="SortIcon.Glyph"
+                                                Value="{ThemeResource SortIconUnsorted}" />
+                                        <Setter Target="SortIcon.Opacity"
+                                                Value="{ThemeResource TableViewHeaderSubtleIconOpacity}" />
+                                    </VisualState.Setters>
+                                </VisualState>
+                                <VisualState x:Name="SortAscending">
+                                    <VisualState.Setters>
+                                        <Setter Target="SortIcon.Visibility"
+                                                Value="Visible" />
+                                    </VisualState.Setters>
+                                </VisualState>
+                                <VisualState x:Name="SortDescending">
+                                    <VisualState.Setters>
+                                        <Setter Target="SortIcon.Visibility"
+                                                Value="Visible" />
+                                        <Setter Target="SortIcon.Glyph"
+                                                Value="{ThemeResource SortIconDescending}" />
+                                    </VisualState.Setters>
+                                </VisualState>
+                            </VisualStateGroup>
+                            <VisualStateGroup x:Name="FilterStates">
+                                <VisualState x:Name="Unfiltered" />
+                                <VisualState x:Name="Filtered">
+                                    <VisualState.Setters>
+                                        <Setter Target="OptionsIcon.Visibility"
+                                                Value="Collapsed" />
+                                        <Setter Target="FilterIcon.Visibility"
+                                                Value="Visible" />
+                                    </VisualState.Setters>
+                                </VisualState>
+                            </VisualStateGroup>
+                        </VisualStateManager.VisualStateGroups>
+                        <Grid
+                            HorizontalAlignment="{TemplateBinding HorizontalAlignment}"
+                            VerticalAlignment="{TemplateBinding VerticalAlignment}"
+                            Background="{TemplateBinding Background}"
+                            BackgroundSizing="{TemplateBinding BackgroundSizing}"
+                            BorderBrush="{TemplateBinding BorderBrush}"
+                            BorderThickness="{TemplateBinding BorderThickness}">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+
+                            <!--
+                                the title, and the sort arrow right behind it; the header puts its padding on the
+                                title itself, 8 more on the right while the column filters, which is the gap to the arrow
+                            -->
+                            <app:TrailingIconPanel
+                                HorizontalAlignment="Left"
+                                VerticalAlignment="{TemplateBinding VerticalContentAlignment}">
+                                <ContentPresenter
+                                    x:Name="ContentPresenter"
+                                    VerticalAlignment="Center"
+                                    Foreground="{TemplateBinding Foreground}">
+                                    <ContentPresenter.ContentTemplate>
+                                        <DataTemplate>
+                                            <TextBlock Text="{Binding}" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" />
+                                        </DataTemplate>
+                                    </ContentPresenter.ContentTemplate>
+                                </ContentPresenter>
+                                <FontIcon
+                                    x:Name="SortIcon"
+                                    VerticalAlignment="Center"
+                                    FontSize="10"
+                                    Glyph="{ThemeResource SortIconAscending}"
+                                    Visibility="Collapsed" />
+                            </app:TrailingIconPanel>
+
+                            <!--  the column menu over the whole height of the header; first cut  -->
+                            <Button
+                                x:Name="OptionsButton"
+                                Grid.Column="1"
+                                Width="32"
+                                Padding="0"
+                                VerticalAlignment="Stretch"
+                                AutomationProperties.Name="Column options"
+                                Background="Transparent"
+                                BorderThickness="0"
+                                CornerRadius="0"
+                                IsTabStop="False"
+                                ToolTipService.ToolTip="Sort and filter"
+                                Visibility="Collapsed">
+
+                                <Grid>
+                                    <FontIcon
+                                        x:Name="OptionsIcon"
+                                        HorizontalAlignment="Center"
+                                        VerticalAlignment="Center"
+                                        FontSize="12"
+                                        Glyph="{ThemeResource OptionsButtonIcon}" />
+
+                                    <FontIcon
+                                        x:Name="FilterIcon"
+                                        HorizontalAlignment="Center"
+                                        VerticalAlignment="Center"
+                                        FontSize="12"
+                                        Glyph="{ThemeResource FilterIcon}"
+                                        Visibility="Collapsed" />
+                                </Grid>
+
+                                <Button.Flyout>
+                                    <local:TableViewFilterMenuFlyout x:Name="OptionsFlyout"
+                                                                     Placement="Bottom">
+                                        <local:TableViewFilterMenuFlyout.Items>
+                                            <MenuFlyoutItem x:Name="GroupMenuItem">
+                                                <MenuFlyoutItem.Icon>
+                                                    <FontIcon Glyph="&#xF168;" />
+                                                </MenuFlyoutItem.Icon>
+                                            </MenuFlyoutItem>
+                                            <MenuFlyoutItem x:Name="SortGroupsByCountMenuItem">
+                                                <MenuFlyoutItem.Icon>
+                                                    <FontIcon Glyph="&#xE9D9;" />
+                                                </MenuFlyoutItem.Icon>
+                                            </MenuFlyoutItem>
+                                            <MenuFlyoutSeparator />
+                                            <MenuFlyoutItem x:Name="SortAscendingMenuItem">
+                                                <MenuFlyoutItem.Icon>
+                                                    <FontIcon Glyph="&#xf0ad;" />
+                                                </MenuFlyoutItem.Icon>
+                                            </MenuFlyoutItem>
+                                            <MenuFlyoutItem x:Name="SortDescendingMenuItem">
+                                                <MenuFlyoutItem.Icon>
+                                                    <FontIcon Glyph="&#xf0ae;" />
+                                                </MenuFlyoutItem.Icon>
+                                            </MenuFlyoutItem>
+                                            <MenuFlyoutItem x:Name="ClearSortingMenuItem" />
+                                            <MenuFlyoutSeparator x:Name="MenuFlyoutSeparator" />
+                                            <MenuFlyoutItem x:Name="ClearFilterMenuItem" />
+                                        </local:TableViewFilterMenuFlyout.Items>
+                                        <local:TableViewFilterMenuFlyout.FlyoutPresenterStyle>
+                                            <Style TargetType="FlyoutPresenter"
+                                                   BasedOn="{StaticResource DefaultFlyoutPresenterStyle}">
+                                                <Setter Property="Background" Value="{ThemeResource FlyoutPresenterBackground}" />
+                                                <Setter Property="BorderBrush" Value="{ThemeResource MenuFlyoutPresenterBorderBrush}" />
+                                                <Setter Property="BorderThickness" Value="{ThemeResource MenuFlyoutPresenterBorderThemeThickness}" />
+                                                <Setter Property="Padding" Value="{StaticResource MenuFlyoutPresenterThemePadding}" />
+                                                <Setter Property="ScrollViewer.HorizontalScrollMode" Value="Disabled" />
+                                                <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Disabled" />
+                                                <Setter Property="ScrollViewer.VerticalScrollMode" Value="Disabled" />
+                                                <Setter Property="ScrollViewer.VerticalScrollBarVisibility" Value="Disabled" />
+                                                <Setter Property="ScrollViewer.IsHorizontalRailEnabled" Value="False" />
+                                                <Setter Property="ScrollViewer.IsVerticalRailEnabled" Value="False" />
+                                                <Setter Property="ScrollViewer.ZoomMode" Value="Disabled" />
+                                                <Setter Property="MinWidth" Value="{ThemeResource FlyoutThemeMinWidth}" />
+                                                <Setter Property="MinHeight" Value="{StaticResource MenuFlyoutThemeMinHeight}" />
+                                                <Setter Property="CornerRadius" Value="{ThemeResource OverlayCornerRadius}" />
+                                                <Setter Property="Template">
+                                                    <Setter.Value>
+                                                        <ControlTemplate TargetType="FlyoutPresenter">
+                                                            <Border Background="{TemplateBinding Background}"
+                                                                    BorderBrush="{TemplateBinding BorderBrush}"
+                                                                    BorderThickness="{TemplateBinding BorderThickness}"
+                                                                    CornerRadius="{TemplateBinding CornerRadius}"
+                                                                    BackgroundSizing="InnerBorderEdge">
+                                                                <Grid>
+                                                                    <Grid.RowDefinitions>
+                                                                        <RowDefinition Height="Auto" />
+                                                                        <RowDefinition Height="*" />
+                                                                        <RowDefinition Height="Auto" />
+                                                                    </Grid.RowDefinitions>
+                                                                    <MenuFlyoutPresenter x:Name="MenuItemsPresenter"
+                                                                                         Background="Transparent"
+                                                                                         SystemBackdrop="{x:Null}"
+                                                                                         Padding="0"
+                                                                                         CornerRadius="0"
+                                                                                         BorderThickness="0"
+                                                                                         IsDefaultShadowEnabled="False"
+                                                                                         Margin="{TemplateBinding Padding}"
+                                                                                         HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                                                                         VerticalAlignment="{TemplateBinding VerticalContentAlignment}">
+                                                                        <MenuFlyoutPresenter.Resources>
+                                                                            <Style TargetType="MenuFlyoutItem"
+                                                                                   BasedOn="{StaticResource DefaultMenuFlyoutItemStyle}">
+                                                                                <Setter Property="Padding" Value="{StaticResource MenuFlyoutItemThemePaddingNarrow}" />
+                                                                            </Style>
+                                                                        </MenuFlyoutPresenter.Resources>
+                                                                    </MenuFlyoutPresenter>
+
+                                                                    <controls:TableViewFilterItemsControl Grid.Row="1" />
+
+                                                                    <Grid Grid.Row="2"
+                                                                          Margin="12,4"
+                                                                          ColumnSpacing="16">
+                                                                        <Grid.ColumnDefinitions>
+                                                                            <ColumnDefinition Width="*" />
+                                                                            <ColumnDefinition Width="*" />
+                                                                        </Grid.ColumnDefinitions>
+                                                                        <Button x:Name="OkButton"
+                                                                                HorizontalAlignment="Stretch"
+                                                                                Style="{StaticResource AccentButtonStyle}" />
+                                                                        <Button x:Name="CancelButton"
+                                                                                Grid.Column="1"
+                                                                                HorizontalAlignment="Stretch" />
+                                                                    </Grid>
+                                                                </Grid>
+                                                            </Border>
+                                                        </ControlTemplate>
+                                                    </Setter.Value>
+                                                </Setter>
+                                            </Style>
+                                        </local:TableViewFilterMenuFlyout.FlyoutPresenterStyle>
+                                    </local:TableViewFilterMenuFlyout>
+                                </Button.Flyout>
+                            </Button>
+
+                            <Rectangle
+                                x:Name="VerticalGridLine"
+                                Grid.Column="2"
+                                Width="1"
+                                HorizontalAlignment="Right"
+                                VerticalAlignment="Stretch" />
+                        </Grid>
+                    </Grid>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+</ResourceDictionary>
