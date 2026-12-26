@@ -22,23 +22,29 @@
 
     <!--
         the four steps of a project as fixed tabs: nothing closes, nothing is added, nothing moves;
-        each tab carries its own padding, so its lists scroll out at the edge, and its fill is the one of the
-        selected tab, so tab and content read as one surface
+        flush with the page edges, and each tab carries its own padding, so its lists scroll out at the edge
     -->
     <TabView
-        Margin="4,0,4,0"
         CanDragTabs="False"
         CanReorderTabs="False"
         IsAddTabButtonVisible="False"
         SelectedIndex="{x:Bind ViewModel.SelectedTabIndex, Mode=TwoWay}"
         TabWidthMode="SizeToContent">
 
+        <!--
+            the selected tab and the content under it are see through, so both are the page surface itself;
+            the outline of the selected tab and the line under the strip still mark which one is open
+        -->
+        <TabView.Resources>
+            <SolidColorBrush x:Key="TabViewItemHeaderBackgroundSelected" Color="Transparent" />
+        </TabView.Resources>
+
         <!--  participants  -->
         <TabViewItem Header="Participants" IsClosable="False">
             <TabViewItem.IconSource>
                 <FontIconSource Glyph="&#xE716;" />
             </TabViewItem.IconSource>
-            <Grid Background="{ThemeResource TabViewItemHeaderBackgroundSelected}">
+            <Grid>
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="*" />
@@ -60,7 +66,7 @@
             <TabViewItem.IconSource>
                 <FontIconSource Glyph="&#xE8FD;" />
             </TabViewItem.IconSource>
-            <Grid Background="{ThemeResource TabViewItemHeaderBackgroundSelected}">
+            <Grid>
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="*" />
@@ -82,7 +88,7 @@
             <TabViewItem.IconSource>
                 <FontIconSource Glyph="&#xE895;" />
             </TabViewItem.IconSource>
-            <Grid Background="{ThemeResource TabViewItemHeaderBackgroundSelected}">
+            <Grid>
                 <Grid.RowDefinitions>
                     <RowDefinition Height="*" />
                     <RowDefinition Height="Auto" />
@@ -242,7 +248,7 @@
             <TabViewItem.IconSource>
                 <FontIconSource Glyph="&#xE9D2;" />
             </TabViewItem.IconSource>
-            <Grid Background="{ThemeResource TabViewItemHeaderBackgroundSelected}">
+            <Grid>
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="*" />
