@@ -91,7 +91,14 @@
                     CanSortColumns="True"
                     ItemsSource="{x:Bind ViewModel.ParticipantTable.Rows}"
                     SelectionMode="Extended"
-                    SelectionUnit="CellOrRow" />
+                    SelectionUnit="CellOrRow">
+                    <!--  a cell stretches its content to the full row height, so the problem frame lines the whole cell  -->
+                    <tv:TableView.CellStyle>
+                        <Style TargetType="tv:TableViewCell">
+                            <Setter Property="VerticalContentAlignment" Value="Stretch" />
+                        </Style>
+                    </tv:TableView.CellStyle>
+                </tv:TableView>
             </Grid>
         </TabViewItem>
 

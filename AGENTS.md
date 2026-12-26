@@ -78,6 +78,7 @@ The WPF version 1 predates these conventions and is left as it was written.
 FluentAllocation/
 ├── Assets/       the app icon
 ├── Controls/     SheetPreview, a few rows of a worksheet drawn in XAML for the help pages, laid out by SheetGrid
+│                 and TableCellColumn, a column of the participant table that fills its editor and writes back on commit
 ├── Distribution/ the channel the running build came from, installer or portable: AppDistribution
 ├── Engines/      the allocation, UI-free: SourceWorkbookReader (which also finds the layout of a workbook),
 │                 CsvSource (two csv files as a workbook), AllocationEngine, ResultWorkbookWriter, ResultCsvWriter
