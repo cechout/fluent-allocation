@@ -62,15 +62,6 @@
             OpenPaneLength="240"
             PaneDisplayMode="Left">
 
-            <!--
-                the content fill and the 1px line above it, both transparent, so the pages sit on the bare Mica
-                (on the control, where a key wins over XamlControlsResources)
-            -->
-            <NavigationView.Resources>
-                <SolidColorBrush x:Key="NavigationViewContentBackground" Color="Transparent" />
-                <SolidColorBrush x:Key="NavigationViewContentGridBorderBrush" Color="Transparent" />
-            </NavigationView.Resources>
-
             <NavigationView.MenuItems>
                 <NavigationViewItem Content="Start" Tag="Start">
                     <NavigationViewItem.Icon>

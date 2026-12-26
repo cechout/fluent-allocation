@@ -7,191 +7,162 @@
     NavigationCacheMode="Required">
 
     <!--
-        no page margin, so the content scrolls out at the edge of the page column and the scroll bar sits on it
-        (the stack carries the margin of the other pages itself)
+        the three tiles side by side, and the recent list filling the rest of the page down to its foot; the list
+        scrolls itself, flush with the edges of its card
     -->
-    <Grid>
-        <VisualStateManager.VisualStateGroups>
-            <!--  the three tiles side by side once the page column has room, stacked below that  -->
-            <VisualStateGroup>
-                <VisualState x:Name="Wide">
-                    <VisualState.StateTriggers>
-                        <AdaptiveTrigger MinWindowWidth="640" />
-                    </VisualState.StateTriggers>
-                    <VisualState.Setters>
-                        <Setter Target="OpenTile.(Grid.Row)" Value="0" />
-                        <Setter Target="OpenTile.(Grid.Column)" Value="1" />
-                        <Setter Target="ImportTile.(Grid.Row)" Value="0" />
-                        <Setter Target="ImportTile.(Grid.Column)" Value="2" />
-                        <Setter Target="NewTile.(Grid.ColumnSpan)" Value="1" />
-                        <Setter Target="OpenTile.(Grid.ColumnSpan)" Value="1" />
-                        <Setter Target="ImportTile.(Grid.ColumnSpan)" Value="1" />
-                    </VisualState.Setters>
-                </VisualState>
-                <VisualState x:Name="Narrow">
-                    <VisualState.StateTriggers>
-                        <AdaptiveTrigger MinWindowWidth="0" />
-                    </VisualState.StateTriggers>
-                </VisualState>
-            </VisualStateGroup>
-        </VisualStateManager.VisualStateGroups>
+    <Grid Padding="8" RowSpacing="16">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
 
-        <ScrollViewer>
-            <StackPanel Padding="8" Spacing="16">
+        <!--  a project that could not be opened or created; closing it clears the message  -->
+        <InfoBar
+            Grid.Row="0"
+            CloseButtonCommand="{x:Bind ViewModel.DismissErrorCommand}"
+            IsOpen="{x:Bind ViewModel.HasError, Mode=OneWay}"
+            Message="{x:Bind ViewModel.ErrorMessage, Mode=OneWay}"
+            Severity="Error" />
 
-                <!--  a project that could not be opened or created; closing it clears the message  -->
-                <InfoBar
-                    CloseButtonCommand="{x:Bind ViewModel.DismissErrorCommand}"
-                    IsOpen="{x:Bind ViewModel.HasError, Mode=OneWay}"
-                    Message="{x:Bind ViewModel.ErrorMessage, Mode=OneWay}"
-                    Severity="Error" />
+        <!--  the three ways in; new is the accent, the one way that needs nothing  -->
+        <Grid Grid.Row="1" ColumnSpacing="8">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
 
-                <!--  the three ways in; new is the accent, the one way that needs nothing  -->
-                <Grid ColumnSpacing="8" RowSpacing="8">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="*" />
-                    </Grid.ColumnDefinitions>
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="Auto" />
-                        <RowDefinition Height="Auto" />
-                        <RowDefinition Height="Auto" />
-                    </Grid.RowDefinitions>
-
-                    <Button
-                        x:Name="NewTile"
-                        Grid.Row="0"
-                        Grid.ColumnSpan="3"
-                        Padding="16"
-                        HorizontalAlignment="Stretch"
-                        VerticalAlignment="Stretch"
-                        HorizontalContentAlignment="Left"
-                        VerticalContentAlignment="Top"
-                        Command="{x:Bind ViewModel.NewProjectCommand}"
-                        Style="{StaticResource AccentButtonStyle}">
-                        <StackPanel Spacing="8">
-                            <FontIcon
-                                HorizontalAlignment="Left"
-                                FontSize="24"
-                                Glyph="&#xE710;" />
-                            <TextBlock Style="{StaticResource BodyStrongTextBlockStyle}" Text="New project" />
-                            <TextBlock
-                                Opacity="0.8"
-                                Style="{StaticResource CaptionTextBlockStyle}"
-                                Text="Start empty and type the options and participants in"
-                                TextWrapping="Wrap" />
-                        </StackPanel>
-                    </Button>
-
-                    <Button
-                        x:Name="OpenTile"
-                        Grid.Row="1"
-                        Grid.ColumnSpan="3"
-                        Padding="16"
-                        HorizontalAlignment="Stretch"
-                        VerticalAlignment="Stretch"
-                        HorizontalContentAlignment="Left"
-                        VerticalContentAlignment="Top"
-                        Command="{x:Bind ViewModel.OpenProjectCommand}">
-                        <StackPanel Spacing="8">
-                            <FontIcon
-                                HorizontalAlignment="Left"
-                                FontSize="24"
-                                Glyph="&#xE8E5;" />
-                            <TextBlock Style="{StaticResource BodyStrongTextBlockStyle}" Text="Open project" />
-                            <TextBlock
-                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                Style="{StaticResource CaptionTextBlockStyle}"
-                                Text="An .allocation file saved before"
-                                TextWrapping="Wrap" />
-                        </StackPanel>
-                    </Button>
-
-                    <Button
-                        x:Name="ImportTile"
-                        Grid.Row="2"
-                        Grid.ColumnSpan="3"
-                        Padding="16"
-                        HorizontalAlignment="Stretch"
-                        VerticalAlignment="Stretch"
-                        HorizontalContentAlignment="Left"
-                        VerticalContentAlignment="Top"
-                        Command="{x:Bind ViewModel.ImportCommand}">
-                        <StackPanel Spacing="8">
-                            <FontIcon
-                                HorizontalAlignment="Left"
-                                FontSize="24"
-                                Glyph="&#xE8B5;" />
-                            <TextBlock Style="{StaticResource BodyStrongTextBlockStyle}" Text="Import workbook" />
-                            <TextBlock
-                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                Style="{StaticResource CaptionTextBlockStyle}"
-                                Text="An Excel workbook or two CSV files become a new project"
-                                TextWrapping="Wrap" />
-                        </StackPanel>
-                    </Button>
-                </Grid>
-
-                <!--  recent projects  -->
-                <StackPanel Spacing="6">
+            <Button
+                Grid.Column="0"
+                Padding="16"
+                HorizontalAlignment="Stretch"
+                VerticalAlignment="Stretch"
+                HorizontalContentAlignment="Left"
+                VerticalContentAlignment="Top"
+                Command="{x:Bind ViewModel.NewProjectCommand}"
+                Style="{StaticResource AccentButtonStyle}">
+                <StackPanel Spacing="8">
+                    <FontIcon
+                        HorizontalAlignment="Left"
+                        FontSize="24"
+                        Glyph="&#xE710;" />
+                    <TextBlock Style="{StaticResource BodyStrongTextBlockStyle}" Text="New project" />
                     <TextBlock
-                        Margin="4,0,0,0"
-                        Style="{StaticResource BodyStrongTextBlockStyle}"
-                        Text="Recent" />
-                    <TextBlock
-                        Margin="4,0,0,0"
-                        Foreground="{ThemeResource TextFillColorTertiaryBrush}"
-                        Text="Projects you open show up here."
-                        Visibility="{x:Bind ViewModel.HasNoRecent, Mode=OneWay}" />
-                    <Border
-                        Padding="4"
-                        Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
-                        BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
-                        BorderThickness="1"
-                        CornerRadius="8"
-                        Visibility="{x:Bind ViewModel.HasRecent, Mode=OneWay}">
-                        <ListView
-                            x:Name="RecentList"
-                            IsItemClickEnabled="True"
-                            ItemClick="RecentList_ItemClick"
-                            ItemsSource="{x:Bind ViewModel.RecentProjects}"
-                            ScrollViewer.VerticalScrollMode="Disabled"
-                            SelectionMode="None">
-                            <ListView.ItemTemplate>
-                                <DataTemplate x:DataType="viewmodels:RecentProjectItem">
-                                    <Grid
-                                        Padding="0,8"
-                                        AutomationProperties.Name="{x:Bind Name}"
-                                        ColumnSpacing="12"
-                                        ToolTipService.ToolTip="{x:Bind Path}">
-                                        <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="Auto" />
-                                            <ColumnDefinition Width="*" />
-                                            <ColumnDefinition Width="Auto" />
-                                        </Grid.ColumnDefinitions>
-                                        <FontIcon FontSize="16" Glyph="&#xE8A5;" />
-                                        <StackPanel Grid.Column="1">
-                                            <TextBlock Text="{x:Bind Name}" TextTrimming="CharacterEllipsis" />
-                                            <TextBlock
-                                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                                Style="{StaticResource CaptionTextBlockStyle}"
-                                                Text="{x:Bind Folder}"
-                                                TextTrimming="CharacterEllipsis" />
-                                        </StackPanel>
-                                        <TextBlock
-                                            Grid.Column="2"
-                                            VerticalAlignment="Center"
-                                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                            Style="{StaticResource CaptionTextBlockStyle}"
-                                            Text="{x:Bind OpenedLabel}" />
-                                    </Grid>
-                                </DataTemplate>
-                            </ListView.ItemTemplate>
-                        </ListView>
-                    </Border>
+                        Opacity="0.8"
+                        Style="{StaticResource CaptionTextBlockStyle}"
+                        Text="Start empty and type the options and participants in"
+                        TextWrapping="Wrap" />
                 </StackPanel>
-            </StackPanel>
-        </ScrollViewer>
+            </Button>
+
+            <Button
+                Grid.Column="1"
+                Padding="16"
+                HorizontalAlignment="Stretch"
+                VerticalAlignment="Stretch"
+                HorizontalContentAlignment="Left"
+                VerticalContentAlignment="Top"
+                Command="{x:Bind ViewModel.OpenProjectCommand}">
+                <StackPanel Spacing="8">
+                    <FontIcon
+                        HorizontalAlignment="Left"
+                        FontSize="24"
+                        Glyph="&#xE8E5;" />
+                    <TextBlock Style="{StaticResource BodyStrongTextBlockStyle}" Text="Open project" />
+                    <TextBlock
+                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                        Style="{StaticResource CaptionTextBlockStyle}"
+                        Text="An .allocation file saved before"
+                        TextWrapping="Wrap" />
+                </StackPanel>
+            </Button>
+
+            <Button
+                Grid.Column="2"
+                Padding="16"
+                HorizontalAlignment="Stretch"
+                VerticalAlignment="Stretch"
+                HorizontalContentAlignment="Left"
+                VerticalContentAlignment="Top"
+                Command="{x:Bind ViewModel.ImportCommand}">
+                <StackPanel Spacing="8">
+                    <FontIcon
+                        HorizontalAlignment="Left"
+                        FontSize="24"
+                        Glyph="&#xE8B5;" />
+                    <TextBlock Style="{StaticResource BodyStrongTextBlockStyle}" Text="Import workbook" />
+                    <TextBlock
+                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                        Style="{StaticResource CaptionTextBlockStyle}"
+                        Text="An Excel workbook or two CSV files become a new project"
+                        TextWrapping="Wrap" />
+                </StackPanel>
+            </Button>
+        </Grid>
+
+        <!--  recent projects  -->
+        <Grid Grid.Row="2" RowSpacing="6">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+            <TextBlock
+                Margin="4,0,0,0"
+                Style="{StaticResource BodyStrongTextBlockStyle}"
+                Text="Recent" />
+            <TextBlock
+                Grid.Row="1"
+                Margin="4,0,0,0"
+                Foreground="{ThemeResource TextFillColorTertiaryBrush}"
+                Text="Projects you open show up here."
+                Visibility="{x:Bind ViewModel.HasNoRecent, Mode=OneWay}" />
+            <Border
+                Grid.Row="1"
+                Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                BorderThickness="1"
+                CornerRadius="8"
+                Visibility="{x:Bind ViewModel.HasRecent, Mode=OneWay}">
+                <ListView
+                    x:Name="RecentList"
+                    Padding="0,4"
+                    IsItemClickEnabled="True"
+                    ItemClick="RecentList_ItemClick"
+                    ItemsSource="{x:Bind ViewModel.RecentProjects}"
+                    SelectionMode="None">
+                    <ListView.ItemTemplate>
+                        <DataTemplate x:DataType="viewmodels:RecentProjectItem">
+                            <Grid
+                                Padding="0,8"
+                                AutomationProperties.Name="{x:Bind Name}"
+                                ColumnSpacing="12"
+                                ToolTipService.ToolTip="{x:Bind Path}">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <FontIcon FontSize="16" Glyph="&#xE8A5;" />
+                                <StackPanel Grid.Column="1">
+                                    <TextBlock Text="{x:Bind Name}" TextTrimming="CharacterEllipsis" />
+                                    <TextBlock
+                                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                        Style="{StaticResource CaptionTextBlockStyle}"
+                                        Text="{x:Bind Folder}"
+                                        TextTrimming="CharacterEllipsis" />
+                                </StackPanel>
+                                <TextBlock
+                                    Grid.Column="2"
+                                    VerticalAlignment="Center"
+                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                    Style="{StaticResource CaptionTextBlockStyle}"
+                                    Text="{x:Bind OpenedLabel}" />
+                            </Grid>
+                        </DataTemplate>
+                    </ListView.ItemTemplate>
+                </ListView>
+            </Border>
+        </Grid>
     </Grid>
 </Page>

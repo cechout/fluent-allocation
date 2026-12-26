@@ -21,9 +21,9 @@ namespace FluentAllocation
         // === fields ===
 
         // --- window size ---
-        // in DIP; the main window of the sibling app this one follows
-        private const double StartWidth = 640;
-        private const double StartHeight = 770;
+        // in DIP; a landscape start that fits a 1366 by 768 screen with the taskbar, a first cut
+        private const double StartWidth = 1024;
+        private const double StartHeight = 700;
         private const double MinWidth = 600;
         private const double MinHeight = 400;
 
