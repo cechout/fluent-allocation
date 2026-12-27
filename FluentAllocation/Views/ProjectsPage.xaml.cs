@@ -1,20 +1,28 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using FluentAllocation.Persistence.Services;
 using FluentAllocation.Services;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
+using Microsoft.UI.Xaml.Markup;
 using Microsoft.UI.Xaml.Media;
 
 namespace FluentAllocation.Views
 {
-    // the open projects as tabs; cached, so the tabs survive a visit to the help or the settings
+    // the tabs at the top of the window: the open projects, start pages, the help and the settings
     public sealed partial class ProjectsPage : Page
     {
         // === fields ===
 
         private const string StartTitle = "Start";
+        private const double CaptionGap = 40; // free strip before the caption buttons to drag the window, as in Files
+
+        private const string SourceHelpTag = "SourceHelp";
+        private const string InputHelpTag = "InputHelp";
+        private const string SettingsTag = "Settings";
+        private const double PageTitleInset = 12; // the title of a help or settings page, as the page header had it
 
 
         public ProjectsPage()
@@ -22,9 +30,9 @@ namespace FluentAllocation.Views
             this.InitializeComponent();
             Tabs.Loaded += (_, _) =>
             {
-                TakeBackLeftGap();
-                if (Find(Tabs, "TabContainerGrid") is FrameworkElement strip) strip.SizeChanged += (_, _) => SetStripHeight(strip.ActualHeight);
+                if (Find(Tabs, "TabContainerGrid") is FrameworkElement strip) strip.SizeChanged += (_, _) => StripChanged?.Invoke();
             };
+            StripFooter.SizeChanged += (_, _) => StripChanged?.Invoke();
             AddStartTab();
         }
 
@@ -36,16 +44,28 @@ namespace FluentAllocation.Views
 
         public static string SelectedName { get; private set; } = string.Empty;
 
-        // the height of the tab strip, where the content layer of the window starts under the tabs
-        public static event Action<double>? StripHeightChanged;
+        // the strip changed its size or its tabs, so the window sets its drag area again
+        public event Action? StripChanged;
 
-        public static double StripHeight { get; private set; } = 40; // until measured: the 8 on top and a 32 high tab
 
-        private static void SetStripHeight(double height)
+        // === title bar ===
+
+        // the room the caption buttons take on the right, in view units; the strip keeps it and the drag gap free
+        public void SetCaptionInset(double inset) => CaptionGapColumn.Width = new GridLength(inset + CaptionGap);
+
+        // the foot of the strip, from the top of the window: the height of the drag area
+        public double StripBottom(UIElement root) =>
+            Find(Tabs, "TabContainerGrid") is FrameworkElement strip
+                ? strip.TransformToVisual(root).TransformPoint(new Windows.Foundation.Point(0, strip.ActualHeight)).Y
+                : 0;
+
+        // what takes clicks in the strip: the tabs with the add button, the help and the settings; the rest moves the window
+        public IEnumerable<FrameworkElement> StripControls()
         {
-            if (height <= 0 || height == StripHeight) return;
-            StripHeight = height;
-            StripHeightChanged?.Invoke(height);
+            if (Find(Tabs, "TabListView") is FrameworkElement list) yield return list;
+            if (Find(Tabs, "AddButton") is FrameworkElement add) yield return add;
+            yield return HelpButton;
+            yield return SettingsButton;
         }
 
 
@@ -65,7 +85,7 @@ namespace FluentAllocation.Views
             {
                 Header = StartTitle,
                 IconSource = new FontIconSource { Glyph = "\uE80F" },
-                Content = new Border { Child = new StartPage(session) },
+                Content = LayerHost(new StartPage(session)),
                 Tag = session,
                 UseLayoutRounding = false
             };
@@ -111,7 +131,55 @@ namespace FluentAllocation.Views
 
         private void Tabs_TabCloseRequested(TabView sender, TabViewTabCloseRequestedEventArgs args) => Close(args.Tab);
 
-        private void Tabs_SelectionChanged(object sender, SelectionChangedEventArgs e) => UpdateSelectedName();
+        private void Tabs_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            UpdateSelectedName();
+            StripChanged?.Invoke();
+        }
+
+        // the help and the settings open in a tab of their own, once; a second click moves to it
+        private void ShowPageTab(string tag, string title, string glyph, Func<UIElement> page)
+        {
+            TabViewItem? open = Tabs.TabItems.OfType<TabViewItem>().FirstOrDefault(item => Equals(item.Tag, tag));
+            if (open == null)
+            {
+                open = new TabViewItem
+                {
+                    Header = title,
+                    IconSource = new FontIconSource { Glyph = glyph },
+                    Content = PageHost(title, page()),
+                    Tag = tag,
+                    UseLayoutRounding = false // see AddStartTab
+                };
+                Tabs.TabItems.Add(open);
+            }
+            Tabs.SelectedItem = open;
+        }
+
+        // a page of its own under its title, in line with the title of a project
+        private static Grid PageHost(string title, UIElement page)
+        {
+            var host = (Grid)XamlReader.Load($$"""
+                <Grid xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                      Background="{ThemeResource LayerOnMicaBaseAltFillColorDefaultBrush}">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+                    <TextBlock Height="38" Margin="{{PageTitleInset}},4,4,0" Style="{ThemeResource SubtitleTextBlockStyle}" />
+                </Grid>
+                """);
+            ((TextBlock)host.Children[0]).Text = title;
+            Grid.SetRow((FrameworkElement)page, 1);
+            host.Children.Add(page);
+            return host;
+        }
+
+        private void SourceHelp_Click(object sender, RoutedEventArgs e) => ShowPageTab(SourceHelpTag, "Source workbook", "\uE897", () => new SourceHelpPage());
+
+        private void InputHelp_Click(object sender, RoutedEventArgs e) => ShowPageTab(InputHelpTag, "Input", "\uE897", () => new InputHelpPage());
+
+        private void Settings_Click(object sender, RoutedEventArgs e) => ShowPageTab(SettingsTag, "Settings", "\uE713", () => new SettingsPage());
 
         private void UpdateSelectedName()
         {
@@ -148,14 +216,15 @@ namespace FluentAllocation.Views
 
         // === private helpers ===
 
-        // the strip keeps a column of 2 before the tabs, and both it and the list of tabs start with a piece of their
-        // line, which would stick out over the rounded corner of the page; all taken back, so the tabs start after the
-        // corner
-        private void TakeBackLeftGap()
+        // the page under the tabs on the layer the selected tab has, as a theme resource so it follows a theme switch
+        private static Border LayerHost(UIElement child)
         {
-            if (Find(Tabs, "TabContainerGrid") is Grid grid && grid.ColumnDefinitions.Count > 0) grid.ColumnDefinitions[0].MinWidth = 0;
-            if (Find(Tabs, "LeftBottomBorderLine") is UIElement line) line.Visibility = Visibility.Collapsed;
-            if (Find(Tabs, "TabListView") is DependencyObject list && Find(list, "LeftBottomBorderLine") is UIElement listLine) listLine.Visibility = Visibility.Collapsed;
+            var host = (Border)XamlReader.Load("""
+                <Border xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                        Background="{ThemeResource LayerOnMicaBaseAltFillColorDefaultBrush}" />
+                """);
+            host.Child = child;
+            return host;
         }
 
         private static FrameworkElement? Find(DependencyObject parent, string name)

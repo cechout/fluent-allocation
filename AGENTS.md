@@ -104,7 +104,7 @@ FluentAllocation/
 │                 and under Table/ the TableModel behind a DataTable (columns, rows, sort, filter, search, the
 │                 clipboard and the problems to walk), free of WinUI so the tests cover it,
 │                 HelpViewModel (the step of a help section), SettingsViewModel
-└── Views/        ProjectsPage (the open projects as tabs), StartPage (the start of a new tab), ImportDialog,
+└── Views/        ProjectsPage (the tabs in the title bar), StartPage (the start of a new tab), ImportDialog,
                   ProjectPage (Participants, Options, Lottery and Result in a selector bar), SourceHelpPage,
                   InputHelpPage, SettingsPage, and HelpSteps, which shows the current step of a help page
 
@@ -126,17 +126,15 @@ Setup/            the Inno Setup scripts of both versions, the marker of the por
                   builds the installer of the WPF version 1
 ```
 
-`MainWindow` holds the `NavigationView`, the page header and the `Frame` the pages are shown in, extends into the
-title bar with a plain 32 px `Grid` rather than the WinUI `TitleBar`, carries Mica, applies the theme and sizes the
-window through `WinUIEx.WindowManager`. The navigation holds Projects, the two help sections under Help, and Settings
-in the footer. Projects shows the open projects as tabs, each on a `ProjectSession` of its own: a new tab (the plus
-button, Ctrl+T) starts on the start page and becomes the project opened, created or imported there; a project that
-is open in another tab already moves there instead. Ctrl+W closes a tab, Ctrl+Tab moves on, and closing the last one
-leaves a start tab. The window title names the project of the selected tab. The pane stays an icon strip on the left
-at every width and opens over the page from the hamburger button; the header and the page stretch with the window,
-and the header takes its title from the navigation item; Projects has none, its tabs carry the names. Every page but
-the settings is cached, so it keeps its content across a navigation. The content layer behind the pages is drawn by
-`MainWindow` rather than the view, so under Projects it can start below the tab strip, which lies on the Mica.
+`MainWindow` holds nothing but the tabs, the way the Files app is built: their strip lies in the title bar and is
+the only navigation. The window carries Mica, applies the theme, sizes itself through `WinUIEx.WindowManager` and sets
+the drag area by hand (the whole strip, but for the tabs and its buttons) rather than through `SetTitleBar`. Every tab
+sits on a `ProjectSession` of its own: a new tab (the plus button, Ctrl+T) starts on the start page and becomes the
+project opened, created or imported there; a project that is open in another tab already moves there instead. The
+help and the settings open from the two buttons at the right end of the strip as tabs of their own, once each.
+Ctrl+W closes a tab, Ctrl+Tab moves on, and closing the last one leaves a start tab. The window title, seen in the
+taskbar, names the project of the selected tab. The page under the tabs takes the fill of the selected tab and starts
+at the foot of the strip, so tab and page are one surface.
 
 `.github/` holds the workflows, the issue and pull request templates and the public README.
 
