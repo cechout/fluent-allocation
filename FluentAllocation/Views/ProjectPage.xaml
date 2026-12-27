@@ -103,7 +103,7 @@
         </SelectorBar>
 
         <!--
-            participants: the tools under a line, the problems and the table in its expanders, and what it shows at the
+            participants: the tools between two lines, the problems and the table in its expanders, and what it shows at the
             foot; the tools that do not fit go into the "more" menu of their bar
         -->
         <Grid x:Name="ParticipantsPanel" Grid.Row="2">
@@ -114,9 +114,9 @@
             </Grid.RowDefinitions>
 
             <Border
-                Padding="16,1,10,0"
+                Padding="16,1,10,1"
                 BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}"
-                BorderThickness="0,1,0,0">
+                BorderThickness="0,1,0,1">
                 <Grid x:Name="ParticipantToolsGrid" SizeChanged="ParticipantTools_SizeChanged">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
@@ -270,9 +270,9 @@
             </Grid.RowDefinitions>
 
             <Border
-                Padding="16,1,10,0"
+                Padding="16,1,10,1"
                 BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}"
-                BorderThickness="0,1,0,0">
+                BorderThickness="0,1,0,1">
                 <Grid x:Name="OptionToolsGrid" SizeChanged="OptionTools_SizeChanged">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
@@ -409,6 +409,13 @@
                 <RowDefinition Height="Auto" />
                 <RowDefinition Height="Auto" />
             </Grid.RowDefinitions>
+
+            <!--  the line under the steps, as over the tools of the tables  -->
+            <Rectangle
+                Height="1"
+                VerticalAlignment="Top"
+                Fill="{ThemeResource DividerStrokeColorDefaultBrush}"
+                IsHitTestVisible="False" />
 
             <ScrollViewer>
                 <Grid Padding="8,8,8,16" ColumnSpacing="4">
@@ -565,6 +572,13 @@
                 <RowDefinition Height="Auto" />
                 <RowDefinition Height="Auto" />
             </Grid.RowDefinitions>
+
+            <!--  the line under the steps, as over the tools of the tables  -->
+            <Rectangle
+                Height="1"
+                VerticalAlignment="Top"
+                Fill="{ThemeResource DividerStrokeColorDefaultBrush}"
+                IsHitTestVisible="False" />
 
             <TextBlock
                 Margin="12,12,12,4"

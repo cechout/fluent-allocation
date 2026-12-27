@@ -36,7 +36,7 @@
         </VisualStateManager.VisualStateGroups>
 
         <ScrollViewer>
-            <StackPanel Padding="8" Spacing="16">
+            <StackPanel Padding="16" Spacing="16">
 
                 <!--  a project that could not be opened or created; closing it clears the message  -->
                 <InfoBar
@@ -135,17 +135,15 @@
                 <!--  recent projects  -->
                 <StackPanel Spacing="6">
                     <TextBlock
-                        Margin="4,0,0,0"
                         Style="{StaticResource BodyStrongTextBlockStyle}"
                         Text="Recent" />
                     <TextBlock
-                        Margin="4,0,0,0"
                         Foreground="{ThemeResource TextFillColorTertiaryBrush}"
                         Text="Projects you open show up here."
                         Visibility="{x:Bind ViewModel.HasNoRecent, Mode=OneWay}" />
                     <!--
                         flat, the way a list to pick from is: no card and no lines; the hover is one box over the
-                        whole row with the platform radius, and the text lines up with the heading
+                        whole row with the platform radius, its edge in line with the heading, and the text 12 inside it
                     -->
                     <ListView
                         x:Name="RecentList"
@@ -158,7 +156,7 @@
                         Visibility="{x:Bind ViewModel.HasRecent, Mode=OneWay}">
                         <ListView.ItemContainerStyle>
                             <Style BasedOn="{StaticResource DefaultListViewItemStyle}" TargetType="ListViewItem">
-                                <Setter Property="Padding" Value="8,0,8,0" />
+                                <Setter Property="Padding" Value="12,0,12,0" />
                                 <Setter Property="MinHeight" Value="0" />
                             </Style>
                         </ListView.ItemContainerStyle>
