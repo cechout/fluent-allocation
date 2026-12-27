@@ -54,7 +54,7 @@ namespace FluentAllocation.ViewModels
             ParticipantTable.Edited += SaveTables;
             OptionTable.Edited += SaveTables;
             ParticipantTable.Table.Rename = RenameAttribute;
-            ParticipantTable.Table.Remove = RemoveAttribute;
+            ParticipantTable.Table.Remove = RemoveColumn;
 
             _session.Opened += Load;
             _session.Reverted += Revert;
@@ -125,10 +125,6 @@ namespace FluentAllocation.ViewModels
 
         partial void OnPriorityCountChanged(double value) => Whole(value, whole => PriorityCount = whole);
 
-        // whether the participants have a priority column to remove
-        [ObservableProperty]
-        public partial bool HasPriorityColumns { get; private set; }
-
         // === attributes ===
 
         // a new empty attribute after the others, named "Attribute n"; its name, so the page can open it for renaming
@@ -163,6 +159,13 @@ namespace FluentAllocation.ViewModels
             return null;
         }
 
+        // an attribute or a priority column, from its column menu
+        public void RemoveColumn(TableColumn column)
+        {
+            if (ParticipantTable.IsPriorityColumn(column.CellIndex)) RemovePriority(ParticipantTable.RankOf(column));
+            else RemoveAttribute(column);
+        }
+
         // an attribute goes with every value in it, as one step to undo
         public void RemoveAttribute(TableColumn column)
         {
@@ -194,13 +197,13 @@ namespace FluentAllocation.ViewModels
         // one more priority column, from the participants
         public void AddPriority() => PriorityCount = ParticipantTable.PriorityColumnCount + 1;
 
-        // the last priority column goes, with what was picked in it, as one step to undo
-        public void RemovePriority()
+        // a priority column goes, with what was picked in it, as one step to undo; the ranks after it move up
+        public void RemovePriority(int rank)
         {
             int count = ParticipantTable.PriorityColumnCount - 1;
-            if (count < 0) return;
+            if (count < 0 || rank < 0 || rank > count) return;
             List<ParticipantEntry> participants = [.. ParticipantTable.Entries().Select(entry =>
-                entry with { Priorities = entry.Priorities.Take(count).ToList() })];
+                entry with { Priorities = entry.Priorities.Where((_, at) => at != rank).ToList() })];
             var data = new ProjectData(ParticipantTable.AttributeNames, participants, OptionTable.Entries());
             Save(project => project.WithData(data) with { Rules = project.Rules with { PriorityCount = count } });
             Revert();
@@ -334,7 +337,6 @@ namespace FluentAllocation.ViewModels
             OptionTable.Load(project);
             ParticipantTable.Load(project);
             ParticipantTable.SetOptions(OptionTable.Options);
-            HasPriorityColumns = ParticipantTable.PriorityColumnCount > 0;
             State = RunState.Idle;
             ErrorMessage = string.Empty;
             ExportMessage = string.Empty;
@@ -353,7 +355,6 @@ namespace FluentAllocation.ViewModels
             OptionTable.Load(project, keepView: true);
             ParticipantTable.Load(project, keepView: true);
             ParticipantTable.SetOptions(OptionTable.Options);
-            HasPriorityColumns = ParticipantTable.PriorityColumnCount > 0;
             ShowResult();
             _loading = false;
         }
@@ -434,7 +435,6 @@ namespace FluentAllocation.ViewModels
             // the participants show as many priority columns as the count asks for
             Project? saved = _session.Project;
             if (saved != null && ParticipantTable.PriorityColumnCount != ParticipantTableViewModel.PriorityColumnsFor(saved)) ParticipantTable.Load(saved, keepView: true);
-            HasPriorityColumns = ParticipantTable.PriorityColumnCount > 0;
         }
 
         // the tables as they are now, after every edit of the user

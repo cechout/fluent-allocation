@@ -174,10 +174,10 @@ namespace FluentAllocation.Views
 
         private void DuplicateParticipants_Click(object sender, RoutedEventArgs e) => ViewModel.ParticipantTable.Table.DuplicateChecked();
 
-        private void ParticipantColumns_Click(object sender, RoutedEventArgs e) => ShowColumns(ViewModel.ParticipantTable.Table, ParticipantColumnsButton, AddAttribute);
+        private void ParticipantColumns_Click(object sender, RoutedEventArgs e) => ShowColumns(ViewModel.ParticipantTable.Table, ParticipantColumnsButton);
 
         // a new attribute column, its title open for a name
-        private void AddAttribute()
+        private void AddAttribute_Click(object sender, RoutedEventArgs e)
         {
             string name = ViewModel.AddAttribute();
             if (ViewModel.ParticipantTable.Table.Columns.FirstOrDefault(column => column.Header == name) is TableColumn column) ParticipantTables.BeginRename(column);
@@ -189,7 +189,6 @@ namespace FluentAllocation.Views
 
         private void AddPriority_Click(object sender, RoutedEventArgs e) => ViewModel.AddPriority();
 
-        private void RemovePriority_Click(object sender, RoutedEventArgs e) => ViewModel.RemovePriority();
 
         // opens the group menu: none, or one of the attributes
         private void Group_Click(object sender, RoutedEventArgs e)
@@ -261,8 +260,8 @@ namespace FluentAllocation.Views
         }
 
         // opens the column menu: a check box per column; the last one shown cannot be hidden
-        // a check per column to show or hide it, and under them what adds a column where the table has one
-        private static void ShowColumns(TableModel table, AppBarButton button, Action? addAttribute = null)
+        // a check per column to show or hide it
+        private static void ShowColumns(TableModel table, AppBarButton button)
         {
             MenuFlyout menu = NewMenu();
             foreach (TableColumn column in table.Columns)
@@ -271,13 +270,6 @@ namespace FluentAllocation.Views
                 item.IsEnabled = !column.IsVisible || table.VisibleColumns.Count > 1;
                 item.Click += (_, _) => column.IsVisible = item.IsChecked;
                 menu.Items.Add(item);
-            }
-            if (addAttribute != null)
-            {
-                menu.Items.Add(new MenuFlyoutSeparator());
-                var add = new MenuFlyoutItem { Text = "Add attribute", Icon = new FontIcon { Glyph = "\uE710" } };
-                add.Click += (_, _) => addAttribute();
-                menu.Items.Add(add);
             }
             ShowMenu(menu, button);
         }

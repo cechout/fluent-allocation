@@ -919,12 +919,10 @@ namespace FluentAllocation.Controls
             menu.Items.Add(Item("Clear filter", null, () => model.SetFilter(column, null), column.IsFiltered));
             menu.Items.Add(new MenuFlyoutSeparator());
             menu.Items.Add(Item("Hide column", null, () => column.IsVisible = false, model.VisibleColumns.Count > 1));
-            if (CanRename(column) && header is DataTableColumnHeader renamed)
-            {
-                menu.Items.Add(new MenuFlyoutSeparator());
-                menu.Items.Add(Item("Rename", "\uE8AC", renamed.BeginRename));
-                menu.Items.Add(Item("Remove column", "\uE74D", () => model.Remove?.Invoke(column), model.Remove != null));
-            }
+            bool rename = CanRename(column) && header is DataTableColumnHeader, remove = column.CanRemove && model.Remove != null;
+            if (rename || remove) menu.Items.Add(new MenuFlyoutSeparator());
+            if (rename) menu.Items.Add(Item("Rename", "\uE8AC", ((DataTableColumnHeader)header).BeginRename));
+            if (remove) menu.Items.Add(Item("Remove column", "\uE74D", () => model.Remove?.Invoke(column)));
             menu.ShowAt(button, new FlyoutShowOptions { Placement = FlyoutPlacementMode.BottomEdgeAlignedRight });
         }
 

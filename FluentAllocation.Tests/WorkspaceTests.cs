@@ -405,7 +405,7 @@ namespace FluentAllocation.Tests
             _project.ParticipantTable.Table.Rows[0].Cells[4].Text = "Music";
             Assert.Equal(2, _project.ParticipantTable.PriorityColumnCount);
 
-            _project.RemovePriority();
+            _project.RemoveColumn(_project.ParticipantTable.Table.Columns.Single(column => column.Header == "Priority 2"));
 
             Assert.Equal(1, _project.ParticipantTable.PriorityColumnCount);
             Project saved = Saved(InFolder("staff.allocation"));
@@ -459,13 +459,28 @@ namespace FluentAllocation.Tests
         }
 
         [Fact]
+        public async Task AFirstPriorityColumnGoesAndTheLaterRanksMoveUp()
+        {
+            await Import();
+            _project.AddPriority();
+            _project.ParticipantTable.Table.Rows[0].Cells[3].Text = "Art";
+            _project.ParticipantTable.Table.Rows[0].Cells[4].Text = "Music";
+
+            _project.RemoveColumn(_project.ParticipantTable.Table.Columns.Single(column => column.Header == "Priority 1"));
+
+            Project saved = Saved(InFolder("staff.allocation"));
+            Assert.Equal(1, saved.Rules.PriorityCount);
+            Assert.Equal(new[] { "Music" }, saved.Data.Participants[0].Priorities);
+            Assert.Equal("Priority 1", _project.ParticipantTable.Table.Columns[^1].Header);
+        }
+
+        [Fact]
         public async Task TheLastPriorityColumnCanGoAndNoMore()
         {
             await Import();
 
-            _project.RemovePriority();
-            Assert.False(_project.HasPriorityColumns);
-            _project.RemovePriority();
+            _project.RemovePriority(0);
+            _project.RemovePriority(0);
 
             Assert.Equal(0, _project.ParticipantTable.PriorityColumnCount);
             Assert.Equal(0, Saved(InFolder("staff.allocation")).Rules.PriorityCount);
