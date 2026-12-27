@@ -6,17 +6,15 @@
     xmlns:local="using:FluentAllocation.Controls"
     IsTabStop="False">
 
-    <!--  the fills of a ticked row, in both themes  -->
+    <!--  the fill of a ticked row, in both themes  -->
     <UserControl.Resources>
         <ResourceDictionary>
             <ResourceDictionary.ThemeDictionaries>
                 <ResourceDictionary x:Key="Default">
                     <SolidColorBrush x:Key="RowCheckedBackgroundBrush" Color="#19FFFFFF" />
-                    <SolidColorBrush x:Key="RowCheckedHoverBrush" Color="#14FFFFFF" />
                 </ResourceDictionary>
                 <ResourceDictionary x:Key="Light">
                     <SolidColorBrush x:Key="RowCheckedBackgroundBrush" Color="#FFF8F8F8" />
-                    <SolidColorBrush x:Key="RowCheckedHoverBrush" Color="#FFFAFAFA" />
                 </ResourceDictionary>
             </ResourceDictionary.ThemeDictionaries>
         </ResourceDictionary>
@@ -24,21 +22,12 @@
 
 
     <!--  row: the check box, then the cells  -->
-    <!--
-        (the card fill over the whole row, a line in the card stroke on its top edge, and its hover, pressed and
-        ticked fills)
-    -->
+    <!--  (the card fill over the whole row, a line in the card stroke on its top edge, and its ticked fill; the cells hover themselves)  -->
     <Border
         x:Name="RowFill"
         Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
         BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
-        BorderThickness="0,1,0,0"
-        PointerCanceled="Root_PointerExited"
-        PointerCaptureLost="Root_PointerReleased"
-        PointerEntered="Root_PointerEntered"
-        PointerExited="Root_PointerExited"
-        PointerPressed="Root_PointerPressed"
-        PointerReleased="Root_PointerReleased">
+        BorderThickness="0,1,0,0">
         <Grid x:Name="RowContent">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition x:Name="CheckColumn" />
@@ -63,31 +52,9 @@
         <VisualStateManager.VisualStateGroups>
             <VisualStateGroup x:Name="RowStates">
                 <VisualState x:Name="Normal" />
-                <VisualState x:Name="Hover">
-                    <VisualState.Setters>
-                        <Setter Target="RowFill.Background" Value="{ThemeResource ControlFillColorSecondaryBrush}" />
-                    </VisualState.Setters>
-                </VisualState>
-                <VisualState x:Name="Pressed">
-                    <VisualState.Setters>
-                        <Setter Target="RowFill.Background" Value="{ThemeResource ControlFillColorTertiaryBrush}" />
-                        <Setter Target="RowContent.Opacity" Value="0.7" />
-                    </VisualState.Setters>
-                </VisualState>
                 <VisualState x:Name="Checked">
                     <VisualState.Setters>
                         <Setter Target="RowFill.Background" Value="{ThemeResource RowCheckedBackgroundBrush}" />
-                    </VisualState.Setters>
-                </VisualState>
-                <VisualState x:Name="CheckedHover">
-                    <VisualState.Setters>
-                        <Setter Target="RowFill.Background" Value="{ThemeResource RowCheckedHoverBrush}" />
-                    </VisualState.Setters>
-                </VisualState>
-                <VisualState x:Name="CheckedPressed">
-                    <VisualState.Setters>
-                        <Setter Target="RowFill.Background" Value="{ThemeResource ControlFillColorDefaultBrush}" />
-                        <Setter Target="RowContent.Opacity" Value="0.7" />
                     </VisualState.Setters>
                 </VisualState>
             </VisualStateGroup>

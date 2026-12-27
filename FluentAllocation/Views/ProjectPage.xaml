@@ -43,6 +43,10 @@
             Key="Z"
             Invoked="Redo_Invoked"
             Modifiers="Control,Shift" />
+        <KeyboardAccelerator
+            Key="V"
+            Invoked="Paste_Invoked"
+            Modifiers="Control" />
     </Page.KeyboardAccelerators>
 
     <!--  a project in its tab:  -->
@@ -173,47 +177,57 @@
                             Click="AddParticipant_Click"
                             Icon="Add"
                             Label="Add" />
+                        <AppBarSeparator />
                         <AppBarButton
-                            Click="DeleteParticipants_Click"
-                            Icon="Delete"
-                            IsEnabled="{x:Bind ViewModel.ParticipantTable.Table.HasChecked, Mode=OneWay}"
-                            Label="Delete"
-                            ToolTipService.ToolTip="Delete the ticked participants" />
+                            Click="AddPriority_Click"
+                            Icon="Add"
+                            Label="Add priority"
+                            ToolTipService.ToolTip="One more priority column" />
                         <AppBarButton
-                            Click="PasteParticipants_Click"
-                            Label="Paste rows"
-                            ToolTipService.ToolTip="Add rows copied from a spreadsheet">
+                            Click="RemovePriority_Click"
+                            IsEnabled="{x:Bind ViewModel.HasPriorityColumns, Mode=OneWay}"
+                            Label="Remove priority"
+                            ToolTipService.ToolTip="Remove the last priority column and what was picked in it">
                             <AppBarButton.Icon>
-                                <FontIcon Glyph="&#xE77F;" />
+                                <FontIcon Glyph="&#xE738;" />
                             </AppBarButton.Icon>
                         </AppBarButton>
                         <AppBarSeparator />
+                        <!--  columns and group by open a menu: the icon on the left, the flyout chevron on the right  -->
+                        <!--  (the CommandBar template collapses AppBarButtonHasFlyoutChevronVisibility; set back on each button)  -->
                         <AppBarButton
                             x:Name="ParticipantColumnsButton"
-                            Click="ParticipantColumns_Click"
                             Label="Columns"
                             ToolTipService.ToolTip="Show or hide columns">
+                            <AppBarButton.Resources>
+                                <Visibility x:Key="AppBarButtonHasFlyoutChevronVisibility">Visible</Visibility>
+                            </AppBarButton.Resources>
                             <AppBarButton.Icon>
                                 <FontIcon Glyph="&#xE8A9;" />
                             </AppBarButton.Icon>
-                        </AppBarButton>
-                        <AppBarButton
-                            x:Name="PrioritiesButton"
-                            Click="PrioritiesButton_Click"
-                            Label="{x:Bind ViewModel.PrioritiesLabel, Mode=OneWay}"
-                            ToolTipService.ToolTip="How many priorities each participant can give">
-                            <AppBarButton.Icon>
-                                <FontIcon Glyph="&#xE762;" />
-                            </AppBarButton.Icon>
+                            <AppBarButton.Flyout>
+                                <MenuFlyout
+                                    Opening="ParticipantColumns_Opening"
+                                    Placement="BottomEdgeAlignedLeft"
+                                    ShouldConstrainToRootBounds="True" />
+                            </AppBarButton.Flyout>
                         </AppBarButton>
                         <AppBarButton
                             x:Name="GroupButton"
-                            Click="GroupButton_Click"
                             Label="Group by: None"
                             ToolTipService.ToolTip="Show the participants in a group for each value of an attribute">
+                            <AppBarButton.Resources>
+                                <Visibility x:Key="AppBarButtonHasFlyoutChevronVisibility">Visible</Visibility>
+                            </AppBarButton.Resources>
                             <AppBarButton.Icon>
                                 <FontIcon Glyph="&#xF168;" />
                             </AppBarButton.Icon>
+                            <AppBarButton.Flyout>
+                                <MenuFlyout
+                                    Opening="Group_Opening"
+                                    Placement="BottomEdgeAlignedLeft"
+                                    ShouldConstrainToRootBounds="True" />
+                            </AppBarButton.Flyout>
                         </AppBarButton>
                     </CommandBar>
                     <AutoSuggestBox
@@ -275,11 +289,10 @@
                 </StackPanel>
             </ScrollViewer>
 
-            <!--  foot: row count, ticked count and the note on example rows  -->
+            <!--  foot: the counts on the left, what to do with the ticked rows on the right  -->
             <Border
                 Grid.Row="2"
-                Height="37"
-                Padding="16,0,16,1"
+                Padding="16,1,16,1"
                 BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}"
                 BorderThickness="0,1,0,0">
                 <Grid ColumnSpacing="16">
@@ -287,6 +300,7 @@
                         <ColumnDefinition Width="Auto" />
                         <ColumnDefinition Width="Auto" />
                         <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
                     <TextBlock
                         VerticalAlignment="Center"
@@ -301,13 +315,33 @@
                         Text="{x:Bind ViewModel.ParticipantTable.Table.CheckedText, Mode=OneWay}" />
                     <TextBlock
                         Grid.Column="2"
-                        HorizontalAlignment="Right"
                         VerticalAlignment="Center"
                         Foreground="{ThemeResource TextFillColorTertiaryBrush}"
                         Style="{StaticResource CaptionTextBlockStyle}"
-                        Text="No participants yet; add them, or paste rows copied from a spreadsheet."
+                        Text="No participants yet; add them, or paste rows copied from a spreadsheet with Ctrl+V."
                         TextTrimming="CharacterEllipsis"
                         Visibility="{x:Bind ViewModel.ParticipantTable.Table.IsEmpty, Mode=OneWay}" />
+                    <CommandBar
+                        Grid.Column="3"
+                        VerticalAlignment="Center"
+                        DefaultLabelPosition="Right"
+                        IsDynamicOverflowEnabled="False">
+                        <AppBarButton
+                            Click="DuplicateParticipants_Click"
+                            IsEnabled="{x:Bind ViewModel.ParticipantTable.Table.HasChecked, Mode=OneWay}"
+                            Label="Duplicate"
+                            ToolTipService.ToolTip="Duplicate the ticked participants">
+                            <AppBarButton.Icon>
+                                <FontIcon Glyph="&#xE8C8;" />
+                            </AppBarButton.Icon>
+                        </AppBarButton>
+                        <AppBarButton
+                            Click="DeleteParticipants_Click"
+                            Icon="Delete"
+                            IsEnabled="{x:Bind ViewModel.ParticipantTable.Table.HasChecked, Mode=OneWay}"
+                            Label="Delete"
+                            ToolTipService.ToolTip="Delete the ticked participants" />
+                    </CommandBar>
                 </Grid>
             </Border>
         </Grid>
@@ -346,29 +380,24 @@
                             Click="AddOption_Click"
                             Icon="Add"
                             Label="Add" />
-                        <AppBarButton
-                            Click="DeleteOptions_Click"
-                            Icon="Delete"
-                            IsEnabled="{x:Bind ViewModel.OptionTable.Table.HasChecked, Mode=OneWay}"
-                            Label="Delete"
-                            ToolTipService.ToolTip="Delete the ticked options" />
-                        <AppBarButton
-                            Click="PasteOptions_Click"
-                            Label="Paste rows"
-                            ToolTipService.ToolTip="Add rows copied from a spreadsheet">
-                            <AppBarButton.Icon>
-                                <FontIcon Glyph="&#xE77F;" />
-                            </AppBarButton.Icon>
-                        </AppBarButton>
                         <AppBarSeparator />
+                        <!--  (the flyout chevron set back, as on the participants)  -->
                         <AppBarButton
                             x:Name="OptionColumnsButton"
-                            Click="OptionColumns_Click"
                             Label="Columns"
                             ToolTipService.ToolTip="Show or hide columns">
+                            <AppBarButton.Resources>
+                                <Visibility x:Key="AppBarButtonHasFlyoutChevronVisibility">Visible</Visibility>
+                            </AppBarButton.Resources>
                             <AppBarButton.Icon>
                                 <FontIcon Glyph="&#xE8A9;" />
                             </AppBarButton.Icon>
+                            <AppBarButton.Flyout>
+                                <MenuFlyout
+                                    Opening="OptionColumns_Opening"
+                                    Placement="BottomEdgeAlignedLeft"
+                                    ShouldConstrainToRootBounds="True" />
+                            </AppBarButton.Flyout>
                         </AppBarButton>
                     </CommandBar>
                     <AutoSuggestBox
@@ -430,18 +459,19 @@
                 </StackPanel>
             </ScrollViewer>
 
-            <!--  foot: row count, seats and ticked count  -->
+            <!--  foot: the counts on the left, what to do with the ticked rows on the right  -->
             <Border
                 Grid.Row="2"
-                Height="37"
-                Padding="16,0,16,1"
+                Padding="16,1,16,1"
                 BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}"
                 BorderThickness="0,1,0,0">
                 <Grid ColumnSpacing="16">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="Auto" />
                         <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="Auto" />
                         <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
                     <TextBlock
                         VerticalAlignment="Center"
@@ -461,14 +491,34 @@
                         Style="{StaticResource CaptionTextBlockStyle}"
                         Text="{x:Bind ViewModel.OptionTable.Table.CheckedText, Mode=OneWay}" />
                     <TextBlock
-                        Grid.Column="2"
-                        HorizontalAlignment="Right"
+                        Grid.Column="3"
                         VerticalAlignment="Center"
                         Foreground="{ThemeResource TextFillColorTertiaryBrush}"
                         Style="{StaticResource CaptionTextBlockStyle}"
-                        Text="No options yet; add them, or paste rows copied from a spreadsheet."
+                        Text="No options yet; add them, or paste rows copied from a spreadsheet with Ctrl+V."
                         TextTrimming="CharacterEllipsis"
                         Visibility="{x:Bind ViewModel.OptionTable.Table.IsEmpty, Mode=OneWay}" />
+                    <CommandBar
+                        Grid.Column="4"
+                        VerticalAlignment="Center"
+                        DefaultLabelPosition="Right"
+                        IsDynamicOverflowEnabled="False">
+                        <AppBarButton
+                            Click="DuplicateOptions_Click"
+                            IsEnabled="{x:Bind ViewModel.OptionTable.Table.HasChecked, Mode=OneWay}"
+                            Label="Duplicate"
+                            ToolTipService.ToolTip="Duplicate the ticked options">
+                            <AppBarButton.Icon>
+                                <FontIcon Glyph="&#xE8C8;" />
+                            </AppBarButton.Icon>
+                        </AppBarButton>
+                        <AppBarButton
+                            Click="DeleteOptions_Click"
+                            Icon="Delete"
+                            IsEnabled="{x:Bind ViewModel.OptionTable.Table.HasChecked, Mode=OneWay}"
+                            Label="Delete"
+                            ToolTipService.ToolTip="Delete the ticked options" />
+                    </CommandBar>
                 </Grid>
             </Border>
         </Grid>

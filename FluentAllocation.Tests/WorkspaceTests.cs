@@ -396,14 +396,37 @@ namespace FluentAllocation.Tests
         }
 
         [Fact]
-        public async Task ThePrioritiesLabelFollowsTheCount()
+        public async Task APriorityColumnIsAddedAndRemovedWithWhatWasPicked()
+        {
+            await Import();
+            _project.ParticipantTable.Table.Rows[0].Cells[3].Text = "Art";
+            _project.AddPriority();
+            _project.ParticipantTable.Table.Rows[0].Cells[4].Text = "Music";
+            Assert.Equal(2, _project.ParticipantTable.PriorityColumnCount);
+
+            _project.RemovePriority();
+
+            Assert.Equal(1, _project.ParticipantTable.PriorityColumnCount);
+            Project saved = Saved(InFolder("staff.allocation"));
+            Assert.Equal(1, saved.Rules.PriorityCount);
+            Assert.Equal(new[] { "Art" }, saved.Data.Participants[0].Priorities);
+
+            _project.UndoCommand.Execute(null);
+            Assert.Equal(2, _project.ParticipantTable.PriorityColumnCount);
+            Assert.Equal("Music", _project.ParticipantTable.Table.Rows[0].Cells[4].Text);
+        }
+
+        [Fact]
+        public async Task TheLastPriorityColumnCanGoAndNoMore()
         {
             await Import();
 
-            _project.PriorityCount = 4;
+            _project.RemovePriority();
+            Assert.False(_project.HasPriorityColumns);
+            _project.RemovePriority();
 
-            Assert.Equal("Priorities: 4", _project.PrioritiesLabel);
-            Assert.Equal(4, _project.ParticipantTable.PriorityColumnCount);
+            Assert.Equal(0, _project.ParticipantTable.PriorityColumnCount);
+            Assert.Equal(0, Saved(InFolder("staff.allocation")).Rules.PriorityCount);
         }
     }
 }

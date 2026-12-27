@@ -58,6 +58,8 @@ namespace FluentAllocation.Controls
         private bool _selecting; // the pointer drags a block
         private bool _editing;
         private TableCell? _editedCell;
+        private HashSet<TableRow>? _ticksBefore; // the rows ticked before a block began; the block ticks its rows on top
+        private UIElement? _root; // the content of the window, which reports every press
 
 
         // === constructor ===
@@ -76,7 +78,10 @@ namespace FluentAllocation.Controls
             NumberEditor.FontSize = TextSize;
             SizeChanged += (_, _) => UpdateWidths();
             CharacterReceived += DataTable_CharacterReceived;
+            Loaded += DataTable_Loaded;
+            Unloaded += DataTable_Unloaded;
         }
+
 
 
         // === model ===
@@ -273,6 +278,32 @@ namespace FluentAllocation.Controls
 
         // === pointer ===
 
+        // a press anywhere in the window outside the rows ends the edit, as Enter does, and takes the mark away;
+        // presses inside popups (the list of the choice editor) never reach the window content
+        private void DataTable_Loaded(object sender, RoutedEventArgs e)
+        {
+            if (_root != null || XamlRoot?.Content is not UIElement root) return;
+            _root = root;
+            _root.AddHandler(PointerPressedEvent, new PointerEventHandler(Root_PointerPressed), handledEventsToo: true);
+        }
+
+        private void DataTable_Unloaded(object sender, RoutedEventArgs e)
+        {
+            _root?.RemoveHandler(PointerPressedEvent, new PointerEventHandler(Root_PointerPressed));
+            _root = null;
+        }
+
+        private void Root_PointerPressed(object sender, PointerRoutedEventArgs e)
+        {
+            if (!_editing && !HasCurrent) return;
+            for (DependencyObject? element = e.OriginalSource as DependencyObject; element != null; element = VisualTreeHelper.GetParent(element))
+            {
+                if (ReferenceEquals(element, Body)) return;
+            }
+            CommitEdit(refocus: false); // the press gave the focus to what it hit
+            ClearCurrent();
+        }
+
         // the cell under a point of the rows; column -1 is the check column, row past the end means no row
         private (int Row, int Column) HitTest(Point point)
         {
@@ -327,7 +358,7 @@ namespace FluentAllocation.Controls
 
         private void Body_PointerReleased(object sender, PointerRoutedEventArgs e)
         {
-            ReleaseRows();
+            ReleaseRows(e.GetCurrentPoint(Body).Position);
             if (!_selecting) return;
             _selecting = false;
             Body.ReleasePointerCapture(e.Pointer);
@@ -336,12 +367,16 @@ namespace FluentAllocation.Controls
         private void Body_PointerCaptureLost(object sender, PointerRoutedEventArgs e)
         {
             _selecting = false;
-            ReleaseRows();
+            ReleaseRows(e.GetCurrentPoint(Body).Position);
         }
 
-        private void ReleaseRows()
+        // the cells missed every enter and exit while the pointer was captured; only the cell under it hovers now
+        private void ReleaseRows(Point point)
         {
-            foreach (DataTableRow row in _shownRows) row.Release();
+            (int row, int column) = HitTest(point);
+            bool inside = point.X >= 0 && point.X < Body.ActualWidth && row >= 0 && row < RowCount;
+            TableRow? hovered = inside ? RowAt(row) : null;
+            foreach (DataTableRow shown in _shownRows) shown.Release(shown.Shows(hovered) ? column : -1);
         }
 
         private void Body_DoubleTapped(object sender, DoubleTappedRoutedEventArgs e)
@@ -456,8 +491,31 @@ namespace FluentAllocation.Controls
                 _anchorRow = _row;
                 _anchorColumn = _column;
             }
+            TickBlock(extend);
             UpdateOverlay();
             ScrollIntoView(_row, _column);
+        }
+
+        // a block of cells shows as its rows ticked, on top of the rows ticked before it began; a single cell ticks
+        // nothing, and moving on without extending keeps the ticks as they are
+        private void TickBlock(bool extend)
+        {
+            if (!extend)
+            {
+                _ticksBefore = null;
+                return;
+            }
+            IEnumerable<TableRow> rows = Enumerable.Range(0, RowCount).Select(RowAt);
+            _ticksBefore ??= [.. rows.Where(row => row.IsChecked)];
+            TableRange range = Range;
+            int index = 0;
+            foreach (TableRow row in rows.ToList())
+            {
+                bool inBlock = index >= range.Top && index <= range.Bottom;
+                bool ticked = _ticksBefore.Contains(row) || (inBlock && !range.IsSingleCell);
+                if (row.IsChecked != ticked) row.IsChecked = ticked;
+                index++;
+            }
         }
 
         private void SelectBlock(int anchorRow, int anchorColumn, int row, int column)
@@ -471,6 +529,7 @@ namespace FluentAllocation.Controls
         {
             CommitEdit();
             _row = _column = _anchorRow = _anchorColumn = -1;
+            _ticksBefore = null;
             UpdateOverlay();
         }
 
@@ -496,15 +555,9 @@ namespace FluentAllocation.Controls
         {
             if (!HasCurrent)
             {
-                RangeFill.Visibility = Visibility.Collapsed;
                 CurrentFrame.Visibility = Visibility.Collapsed;
                 return;
             }
-
-            TableRange range = Range;
-            RangeFill.Visibility = range.IsSingleCell ? Visibility.Collapsed : Visibility.Visible;
-            Place(RangeFill, ColumnLeft(range.Left), range.Top * RowHeight,
-                ColumnLeft(range.Right) + ColumnWidth(range.Right) - ColumnLeft(range.Left), (range.Bottom - range.Top + 1) * RowHeight);
 
             // 1 over the cell on every side: on top it lies on the line of the row, below on the line of the next one
             CurrentFrame.Visibility = _editing ? Visibility.Collapsed : Visibility.Visible;
@@ -596,7 +649,7 @@ namespace FluentAllocation.Controls
         }
 
         // a choice editor with nothing picked keeps the text of the cell
-        private void CommitEdit()
+        private void CommitEdit(bool refocus = true)
         {
             if (!_editing) return;
             string? text = ChoiceEditor.Visibility == Visibility.Visible
@@ -604,7 +657,7 @@ namespace FluentAllocation.Controls
                 : NumberEditor.Visibility == Visibility.Visible
                     ? (FindTextBox(NumberEditor)?.Text ?? NumberEditor.Text)
                     : TextEditor.Text;
-            EndEdit();
+            EndEdit(refocus);
             if (_editedCell != null && text != null) _editedCell.Text = text;
             _editedCell = null;
         }
@@ -616,14 +669,14 @@ namespace FluentAllocation.Controls
             _editedCell = null;
         }
 
-        private void EndEdit()
+        private void EndEdit(bool refocus = true)
         {
             _editing = false;
             ChoiceEditor.IsDropDownOpen = false;
             TextEditor.Visibility = Visibility.Collapsed;
             ChoiceEditor.Visibility = Visibility.Collapsed;
             NumberEditor.Visibility = Visibility.Collapsed;
-            Focus(FocusState.Programmatic);
+            if (refocus) Focus(FocusState.Programmatic);
             UpdateOverlay();
         }
 

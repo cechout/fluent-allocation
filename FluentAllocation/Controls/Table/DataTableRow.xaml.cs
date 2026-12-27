@@ -3,7 +3,6 @@ using System.ComponentModel;
 using FluentAllocation.ViewModels.Table;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
-using Microsoft.UI.Xaml.Input;
 
 namespace FluentAllocation.Controls
 {
@@ -11,8 +10,6 @@ namespace FluentAllocation.Controls
     public sealed partial class DataTableRow : UserControl
     {
         private TableRow? _row;
-        private bool _pointerOver;
-        private bool _pressed;
 
         public DataTableRow()
         {
@@ -35,15 +32,6 @@ namespace FluentAllocation.Controls
             Cells.Relayout();
 
             if (_row != null) _row.PropertyChanged -= Row_PropertyChanged;
-
-            // a row element the repeater moves away from under the pointer gets no PointerExited and kept its hover
-            // on the new row (seen after an undo); given another row, it starts without hover and press
-            if (!ReferenceEquals(_row, row))
-            {
-                _pointerOver = false;
-                _pressed = false;
-            }
-
             _row = row;
             if (_row != null) _row.PropertyChanged += Row_PropertyChanged;
             UpdateState();
@@ -62,42 +50,20 @@ namespace FluentAllocation.Controls
             if (_row != null) _row.IsChecked = Check.IsChecked == true;
         }
 
-        private void Root_PointerEntered(object sender, PointerRoutedEventArgs e)
-        {
-            _pointerOver = true;
-            UpdateState();
-        }
+        public bool Shows(TableRow? row) => row != null && ReferenceEquals(_row, row);
 
-        private void Root_PointerExited(object sender, PointerRoutedEventArgs e)
+        // the table captures the pointer for a press, so the release reaches the cells through the table; the cell
+        // in the given column is the one under the pointer
+        public void Release(int hoveredColumn)
         {
-            _pointerOver = false;
-            _pressed = false;
-            UpdateState();
-        }
-
-        // a press on the row only marks it pressed; the table handles the press for the cells
-        private void Root_PointerPressed(object sender, PointerRoutedEventArgs e)
-        {
-            _pressed = true;
-            UpdateState();
-        }
-
-        private void Root_PointerReleased(object sender, PointerRoutedEventArgs e) => Release();
-
-        // the table captures the pointer for a block, so the release reaches the row through the table
-        public void Release()
-        {
-            if (!_pressed) return;
-            _pressed = false;
-            UpdateState();
+            for (int index = 0; index < Cells.Children.Count; index++) ((DataTableCell)Cells.Children[index]).Release(index == hoveredColumn);
         }
 
         private void UpdateState()
         {
             bool isChecked = _row?.IsChecked == true;
             Check.IsChecked = isChecked;
-            string state = _pressed ? "Pressed" : _pointerOver ? "Hover" : "Normal";
-            VisualStateManager.GoToState(this, isChecked ? (state == "Normal" ? "Checked" : "Checked" + state) : state, false);
+            VisualStateManager.GoToState(this, isChecked ? "Checked" : "Normal", false);
         }
     }
 }

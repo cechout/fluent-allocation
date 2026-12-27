@@ -21,8 +21,8 @@
 
     <!--  editable table:  -->
     <!--
-        the header, then the rows at their full height, and over the rows one layer with the current cell, the
-        selected block and the one editor
+        the header, then the rows at their full height, and over the rows one layer with the current cell and the
+        one editor; a selected block shows as its rows ticked
     -->
     <!--
         (the page around it scrolls the rows, so they are only built where the page shows them; header and rows
@@ -105,17 +105,8 @@
                 <!--  group lines  -->
                 <Grid x:Name="BodyGroupLines" IsHitTestVisible="False" />
 
-                <!--  overlay: selected block, current cell, text editor and choice editor  -->
+                <!--  overlay: current cell and the editors  -->
                 <Canvas x:Name="Overlay">
-                    <!--  selected block  -->
-                    <!--  (tinted with the accent and square like the fills of the cells; a first cut)  -->
-                    <Border
-                        x:Name="RangeFill"
-                        Background="{ThemeResource AccentFillColorDefaultBrush}"
-                        IsHitTestVisible="False"
-                        Opacity="0.12"
-                        Visibility="Collapsed" />
-
                     <!--  current cell  -->
                     <!--  (lined in the accent with the platform radius)  -->
                     <Border

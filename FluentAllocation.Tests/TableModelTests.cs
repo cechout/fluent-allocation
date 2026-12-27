@@ -18,6 +18,7 @@ namespace FluentAllocation.Tests
                 new TableRow(new[] { "2", "ada", "South" }),
                 new TableRow(new[] { "1", "Ben", "North" })
             });
+            table.Sort(table.Columns[0], TableSortDirection.None); // a table starts sorted by its Id; these tests start unsorted
             return table;
         }
 
@@ -246,6 +247,48 @@ namespace FluentAllocation.Tests
 
             Assert.Equal("north", table.SearchText);
             Assert.Equal(new[] { "Ben" }, Names(table));
+        }
+
+        [Fact]
+        public void RowsStartSortedByTheFirstColumn()
+        {
+            var table = new TableModel("person", "people", () => new TableRow(new[] { "", "", "" }));
+            table.SetColumns(new[] { new TableColumn("Id", 0, 1), new TableColumn("Name", 1, 2), new TableColumn("Team", 2, 1) });
+            table.SetRows(new[] { new TableRow(new[] { "10", "Cleo", "North" }), new TableRow(new[] { "2", "ada", "South" }), new TableRow(new[] { "1", "Ben", "North" }) });
+
+            Assert.Equal(TableSortDirection.Ascending, table.Columns[0].SortDirection);
+            Assert.Equal(new[] { "Ben", "ada", "Cleo" }, Names(table));
+        }
+
+        [Fact]
+        public void ASortStaysWhenTheColumnsComeAgain()
+        {
+            TableModel table = Table();
+            table.Sort(table.Columns[1], TableSortDirection.Descending);
+
+            table.SetColumns(new[] { new TableColumn("Id", 0, 1), new TableColumn("Name", 1, 2), new TableColumn("Team", 2, 1) });
+
+            Assert.Equal(TableSortDirection.None, table.Columns[0].SortDirection);
+            Assert.Equal(TableSortDirection.Descending, table.Columns[1].SortDirection);
+        }
+
+        [Fact]
+        public void DuplicatesCopyTheTickedRowsAsOneChange()
+        {
+            int next = 11;
+            var table = new TableModel("person", "people", () => new TableRow(new[] { (next++).ToString(), "", "" }));
+            table.SetColumns(new[] { new TableColumn("Id", 0, 1), new TableColumn("Name", 1, 2), new TableColumn("Team", 2, 1) });
+            table.SetRows(new[] { new TableRow(new[] { "10", "Cleo", "North" }), new TableRow(new[] { "2", "ada", "South" }) });
+            int edits = 0;
+            table.Edited += () => edits++;
+            table.Rows[0].IsChecked = true;
+
+            table.DuplicateChecked();
+
+            Assert.Equal(1, edits);
+            Assert.Equal(new[] { "11", "Cleo", "North" }, table.Rows[2].Cells.Select(cell => cell.Text));
+            Assert.False(table.Rows[0].IsChecked);
+            Assert.True(table.Rows[2].IsChecked);
         }
     }
 }

@@ -6,8 +6,22 @@
     IsTabStop="False">
 
     <!--  a cell: its text, and behind it a square Fluent fill over the whole cell while it has a problem  -->
-    <Grid Background="Transparent">
+    <!--
+        (hovered and pressed like the title button of a column: a subtle fill with the platform radius, 4 in from
+        the cell on every side, empty cell or not)
+    -->
+    <Grid
+        Background="Transparent"
+        PointerCanceled="Cell_PointerExited"
+        PointerEntered="Cell_PointerEntered"
+        PointerExited="Cell_PointerExited"
+        PointerPressed="Cell_PointerPressed">
         <Border x:Name="ProblemFill" />
+        <Border
+            x:Name="HoverFill"
+            Margin="4"
+            Background="{ThemeResource SubtleFillColorTransparentBrush}"
+            CornerRadius="{ThemeResource ControlCornerRadius}" />
         <TextBlock
             x:Name="Label"
             VerticalAlignment="Center"
@@ -25,6 +39,20 @@
                 <VisualState x:Name="Error">
                     <VisualState.Setters>
                         <Setter Target="ProblemFill.Background" Value="{ThemeResource SystemFillColorCriticalBackgroundBrush}" />
+                    </VisualState.Setters>
+                </VisualState>
+            </VisualStateGroup>
+
+            <VisualStateGroup x:Name="PointerStates">
+                <VisualState x:Name="Normal" />
+                <VisualState x:Name="PointerOver">
+                    <VisualState.Setters>
+                        <Setter Target="HoverFill.Background" Value="{ThemeResource SubtleFillColorSecondaryBrush}" />
+                    </VisualState.Setters>
+                </VisualState>
+                <VisualState x:Name="Pressed">
+                    <VisualState.Setters>
+                        <Setter Target="HoverFill.Background" Value="{ThemeResource SubtleFillColorTertiaryBrush}" />
                     </VisualState.Setters>
                 </VisualState>
             </VisualStateGroup>

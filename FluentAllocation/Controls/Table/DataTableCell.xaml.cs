@@ -3,6 +3,7 @@ using FluentAllocation.ViewModels;
 using FluentAllocation.ViewModels.Table;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Input;
 
 namespace FluentAllocation.Controls
 {
@@ -10,6 +11,8 @@ namespace FluentAllocation.Controls
     public sealed partial class DataTableCell : UserControl
     {
         private TableCell? _cell;
+        private bool _pointerOver;
+        private bool _pressed;
 
         public DataTableCell()
         {
@@ -24,6 +27,11 @@ namespace FluentAllocation.Controls
             VisualStateManager.GoToState(this, column?.IsReadOnly == true ? "Counted" : "Typed", false);
 
             if (ReferenceEquals(cell, _cell)) return;
+
+            // a cell element the repeater moves away from under the pointer gets no PointerExited; given another
+            // cell, it starts without hover and press
+            _pointerOver = _pressed = false;
+            UpdatePointer();
             if (_cell != null) _cell.PropertyChanged -= Cell_PropertyChanged;
             _cell = cell;
             if (_cell != null) _cell.PropertyChanged += Cell_PropertyChanged;
@@ -31,6 +39,36 @@ namespace FluentAllocation.Controls
         }
 
         private void Cell_PropertyChanged(object? sender, PropertyChangedEventArgs e) => Update();
+
+        private void Cell_PointerEntered(object sender, PointerRoutedEventArgs e)
+        {
+            _pointerOver = true;
+            UpdatePointer();
+        }
+
+        private void Cell_PointerExited(object sender, PointerRoutedEventArgs e)
+        {
+            _pointerOver = _pressed = false;
+            UpdatePointer();
+        }
+
+        // marks the press only; the table handles it for the cells
+        private void Cell_PointerPressed(object sender, PointerRoutedEventArgs e)
+        {
+            _pressed = true;
+            UpdatePointer();
+        }
+
+        // the table captures the pointer on a press, so the release reaches the cell through the table, with
+        // whether the pointer is over it now
+        public void Release(bool pointerOver)
+        {
+            _pressed = false;
+            _pointerOver = pointerOver;
+            UpdatePointer();
+        }
+
+        private void UpdatePointer() => VisualStateManager.GoToState(this, _pressed ? "Pressed" : _pointerOver ? "PointerOver" : "Normal", false);
 
         private void Update()
         {

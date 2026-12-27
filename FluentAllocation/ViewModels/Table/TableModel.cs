@@ -109,8 +109,10 @@ namespace FluentAllocation.ViewModels.Table
 
         // === loading ===
 
+        // a column of the same title keeps its sort; without one the rows are sorted by the first column, the Id
         public void SetColumns(IEnumerable<TableColumn> columns)
         {
+            TableColumn? sorted = Columns.FirstOrDefault(column => column.SortDirection != TableSortDirection.None);
             foreach (TableColumn column in Columns) column.PropertyChanged -= Column_PropertyChanged;
             Columns.Clear();
             foreach (TableColumn column in columns)
@@ -118,6 +120,9 @@ namespace FluentAllocation.ViewModels.Table
                 column.PropertyChanged += Column_PropertyChanged;
                 Columns.Add(column);
             }
+            TableColumn? keeps = sorted == null ? null : Columns.FirstOrDefault(column => column.Header == sorted.Header);
+            if (keeps != null) keeps.SortDirection = sorted!.SortDirection;
+            else if (sorted == null && Columns.Count > 0) Columns[0].SortDirection = TableSortDirection.Ascending;
             _visibleColumns = [.. Columns.Where(column => column.IsVisible)];
             foreach (TableRow row in Rows) Watch(row, false);
             _readOnlyCells = [.. Columns.Where(column => column.IsReadOnly).Select(column => column.CellIndex)];
@@ -298,6 +303,34 @@ namespace FluentAllocation.ViewModels.Table
             }
         }
 
+
+        // a copy of each ticked row at the end, under the next free Id; the copies are ticked in place of the rows
+        public void DuplicateChecked()
+        {
+            List<TableRow> originals = [.. Rows.Where(row => row.IsChecked)];
+            if (originals.Count == 0) return;
+            BeginChange();
+            try
+            {
+                foreach (TableRow original in originals)
+                {
+                    TableRow copy = AddRow();
+                    for (int index = 0; index < copy.Cells.Count && index < original.Cells.Count; index++)
+                    {
+                        if (copy.Cells[index].Text.Length == 0 && !_readOnlyCells.Contains(index))
+                        {
+                            copy.Cells[index].Text = original.Cells[index].Text;
+                        }
+                    }
+                    original.IsChecked = false;
+                    copy.IsChecked = true;
+                }
+            }
+            finally
+            {
+                EndChange();
+            }
+        }
 
         // === editing more than one cell ===
 

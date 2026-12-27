@@ -23,7 +23,6 @@ namespace FluentAllocation.Views
         private const double RunAreaHeight = 72; // 16 + a 40 high button + 16, the page padding
 
         private const double SearchGap = 8; // between a command bar and its search box
-        private const double PrioritiesBoxWidth = 160; // the number box in the flyout of the priorities button; first cut
 
         private readonly CommandBarOverflow _participantOverflow;
         private readonly CommandBarOverflow _optionOverflow;
@@ -171,43 +170,26 @@ namespace FluentAllocation.Views
 
         private void DeleteParticipants_Click(object sender, RoutedEventArgs e) => ViewModel.ParticipantTable.Table.RemoveChecked();
 
-        private void PasteParticipants_Click(object sender, RoutedEventArgs e) => PasteRows(ViewModel.ParticipantTable.Table);
+        private void DuplicateParticipants_Click(object sender, RoutedEventArgs e) => ViewModel.ParticipantTable.Table.DuplicateChecked();
 
-        private void ParticipantColumns_Click(object sender, RoutedEventArgs e) => ShowColumns(ViewModel.ParticipantTable.Table, ParticipantColumnsButton);
+        private void ParticipantColumns_Opening(object? sender, object e) => FillColumns((MenuFlyout)sender!, ViewModel.ParticipantTable.Table);
 
         private void PreviousParticipantProblem_Click(object sender, RoutedEventArgs e) => GoToProblem(ViewModel.ParticipantTable.Table, ParticipantTables, backwards: true);
 
         private void NextParticipantProblem_Click(object sender, RoutedEventArgs e) => GoToProblem(ViewModel.ParticipantTable.Table, ParticipantTables, backwards: false);
 
-        // opens the group menu: none, or one of the attributes
-        // the count of priorities, the same setting as on the lottery step; the columns follow at once
-        private void PrioritiesButton_Click(object sender, RoutedEventArgs e)
-        {
-            var box = new NumberBox
-            {
-                Width = PrioritiesBoxWidth,
-                Minimum = 0,
-                SmallChange = 1,
-                SpinButtonPlacementMode = NumberBoxSpinButtonPlacementMode.Inline,
-                Value = ViewModel.PriorityCount
-            };
-            AutomationProperties.SetName(box, "Number of priorities");
-            box.ValueChanged += (_, args) =>
-            {
-                if (!double.IsNaN(args.NewValue)) ViewModel.PriorityCount = args.NewValue;
-            };
-            var flyout = new Flyout { Content = box };
-            flyout.Opened += (_, _) => box.Focus(FocusState.Programmatic);
-            flyout.ShowAt(PrioritiesButton, new FlyoutShowOptions { Placement = FlyoutPlacementMode.BottomEdgeAlignedLeft });
-        }
+        private void AddPriority_Click(object sender, RoutedEventArgs e) => ViewModel.AddPriority();
 
-        private void GroupButton_Click(object sender, RoutedEventArgs e)
+        private void RemovePriority_Click(object sender, RoutedEventArgs e) => ViewModel.RemovePriority();
+
+        // fills the group menu as it opens: none, or one of the attributes
+        private void Group_Opening(object? sender, object e)
         {
+            var menu = (MenuFlyout)sender!;
             TableModel table = ViewModel.ParticipantTable.Table;
-            var menu = new MenuFlyout { ShouldConstrainToRootBounds = true };
+            menu.Items.Clear();
             menu.Items.Add(GroupItem("None", null, table));
             foreach (TableColumn column in ViewModel.ParticipantTable.GroupColumns) menu.Items.Add(GroupItem(column.Header, column, table));
-            menu.ShowAt(GroupButton, new FlyoutShowOptions { Placement = FlyoutPlacementMode.BottomEdgeAlignedLeft });
         }
 
         private static RadioMenuFlyoutItem GroupItem(string text, TableColumn? column, TableModel table)
@@ -233,9 +215,9 @@ namespace FluentAllocation.Views
 
         private void DeleteOptions_Click(object sender, RoutedEventArgs e) => ViewModel.OptionTable.Table.RemoveChecked();
 
-        private void PasteOptions_Click(object sender, RoutedEventArgs e) => PasteRows(ViewModel.OptionTable.Table);
+        private void DuplicateOptions_Click(object sender, RoutedEventArgs e) => ViewModel.OptionTable.Table.DuplicateChecked();
 
-        private void OptionColumns_Click(object sender, RoutedEventArgs e) => ShowColumns(ViewModel.OptionTable.Table, OptionColumnsButton);
+        private void OptionColumns_Opening(object? sender, object e) => FillColumns((MenuFlyout)sender!, ViewModel.OptionTable.Table);
 
         private void PreviousOptionProblem_Click(object sender, RoutedEventArgs e) => GoToProblem(ViewModel.OptionTable.Table, OptionTables, backwards: true);
 
@@ -244,16 +226,35 @@ namespace FluentAllocation.Views
 
         // === both tables ===
 
-        private static async void PasteRows(TableModel table)
+        // Ctrl+V outside the tables and text boxes adds the copied rows at the end of the table of the step, so an
+        // empty table can be filled; inside a table the table pastes from its current cell
+        private async void Paste_Invoked(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs args)
         {
+            TableModel? table = ViewModel.SelectedTabIndex switch
+            {
+                0 => ViewModel.ParticipantTable.Table,
+                1 => ViewModel.OptionTable.Table,
+                _ => null
+            };
+            if (table == null || FocusManager.GetFocusedElement(XamlRoot) is not DependencyObject focused || focused is TextBox || IsInTable(focused)) return;
+            args.Handled = true;
             DataPackageView content = Clipboard.GetContent();
             if (content.Contains(StandardDataFormats.Text)) table.AppendRows(await content.GetTextAsync());
         }
 
-        // opens the column menu: a check box per column; the last one shown cannot be hidden
-        private static void ShowColumns(TableModel table, FrameworkElement button)
+        private static bool IsInTable(DependencyObject element)
         {
-            var menu = new MenuFlyout { ShouldConstrainToRootBounds = true };
+            for (DependencyObject? current = element; current != null; current = Microsoft.UI.Xaml.Media.VisualTreeHelper.GetParent(current))
+            {
+                if (current is DataTable) return true;
+            }
+            return false;
+        }
+
+        // fills the column menu as it opens: a check box per column; the last one shown cannot be hidden
+        private static void FillColumns(MenuFlyout menu, TableModel table)
+        {
+            menu.Items.Clear();
             foreach (TableColumn column in table.Columns)
             {
                 var item = new ToggleMenuFlyoutItem { Text = column.Header, IsChecked = column.IsVisible };
@@ -261,7 +262,6 @@ namespace FluentAllocation.Views
                 item.Click += (_, _) => column.IsVisible = item.IsChecked;
                 menu.Items.Add(item);
             }
-            menu.ShowAt(button, new FlyoutShowOptions { Placement = FlyoutPlacementMode.BottomEdgeAlignedLeft });
         }
 
         // moves to the next or previous problem: from the current cell, or from the start without one
