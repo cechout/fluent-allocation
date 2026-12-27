@@ -22,6 +22,7 @@ namespace FluentAllocation.Controls
             AutomationProperties.SetName(MenuButton, $"{column.Header} options");
             Grip.CurrentWidth = () => owner.ColumnWidth(index);
             Grip.Resize = width => owner.ResizeColumn(index, width);
+            Grip.Ended = owner.EndResize;
             Grip.Visibility = owner.CanResize(index) ? Visibility.Visible : Visibility.Collapsed;
             // the Unloaded of an old place can arrive after the Loaded of a new one (the table moving into its expander
             // as a file opens), so subscribe at most once and drop the handler only while really not loaded

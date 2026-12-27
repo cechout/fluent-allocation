@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Linq;
 using FluentAllocation.ViewModels;
 using FluentAllocation.ViewModels.Table;
@@ -289,6 +290,21 @@ namespace FluentAllocation.Tests
             Assert.Equal(new[] { "11", "Cleo", "North" }, table.Rows[2].Cells.Select(cell => cell.Text));
             Assert.False(table.Rows[0].IsChecked);
             Assert.True(table.Rows[2].IsChecked);
+        }
+
+        [Fact]
+        public void WeightsAreSetTogetherAndAnnouncedOnce()
+        {
+            var table = new TableModel("person", "people", () => new TableRow(new[] { "", "", "" }));
+            TableColumn id = new("Id", 0, 0.6, fitsContent: true), name = new("Name", 1, 2), team = new("Team", 2, 1);
+            table.SetColumns(new[] { id, name, team });
+            var seen = new List<double>();
+            table.WidthsChanged += () => seen.AddRange(new[] { name.Weight, team.Weight });
+
+            table.SetWeights(new Dictionary<TableColumn, double> { [name] = 1.5, [team] = 1.5 });
+
+            Assert.Equal(new[] { 1.5, 1.5 }, seen);
+            Assert.Equal(0.6, id.Weight);
         }
     }
 }

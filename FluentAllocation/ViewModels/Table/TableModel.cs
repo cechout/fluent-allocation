@@ -52,6 +52,9 @@ namespace FluentAllocation.ViewModels.Table
         // raised when the columns, or which of them show, changed
         public event Action? ColumnsChanged;
 
+        // raised once after the weights of the columns were set together
+        public event Action? WidthsChanged;
+
         // raised once after each change of the user to the rows: a typed cell, a paste, a clear, rows added or removed;
         // a paste of many cells is one change, and a load is none
         public event Action? Edited;
@@ -135,6 +138,13 @@ namespace FluentAllocation.ViewModels.Table
                 GroupsChanged?.Invoke();
             }
             ColumnsChanged?.Invoke();
+        }
+
+        // the new shares of the columns, all at once, so no table lays out a mix of old and new ones
+        public void SetWeights(IReadOnlyDictionary<TableColumn, double> weights)
+        {
+            foreach ((TableColumn column, double weight) in weights) column.Weight = weight;
+            WidthsChanged?.Invoke();
         }
 
         public void SetRows(IEnumerable<TableRow> rows)
