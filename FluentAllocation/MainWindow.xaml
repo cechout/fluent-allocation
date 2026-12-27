@@ -63,18 +63,8 @@
             PaneDisplayMode="Left">
 
             <NavigationView.MenuItems>
-                <NavigationViewItem Content="Start" Tag="Start">
-                    <NavigationViewItem.Icon>
-                        <FontIcon Glyph="&#xE80F;" />
-                    </NavigationViewItem.Icon>
-                </NavigationViewItem>
-
-                <!--  the open project, named after it; there is nothing to show until one is open  -->
-                <NavigationViewItem
-                    x:Name="ProjectItem"
-                    Content="Project"
-                    IsEnabled="False"
-                    Tag="Project">
+                <!--  the open projects, as tabs on their page  -->
+                <NavigationViewItem Content="Projects" Tag="Projects">
                     <NavigationViewItem.Icon>
                         <FontIcon Glyph="&#xE8A5;" />
                     </NavigationViewItem.Icon>
@@ -110,7 +100,7 @@
                     <RowDefinition Height="*" />
                 </Grid.RowDefinitions>
 
-                <!--  page header, in line with the page  -->
+                <!--  page header, in line with the page; the projects carry their names on their tabs instead  -->
                 <Grid
                     x:Name="PageHeader"
                     Height="38"

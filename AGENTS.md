@@ -79,7 +79,8 @@ FluentAllocation/
 ├── Assets/       the app icon
 ├── Controls/     SheetPreview, a few rows of a worksheet drawn in XAML for the help pages, laid out by SheetGrid;
 │   └── Table/    DataTable, the editable table of the app: its rows, cells and column headers, the filter flyout
-│                 of a column, and TrailingIconPanel, which keeps the sort arrow by the title
+│                 of a column, and TrailingIconPanel, which keeps the sort arrow by the title; DataTableGroups
+│                 puts a table into one expander, or one per value while it is grouped
 ├── Distribution/ the channel the running build came from, installer or portable: AppDistribution
 ├── Engines/      the allocation, UI-free: SourceWorkbookReader (which also finds the layout of a workbook),
 │                 CsvSource (two csv files as a workbook), AllocationEngine, ResultWorkbookWriter, ResultCsvWriter
@@ -94,16 +95,17 @@ FluentAllocation/
 │                 recent projects), and ProjectFile, which reads and writes a project file
 ├── Properties/   PublishProfiles, launchSettings
 ├── Services/     IFileDialogService and the Windows App SDK pickers behind it, so no view model touches a
-│                 picker; ProjectSession, the open project, saved after every change
+│                 picker; ProjectSession, the project open in one tab, saved after every change
 ├── ViewModels/   StartViewModel (new, open, import, recent), ImportViewModel (the import dialog),
-│                 ProjectViewModel (the tabs of a project and one run at a time, on the thread pool),
-│                 ParticipantTableViewModel and TableCell (the editable participant table, checked on every edit),
+│                 ProjectViewModel (the steps of a project and one run at a time, on the thread pool),
+│                 ParticipantTableViewModel, OptionTableViewModel and TableCell (the editable tables, checked on
+│                 every edit; the options count the wishes of the participants),
 │                 and under Table/ the TableModel behind a DataTable (columns, rows, sort, filter, search, the
 │                 clipboard and the problems to walk), free of WinUI so the tests cover it,
 │                 HelpViewModel (the step of a help section), SettingsViewModel
-└── Views/        StartPage, ImportDialog, ProjectPage (Participants, Options, Lottery and Result as fixed
-                  tabs), SourceHelpPage, InputHelpPage, SettingsPage, and HelpSteps, which shows the current
-                  step of a help page
+└── Views/        ProjectsPage (the open projects as tabs), StartPage (the start of a new tab), ImportDialog,
+                  ProjectPage (Participants, Options, Lottery and Result in a selector bar), SourceHelpPage,
+                  InputHelpPage, SettingsPage, and HelpSteps, which shows the current step of a help page
 
 Kurszuteilung/
 ├── Classes/      the allocation pipeline and its helpers: EvaluateC runs it, Functions1 reads the workbook
@@ -125,12 +127,14 @@ Setup/            the Inno Setup scripts of both versions, the marker of the por
 
 `MainWindow` holds the `NavigationView`, the page header and the `Frame` the pages are shown in, extends into the
 title bar with a plain 32 px `Grid` rather than the WinUI `TitleBar`, carries Mica, applies the theme and sizes the
-window through `WinUIEx.WindowManager`. The navigation holds Start and the open project, which is named after it and
-stays disabled until one is open, the two help sections under Help, and Settings in the footer. Opening a project
-from anywhere moves to its page and puts its name into the window title. The pane stays an icon strip on the left at
-every width and opens over the page from the hamburger button; the header and the page stretch with the window, and
-the header takes its title from the navigation item. Every page but the settings is cached, so it keeps its content
-across a navigation.
+window through `WinUIEx.WindowManager`. The navigation holds Projects, the two help sections under Help, and Settings
+in the footer. Projects shows the open projects as tabs, each on a `ProjectSession` of its own: a new tab (the plus
+button, Ctrl+T) starts on the start page and becomes the project opened, created or imported there; a project that
+is open in another tab already moves there instead. Ctrl+W closes a tab, Ctrl+Tab moves on, and closing the last one
+leaves a start tab. The window title names the project of the selected tab. The pane stays an icon strip on the left
+at every width and opens over the page from the hamburger button; the header and the page stretch with the window,
+and the header takes its title from the navigation item; Projects has none, its tabs carry the names. Every page but
+the settings is cached, so it keeps its content across a navigation.
 
 `.github/` holds the workflows, the issue and pull request templates and the public README.
 

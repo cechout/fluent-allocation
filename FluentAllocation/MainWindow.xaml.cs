@@ -43,12 +43,13 @@ namespace FluentAllocation
             // the pickers need the window, and the first page asks for them while it is built
             App.FileDialogs = new FileDialogService(AppWindow.Id);
 
-            NavigationViewItem startItem = NavView.MenuItems.OfType<NavigationViewItem>().First(item => (string)item.Tag == "Start");
-            ShowPage(startItem);
-            NavView.SelectedItem = startItem;
+            NavigationViewItem projectsItem = NavView.MenuItems.OfType<NavigationViewItem>().First(item => (string)item.Tag == "Projects");
+            ShowPage(projectsItem);
+            NavView.SelectedItem = projectsItem;
 
-            // whatever opens a project, the start page or later a file, lands on it
-            App.Session.Opened += ShowOpenProject;
+            // the window is named after the project of the selected tab
+            ProjectsPage.SelectedNameChanged += ShowProjectName;
+            ShowProjectName(ProjectsPage.SelectedName);
 
             // our own title bar in the client area; transparent caption buttons, so the Mica shows through
             AppWindow.TitleBar.ExtendsContentIntoTitleBar = true;
@@ -79,8 +80,7 @@ namespace FluentAllocation
         {
             return itemTag switch
             {
-                "Start" => typeof(StartPage),
-                "Project" => typeof(ProjectPage),
+                "Projects" => typeof(ProjectsPage),
                 "SourceHelp" => typeof(SourceHelpPage),
                 "InputHelp" => typeof(InputHelpPage),
                 "Settings" => typeof(SettingsPage),
@@ -97,21 +97,15 @@ namespace FluentAllocation
             if (page == null || MainFrame.CurrentSourcePageType == page) return;
 
             PageTitle.Text = item.Content?.ToString();
+            PageHeader.Visibility = page == typeof(ProjectsPage) ? Visibility.Collapsed : Visibility.Visible;
             MainFrame.Navigate(page, null, new SuppressNavigationTransitionInfo());
         }
 
 
-        // the project item takes the name of the project, and the window title with it
-        private void ShowOpenProject()
+        private void ShowProjectName(string name)
         {
-            string name = App.Session.Name;
-            ProjectItem.Content = name;
-            ProjectItem.IsEnabled = true;
-            AppTitleText.Text = $"{name} · Fluent Allocation";
+            AppTitleText.Text = name.Length > 0 ? $"{name} · Fluent Allocation" : "Fluent Allocation";
             this.Title = AppTitleText.Text;
-
-            ShowPage(ProjectItem);
-            NavView.SelectedItem = ProjectItem;
         }
 
 

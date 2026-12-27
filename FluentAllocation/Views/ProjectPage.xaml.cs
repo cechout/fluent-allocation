@@ -1,4 +1,8 @@
 using System;
+using System.ComponentModel;
+using System.Linq;
+using FluentAllocation.Controls;
+using FluentAllocation.Services;
 using FluentAllocation.ViewModels;
 using FluentAllocation.ViewModels.Table;
 using Microsoft.UI.Xaml;
@@ -8,20 +12,31 @@ using Windows.ApplicationModel.DataTransfer;
 
 namespace FluentAllocation.Views
 {
-    // the open project; cached, and its view model starts over whenever another project opens
+    // a project in its tab, on the session of that tab
     public sealed partial class ProjectPage : Page
     {
         // the run below the separator, which stays in place while the settings scroll; a first cut
         private const double RunAreaHeight = 56; // 8 + a 40 high button + 8
 
-        public ProjectViewModel ViewModel { get; } = new ProjectViewModel(App.Session, App.FileDialogs);
+        public ProjectViewModel ViewModel { get; }
 
-        public ProjectPage()
+        public ProjectPage(ProjectSession session)
         {
+            ViewModel = new ProjectViewModel(session, App.FileDialogs);
             this.InitializeComponent();
             RunArea.Height = RunAreaHeight;
 
-            ParticipantTable.Model = ViewModel.ParticipantTable.Table;
+            ParticipantTables.CountText = count => count == 1 ? "1 participant" : $"{count} participants";
+            ParticipantTables.Model = ViewModel.ParticipantTable.Table;
+            OptionTables.CountText = count => count == 1 ? "1 option" : $"{count} options";
+            OptionTables.Model = ViewModel.OptionTable.Table;
+
+            ViewModel.PropertyChanged += ViewModel_PropertyChanged;
+            ViewModel.ParticipantTable.Table.PropertyChanged += (_, e) =>
+            {
+                if (e.PropertyName == nameof(TableModel.GroupColumn)) UpdateGroupLabel();
+            };
+            ShowStep(ViewModel.SelectedTabIndex);
         }
 
         public InfoBarSeverity ExportSeverity(bool failed) => failed ? InfoBarSeverity.Error : InfoBarSeverity.Success;
@@ -29,27 +44,103 @@ namespace FluentAllocation.Views
         public InfoBarSeverity ProblemSeverity(bool hasErrors) => hasErrors ? InfoBarSeverity.Error : InfoBarSeverity.Warning;
 
 
-        // === participant table ===
+        // === steps ===
 
-        private async void PasteRows_Click(object sender, RoutedEventArgs e)
+        private void Steps_SelectionChanged(SelectorBar sender, SelectorBarSelectionChangedEventArgs args)
         {
-            DataPackageView content = Clipboard.GetContent();
-            if (content.Contains(StandardDataFormats.Text)) ViewModel.ParticipantTable.Table.AppendRows(await content.GetTextAsync());
+            int index = sender.Items.IndexOf(sender.SelectedItem);
+            if (index >= 0) ViewModel.SelectedTabIndex = index;
         }
+
+        // a run that succeeds moves on to the result, a load back to the participants
+        private void ViewModel_PropertyChanged(object? sender, PropertyChangedEventArgs e)
+        {
+            if (e.PropertyName == nameof(ProjectViewModel.SelectedTabIndex)) ShowStep(ViewModel.SelectedTabIndex);
+        }
+
+        private void ShowStep(int index)
+        {
+            index = Math.Clamp(index, 0, Steps.Items.Count - 1);
+            if (Steps.SelectedItem != Steps.Items[index]) Steps.SelectedItem = Steps.Items[index];
+            ParticipantsPanel.Visibility = index == 0 ? Visibility.Visible : Visibility.Collapsed;
+            OptionsPanel.Visibility = index == 1 ? Visibility.Visible : Visibility.Collapsed;
+            LotteryPanel.Visibility = index == 2 ? Visibility.Visible : Visibility.Collapsed;
+            ResultPanel.Visibility = index == 3 ? Visibility.Visible : Visibility.Collapsed;
+        }
+
+
+        // === participants ===
 
         // a new participant at the end, with its name open to type
         private void AddParticipant_Click(object sender, RoutedEventArgs e)
         {
             TableRow row = ViewModel.ParticipantTable.Table.AddRow();
-            ParticipantTable.EditCell(row, 1);
+            ParticipantTables.EditCell(row, 1);
         }
 
         private void DeleteParticipants_Click(object sender, RoutedEventArgs e) => ViewModel.ParticipantTable.Table.RemoveChecked();
 
-        // a box per column; the last one shown cannot be hidden
-        private void ColumnsButton_Click(object sender, RoutedEventArgs e)
+        private void PasteParticipants_Click(object sender, RoutedEventArgs e) => PasteRows(ViewModel.ParticipantTable.Table);
+
+        private void ParticipantColumns_Click(object sender, RoutedEventArgs e) => ShowColumns(ViewModel.ParticipantTable.Table, ParticipantColumnsButton);
+
+        private void PreviousParticipantProblem_Click(object sender, RoutedEventArgs e) => GoToProblem(ViewModel.ParticipantTable.Table, ParticipantTables, backwards: true);
+
+        private void NextParticipantProblem_Click(object sender, RoutedEventArgs e) => GoToProblem(ViewModel.ParticipantTable.Table, ParticipantTables, backwards: false);
+
+        // none, or one of the attributes
+        private void GroupButton_Click(object sender, RoutedEventArgs e)
         {
             TableModel table = ViewModel.ParticipantTable.Table;
+            var menu = new MenuFlyout { ShouldConstrainToRootBounds = true };
+            menu.Items.Add(GroupItem("None", null, table));
+            foreach (TableColumn column in ViewModel.ParticipantTable.GroupColumns) menu.Items.Add(GroupItem(column.Header, column, table));
+            menu.ShowAt(GroupButton, new FlyoutShowOptions { Placement = FlyoutPlacementMode.BottomEdgeAlignedLeft });
+        }
+
+        private static RadioMenuFlyoutItem GroupItem(string text, TableColumn? column, TableModel table)
+        {
+            var item = new RadioMenuFlyoutItem { Text = text, GroupName = "GroupBy", IsChecked = table.GroupColumn == column };
+            item.Click += (_, _) => table.GroupColumn = column;
+            return item;
+        }
+
+        private void UpdateGroupLabel()
+        {
+            GroupButton.Label = $"Group by: {ViewModel.ParticipantTable.Table.GroupColumn?.Header ?? "None"}";
+        }
+
+
+        // === options ===
+
+        private void AddOption_Click(object sender, RoutedEventArgs e)
+        {
+            TableRow row = ViewModel.OptionTable.Table.AddRow();
+            OptionTables.EditCell(row, 1);
+        }
+
+        private void DeleteOptions_Click(object sender, RoutedEventArgs e) => ViewModel.OptionTable.Table.RemoveChecked();
+
+        private void PasteOptions_Click(object sender, RoutedEventArgs e) => PasteRows(ViewModel.OptionTable.Table);
+
+        private void OptionColumns_Click(object sender, RoutedEventArgs e) => ShowColumns(ViewModel.OptionTable.Table, OptionColumnsButton);
+
+        private void PreviousOptionProblem_Click(object sender, RoutedEventArgs e) => GoToProblem(ViewModel.OptionTable.Table, OptionTables, backwards: true);
+
+        private void NextOptionProblem_Click(object sender, RoutedEventArgs e) => GoToProblem(ViewModel.OptionTable.Table, OptionTables, backwards: false);
+
+
+        // === both tables ===
+
+        private static async void PasteRows(TableModel table)
+        {
+            DataPackageView content = Clipboard.GetContent();
+            if (content.Contains(StandardDataFormats.Text)) table.AppendRows(await content.GetTextAsync());
+        }
+
+        // a box per column; the last one shown cannot be hidden
+        private static void ShowColumns(TableModel table, FrameworkElement button)
+        {
             var menu = new MenuFlyout { ShouldConstrainToRootBounds = true };
             foreach (TableColumn column in table.Columns)
             {
@@ -58,20 +149,16 @@ namespace FluentAllocation.Views
                 item.Click += (_, _) => column.IsVisible = item.IsChecked;
                 menu.Items.Add(item);
             }
-            menu.ShowAt(ColumnsButton, new FlyoutShowOptions { Placement = FlyoutPlacementMode.BottomEdgeAlignedLeft });
+            menu.ShowAt(button, new FlyoutShowOptions { Placement = FlyoutPlacementMode.BottomEdgeAlignedLeft });
         }
 
-        private void PreviousProblem_Click(object sender, RoutedEventArgs e) => GoToProblem(backwards: true);
-
-        private void NextProblem_Click(object sender, RoutedEventArgs e) => GoToProblem(backwards: false);
-
         // from the current cell, or from the start without one
-        private void GoToProblem(bool backwards)
+        private static void GoToProblem(TableModel table, DataTableGroups tables, bool backwards)
         {
-            int row = ParticipantTable.CurrentRow, column = ParticipantTable.CurrentColumn;
+            int row = tables.CurrentRow, column = tables.CurrentColumn;
             if (row < 0) (row, column) = backwards ? (0, 0) : (0, -1);
-            (int Row, int Column)? problem = ViewModel.ParticipantTable.Table.NextProblem(row, column, backwards);
-            if (problem is { } place) ParticipantTable.Select(place.Row, place.Column);
+            (int Row, int Column)? problem = table.NextProblem(row, column, backwards);
+            if (problem is { } place) tables.Select(place.Row, place.Column);
         }
     }
 }
