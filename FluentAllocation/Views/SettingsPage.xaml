@@ -13,7 +13,7 @@
     <Grid>
         <ScrollViewer>
             <StackPanel
-                Margin="4"
+                Margin="16,8,16,16"
                 Spacing="4">
 
                 <!--  general  -->
@@ -92,8 +92,9 @@
 
                 <!--  feedback  -->
                 <!--  (opens the issue template picker)  -->
+                <!--  pulled back by its padding, so its text stands 4 in like the labels  -->
                 <HyperlinkButton
-                    Margin="0,4,0,8"
+                    Margin="-7,4,0,8"
                     Content="Send Feedback"
                     NavigateUri="https://github.com/cechout/fluent-allocation/issues/new/choose" />
 

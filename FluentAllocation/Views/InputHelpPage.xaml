@@ -19,7 +19,7 @@
             the field is the real control, looking live but out of reach of the pointer, the keyboard and
             a screen reader
         -->
-        <Grid Padding="8">
+        <Grid Padding="16,8,16,16">
 
             <!--  step 1: the source workbook  -->
             <Grid Visibility="{x:Bind local:HelpSteps.Show(ViewModel.CurrentStep, 0), Mode=OneWay}">
@@ -50,7 +50,10 @@
                     </StackPanel>
                 </Border>
 
-                <ScrollViewer Grid.Row="1" Margin="0,16,0,0">
+                <ScrollViewer
+                    Grid.Row="1"
+                    Margin="-16,16,-16,0"
+                    Padding="16,0,16,0">
                     <StackPanel Margin="4,0" Spacing="8">
                         <TextBlock TextWrapping="Wrap">
                             <Run Text="Here you choose the" />
@@ -99,7 +102,10 @@
                     </StackPanel>
                 </Border>
 
-                <ScrollViewer Grid.Row="1" Margin="0,16,0,0">
+                <ScrollViewer
+                    Grid.Row="1"
+                    Margin="-16,16,-16,0"
+                    Padding="16,0,16,0">
                     <StackPanel Margin="4,0" Spacing="8">
                         <TextBlock TextWrapping="Wrap">
                             <Run Text="Here you choose the" />
@@ -203,7 +209,10 @@
                     </Grid>
                 </Border>
 
-                <ScrollViewer Grid.Row="1" Margin="0,16,0,0">
+                <ScrollViewer
+                    Grid.Row="1"
+                    Margin="-16,16,-16,0"
+                    Padding="16,0,16,0">
                     <StackPanel Margin="4,0" Spacing="8">
                         <TextBlock TextWrapping="Wrap">
                             <Run Text="Here you enter the" />
@@ -249,7 +258,10 @@
                     </StackPanel>
                 </Border>
 
-                <ScrollViewer Grid.Row="1" Margin="0,16,0,0">
+                <ScrollViewer
+                    Grid.Row="1"
+                    Margin="-16,16,-16,0"
+                    Padding="16,0,16,0">
                     <StackPanel Margin="4,0" Spacing="8">
                         <TextBlock TextWrapping="Wrap">
                             <Run Text="Here you decide whether the participants are also grouped by an" />
@@ -293,7 +305,10 @@
                     </StackPanel>
                 </Border>
 
-                <ScrollViewer Grid.Row="1" Margin="0,16,0,0">
+                <ScrollViewer
+                    Grid.Row="1"
+                    Margin="-16,16,-16,0"
+                    Padding="16,0,16,0">
                     <StackPanel Margin="4,0" Spacing="8">
                         <TextBlock TextWrapping="Wrap">
                             <Run Text="Here you choose how the" />
@@ -323,7 +338,7 @@
         <!--  back, the steps, next  -->
         <Grid
             Grid.Row="1"
-            Padding="8"
+            Padding="16,8,16,16"
             ColumnSpacing="8">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="Auto" />

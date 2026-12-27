@@ -16,7 +16,7 @@ namespace FluentAllocation.Views
     public sealed partial class ProjectPage : Page
     {
         // the run below the separator, which stays in place while the settings scroll; a first cut
-        private const double RunAreaHeight = 56; // 8 + a 40 high button + 8
+        private const double RunAreaHeight = 72; // 16 + a 40 high button + 16, the page padding
 
         private const double SearchGap = 8; // between a command bar and its search box
 

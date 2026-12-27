@@ -45,7 +45,7 @@
             Orientation="Horizontal"
             Spacing="4">
             <TextBlock
-                Margin="0,0,4,0"
+                Margin="4,0,4,0"
                 VerticalAlignment="Center"
                 Style="{StaticResource SubtitleTextBlockStyle}"
                 Text="{x:Bind ViewModel.Name, Mode=OneWay}"
@@ -225,7 +225,7 @@
             <Border
                 Grid.Row="2"
                 Height="37"
-                Padding="16,0,10,1"
+                Padding="20,0,20,1"
                 BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}"
                 BorderThickness="0,1,0,0">
                 <Grid ColumnSpacing="16">
@@ -372,7 +372,7 @@
             <Border
                 Grid.Row="2"
                 Height="37"
-                Padding="16,0,10,1"
+                Padding="20,0,20,1"
                 BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}"
                 BorderThickness="0,1,0,0">
                 <Grid ColumnSpacing="16">
@@ -418,7 +418,7 @@
                 IsHitTestVisible="False" />
 
             <ScrollViewer>
-                <Grid Padding="8,8,8,16" ColumnSpacing="4">
+                <Grid Padding="16" ColumnSpacing="4">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="*" />
@@ -497,7 +497,7 @@
             <Grid
                 x:Name="RunArea"
                 Grid.Row="2"
-                Padding="8">
+                Padding="16">
 
                 <Button
                     HorizontalAlignment="Stretch"
@@ -581,22 +581,31 @@
                 IsHitTestVisible="False" />
 
             <TextBlock
-                Margin="12,12,12,4"
+                Margin="20,16,20,4"
                 Foreground="{ThemeResource TextFillColorTertiaryBrush}"
                 Text="No result yet. Allocate on the Lottery tab."
                 TextWrapping="Wrap"
                 Visibility="{x:Bind ViewModel.HasNoResult, Mode=OneWay}" />
             <TextBlock
-                Margin="12,12,12,4"
+                Margin="20,16,20,4"
                 Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                 Text="{x:Bind ViewModel.ResultSummary, Mode=OneWay}"
                 TextWrapping="Wrap"
                 Visibility="{x:Bind ViewModel.HasResult, Mode=OneWay}" />
+            <!--  flush with the panel; the rows have their hover box at the page inset and their text 4 inside it  -->
             <ListView
                 Grid.Row="1"
+                Padding="12,0,12,0"
                 ItemTemplate="{StaticResource ListRowTemplate}"
                 ItemsSource="{x:Bind ViewModel.ResultRows}"
-                SelectionMode="None" />
+                SelectionMode="None">
+                <ListView.ItemContainerStyle>
+                    <Style BasedOn="{StaticResource DefaultListViewItemStyle}" TargetType="ListViewItem">
+                        <Setter Property="Padding" Value="8,0,8,0" />
+                        <Setter Property="MinHeight" Value="0" />
+                    </Style>
+                </ListView.ItemContainerStyle>
+            </ListView>
 
             <!--  separator  -->
             <Rectangle
@@ -607,7 +616,7 @@
             <!--  export: the grouping, the two formats, and where it went  -->
             <StackPanel
                 Grid.Row="3"
-                Padding="8"
+                Padding="16"
                 Spacing="8">
                 <InfoBar
                     IsOpen="{x:Bind ViewModel.HasExportMessage, Mode=OneWay}"

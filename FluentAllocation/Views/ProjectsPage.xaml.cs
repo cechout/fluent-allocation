@@ -22,7 +22,7 @@ namespace FluentAllocation.Views
         private const string SourceHelpTag = "SourceHelp";
         private const string InputHelpTag = "InputHelp";
         private const string SettingsTag = "Settings";
-        private const double PageTitleInset = 12; // the title of a help or settings page, as the page header had it
+        private const double PageTitleInset = 20; // the title of a help or settings page: the page padding of 16, and 4 for loose text
 
 
         public ProjectsPage()

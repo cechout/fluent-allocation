@@ -18,7 +18,7 @@
             one at a time, each the picture of a sheet on a card over its explanation, as in version 1; the
             picture fills the width and shrinks below its own, the text scrolls
         -->
-        <Grid Padding="8">
+        <Grid Padding="16,8,16,16">
 
             <!--  step 1: the two sheets  -->
             <Grid Visibility="{x:Bind local:HelpSteps.Show(ViewModel.CurrentStep, 0), Mode=OneWay}">
@@ -58,7 +58,10 @@
                     </Border>
                 </Border>
 
-                <ScrollViewer Grid.Row="1" Margin="0,16,0,0">
+                <ScrollViewer
+                    Grid.Row="1"
+                    Margin="-16,16,-16,0"
+                    Padding="16,0,16,0">
                     <StackPanel Margin="4,0" Spacing="8">
                         <TextBlock Style="{ThemeResource BodyStrongTextBlockStyle}" Text="The workbook needs two sheets." />
                         <TextBlock TextWrapping="Wrap">
@@ -91,7 +94,10 @@
                     <controls:SheetPreview Headers="Id, Name, Attribute 1?, Attribute 2?, Priority 1, Priority 2" />
                 </Border>
 
-                <ScrollViewer Grid.Row="1" Margin="0,16,0,0">
+                <ScrollViewer
+                    Grid.Row="1"
+                    Margin="-16,16,-16,0"
+                    Padding="16,0,16,0">
                     <StackPanel Margin="4,0" Spacing="8">
                         <TextBlock Style="{ThemeResource BodyStrongTextBlockStyle}" Text="Sheet 1: Participants" />
                         <TextBlock TextWrapping="Wrap">
@@ -155,7 +161,10 @@
                     <controls:SheetPreview Headers="Id, Name, Capacity" />
                 </Border>
 
-                <ScrollViewer Grid.Row="1" Margin="0,16,0,0">
+                <ScrollViewer
+                    Grid.Row="1"
+                    Margin="-16,16,-16,0"
+                    Padding="16,0,16,0">
                     <StackPanel Margin="4,0" Spacing="8">
                         <TextBlock Style="{ThemeResource BodyStrongTextBlockStyle}" Text="Sheet 2: Options" />
                         <TextBlock TextWrapping="Wrap">
@@ -208,7 +217,10 @@
                     <controls:SheetPreview Headers="Id, Name, Department?, Priority 1, Priority 2" Rows="1|Alex Baker|Sales|3|1; 2|Sam Carter|Support|2|3; 3|Jordan Ellis|Finance|2|5; 4|Taylor Grant|Sales|1|2; 6|Morgan Reed|Support|5|3" />
                 </Border>
 
-                <ScrollViewer Grid.Row="1" Margin="0,16,0,0">
+                <ScrollViewer
+                    Grid.Row="1"
+                    Margin="-16,16,-16,0"
+                    Padding="16,0,16,0">
                     <StackPanel Margin="4,0" Spacing="8">
                         <TextBlock Style="{ThemeResource BodyStrongTextBlockStyle}" Text="Sheet 1: Explanation and Example" />
                         <TextBlock TextWrapping="Wrap">
@@ -245,7 +257,10 @@
                     <controls:SheetPreview Headers="Id, Name, Capacity" Rows="1|Week 27|8; 2|Week 28|9; 3|Week 29|10; 5|Week 31|10; 6|Week 32|9" />
                 </Border>
 
-                <ScrollViewer Grid.Row="1" Margin="0,16,0,0">
+                <ScrollViewer
+                    Grid.Row="1"
+                    Margin="-16,16,-16,0"
+                    Padding="16,0,16,0">
                     <StackPanel Margin="4,0" Spacing="8">
                         <TextBlock Style="{ThemeResource BodyStrongTextBlockStyle}" Text="Sheet 2: Explanation and Example" />
                         <TextBlock TextWrapping="Wrap">
@@ -270,7 +285,7 @@
         <!--  back, the steps, next  -->
         <Grid
             Grid.Row="1"
-            Padding="8"
+            Padding="16,8,16,16"
             ColumnSpacing="8">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="Auto" />
