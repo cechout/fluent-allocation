@@ -49,6 +49,10 @@ namespace FluentAllocation
 
             // the window is named after the project of the selected tab
             ProjectsPage.SelectedNameChanged += ShowProjectName;
+            ProjectsPage.StripHeightChanged += height =>
+            {
+                if (MainFrame.CurrentSourcePageType == typeof(ProjectsPage)) ShowContentLayer(height);
+            };
             ShowProjectName(ProjectsPage.SelectedName);
 
             // our own title bar in the client area; transparent caption buttons, so the Mica shows through
@@ -97,10 +101,21 @@ namespace FluentAllocation
             if (page == null || MainFrame.CurrentSourcePageType == page) return;
 
             PageTitle.Text = item.Content?.ToString();
-            PageHeader.Visibility = page == typeof(ProjectsPage) ? Visibility.Collapsed : Visibility.Visible;
+            bool projects = page == typeof(ProjectsPage);
+            PageHeader.Visibility = projects ? Visibility.Collapsed : Visibility.Visible;
+            ShowContentLayer(projects ? ProjectsPage.StripHeight : 0);
             MainFrame.Navigate(page, null, new SuppressNavigationTransitionInfo());
         }
 
+
+        // the layer starts under the tab strip of the projects: no line on top, the strip draws it, and no corner, the
+        // first tab stands on the edge; elsewhere it is the stock layer from the top
+        private void ShowContentLayer(double stripHeight)
+        {
+            ContentLayer.Margin = new Thickness(0, stripHeight, 0, 0);
+            ContentLayer.BorderThickness = stripHeight > 0 ? new Thickness(1, 0, 0, 0) : new Thickness(1, 1, 0, 0);
+            ContentLayer.CornerRadius = stripHeight > 0 ? new CornerRadius(0) : new CornerRadius(8, 0, 0, 0);
+        }
 
         private void ShowProjectName(string name)
         {

@@ -134,7 +134,8 @@ is open in another tab already moves there instead. Ctrl+W closes a tab, Ctrl+Ta
 leaves a start tab. The window title names the project of the selected tab. The pane stays an icon strip on the left
 at every width and opens over the page from the hamburger button; the header and the page stretch with the window,
 and the header takes its title from the navigation item; Projects has none, its tabs carry the names. Every page but
-the settings is cached, so it keeps its content across a navigation.
+the settings is cached, so it keeps its content across a navigation. The content layer behind the pages is drawn by
+`MainWindow` rather than the view, so under Projects it can start below the tab strip, which lies on the Mica.
 
 `.github/` holds the workflows, the issue and pull request templates and the public README.
 

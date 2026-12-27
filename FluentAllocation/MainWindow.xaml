@@ -62,6 +62,16 @@
             OpenPaneLength="240"
             PaneDisplayMode="Left">
 
+            <!--
+                the view draws no content layer of its own; the page column draws it below, with the same tokens, so
+                it can start under the tab strip of the projects
+            -->
+            <NavigationView.Resources>
+                <SolidColorBrush x:Key="NavigationViewContentBackground" Color="Transparent" />
+                <SolidColorBrush x:Key="NavigationViewContentGridBorderBrush" Color="Transparent" />
+                <Thickness x:Key="NavigationViewContentGridBorderThickness">0</Thickness>
+            </NavigationView.Resources>
+
             <NavigationView.MenuItems>
                 <!--  the open projects, as tabs on their page  -->
                 <NavigationViewItem Content="Projects" Tag="Projects">
@@ -95,23 +105,38 @@
 
             <!--  page column, as wide and tall as the window leaves it  -->
             <Grid>
-                <Grid.RowDefinitions>
-                    <RowDefinition Height="Auto" />
-                    <RowDefinition Height="*" />
-                </Grid.RowDefinitions>
+                <!--
+                    the content layer of the view, with its stock fill, border and corner (NavigationViewContentBackground,
+                    NavigationViewContentGridBorderBrush, its thickness 1,1,0,0 and corner 8,0,0,0); under the projects it
+                    starts below their tab strip, which draws the line along its top, so the selected tab and the page
+                    are one
+                -->
+                <Border
+                    x:Name="ContentLayer"
+                    Background="{ThemeResource LayerFillColorDefaultBrush}"
+                    BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                    BorderThickness="1,1,0,0"
+                    CornerRadius="8,0,0,0" />
 
-                <!--  page header, in line with the page; the projects carry their names on their tabs instead  -->
-                <Grid
-                    x:Name="PageHeader"
-                    Height="38"
-                    Margin="12,4,4,0">
-                    <TextBlock
-                        x:Name="PageTitle"
-                        VerticalAlignment="Center"
-                        Style="{ThemeResource SubtitleTextBlockStyle}" />
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+
+                    <!--  page header, in line with the page; the projects carry their names on their tabs instead  -->
+                    <Grid
+                        x:Name="PageHeader"
+                        Height="38"
+                        Margin="12,4,4,0">
+                        <TextBlock
+                            x:Name="PageTitle"
+                            VerticalAlignment="Center"
+                            Style="{ThemeResource SubtitleTextBlockStyle}" />
+                    </Grid>
+
+                    <Frame x:Name="MainFrame" Grid.Row="1" />
                 </Grid>
-
-                <Frame x:Name="MainFrame" Grid.Row="1" />
             </Grid>
         </NavigationView>
     </Grid>

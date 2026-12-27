@@ -16,12 +16,21 @@ namespace FluentAllocation.Views
 
         private const string StartTitle = "Start";
         private const double TabCurveWidth = 5; // the LeftColumn of a TabViewItem and its 1 of border, measured
+        private const double TabSideGap = 5; // where the side of a selected tab stops above the foot of the strip, measured
 
 
         public ProjectsPage()
         {
             this.InitializeComponent();
-            Tabs.Loaded += (_, _) => TakeBackLeftGap();
+            Tabs.Loaded += (_, _) =>
+            {
+                TakeBackLeftGap();
+                if (Find(Tabs, "TabContainerGrid") is FrameworkElement strip) strip.SizeChanged += (_, _) =>
+                {
+                    SetStripHeight(strip.ActualHeight);
+                    UpdateEdgeLine();
+                };
+            };
             AddStartTab();
         }
 
@@ -32,6 +41,18 @@ namespace FluentAllocation.Views
         public static event Action<string>? SelectedNameChanged;
 
         public static string SelectedName { get; private set; } = string.Empty;
+
+        // the height of the tab strip, where the content layer of the window starts under the tabs
+        public static event Action<double>? StripHeightChanged;
+
+        public static double StripHeight { get; private set; } = 40; // until measured: the 8 on top and a 32 high tab
+
+        private static void SetStripHeight(double height)
+        {
+            if (height <= 0 || height == StripHeight) return;
+            StripHeight = height;
+            StripHeightChanged?.Invoke(height);
+        }
 
 
         // === tabs ===
@@ -89,7 +110,18 @@ namespace FluentAllocation.Views
 
         private void Tabs_TabCloseRequested(TabView sender, TabViewTabCloseRequestedEventArgs args) => Close(args.Tab);
 
-        private void Tabs_SelectionChanged(object sender, SelectionChangedEventArgs e) => UpdateSelectedName();
+        private void Tabs_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            UpdateSelectedName();
+            UpdateEdgeLine();
+        }
+
+        private void UpdateEdgeLine()
+        {
+            EdgeLine.Margin = new Thickness(0, Math.Max(0, StripHeight - TabSideGap), 0, 0);
+            EdgeLine.Height = TabSideGap;
+            EdgeLine.Visibility = Tabs.SelectedIndex == 0 ? Visibility.Visible : Visibility.Collapsed;
+        }
 
         private void UpdateSelectedName()
         {
