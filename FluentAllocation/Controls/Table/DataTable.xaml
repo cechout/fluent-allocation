@@ -21,30 +21,22 @@
 
     <!--  editable table:  -->
     <!--
-        the header, then the rows at their full height, and over the rows one layer with the current cell and the
-        one editor; a selected block shows as its rows ticked
+        the header, then the rows at their full height, and over the rows one layer with the one editor; the current
+        cell shows in its own fill, and a selected block as its rows ticked
     -->
     <!--
         (the page around it scrolls the rows, so they are only built where the page shows them; header and rows
         scroll sideways together once the columns are wider than the table; the layer is placed by the row height
         and the column widths)
     -->
-    <!--
-        (the scroller reaches 1 over the sides and the foot and the sheet gives it back, so the frame of a cell on the
-        edge shows whole over the line of the expander)
-    -->
     <ScrollViewer
         x:Name="HorizontalScroller"
-        Margin="-1,0,-1,-1"
         HorizontalScrollBarVisibility="Auto"
         HorizontalScrollMode="Auto"
         IsTabStop="False"
         VerticalScrollBarVisibility="Disabled"
         VerticalScrollMode="Disabled">
-        <Grid
-            x:Name="Sheet"
-            Margin="1,0,1,1"
-            HorizontalAlignment="Left">
+        <Grid x:Name="Sheet" HorizontalAlignment="Left">
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto" />
                 <RowDefinition Height="Auto" />
@@ -105,18 +97,8 @@
                 <!--  group lines  -->
                 <Grid x:Name="BodyGroupLines" IsHitTestVisible="False" />
 
-                <!--  overlay: current cell and the editors  -->
+                <!--  overlay: the editors  -->
                 <Canvas x:Name="Overlay">
-                    <!--  current cell  -->
-                    <!--  (lined in the accent with the platform radius)  -->
-                    <Border
-                        x:Name="CurrentFrame"
-                        BorderBrush="{ThemeResource AccentFillColorDefaultBrush}"
-                        BorderThickness="2"
-                        CornerRadius="{ThemeResource ControlCornerRadius}"
-                        IsHitTestVisible="False"
-                        Visibility="Collapsed" />
-
                     <!--  text editor  -->
                     <TextBox
                         x:Name="TextEditor"

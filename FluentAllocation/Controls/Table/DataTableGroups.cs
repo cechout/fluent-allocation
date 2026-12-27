@@ -160,27 +160,12 @@ namespace FluentAllocation.Controls
             // fix: a threshold of 0, so RightWrapped never triggers
             expander.Resources["SettingsCardWrapThreshold"] = 0.0;
 
-            card.Loaded += (_, _) => SquareItemsClip(card);
             expander.Items.Add(card);
             expander.Expanded += (_, _) => _collapsed.Remove(title);
             expander.Collapsed += (_, _) => _collapsed.Add(title);
 
             _parts.Add((expander, table, group));
             Children.Add(expander);
-        }
-
-        // the grid around the items of an expander rounds its lower corners and so clips its children there; the table
-        // has no fill to round, and the frame of an edge cell has to show whole over the line of the expander
-        private static void SquareItemsClip(SettingsCard card)
-        {
-            for (DependencyObject? parent = VisualTreeHelper.GetParent(card); parent != null && parent is not SettingsExpander; parent = VisualTreeHelper.GetParent(parent))
-            {
-                if (parent is ItemsRepeater && VisualTreeHelper.GetParent(parent) is Grid grid)
-                {
-                    grid.CornerRadius = new CornerRadius(0);
-                    return;
-                }
-            }
         }
 
         // the count, secondary caption text; from markup, so its brush follows a theme switch

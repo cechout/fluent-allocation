@@ -172,7 +172,7 @@ namespace FluentAllocation.Views
 
         private void DuplicateParticipants_Click(object sender, RoutedEventArgs e) => ViewModel.ParticipantTable.Table.DuplicateChecked();
 
-        private void ParticipantColumns_Opening(object? sender, object e) => FillColumns((MenuFlyout)sender!, ViewModel.ParticipantTable.Table);
+        private void ParticipantColumns_Click(object sender, RoutedEventArgs e) => FillColumns((MenuFlyout)ParticipantColumnsButton.Flyout, ViewModel.ParticipantTable.Table);
 
         private void PreviousParticipantProblem_Click(object sender, RoutedEventArgs e) => GoToProblem(ViewModel.ParticipantTable.Table, ParticipantTables, backwards: true);
 
@@ -182,10 +182,11 @@ namespace FluentAllocation.Views
 
         private void RemovePriority_Click(object sender, RoutedEventArgs e) => ViewModel.RemovePriority();
 
-        // fills the group menu as it opens: none, or one of the attributes
-        private void Group_Opening(object? sender, object e)
+        // fills the group menu before the button opens it: none, or one of the attributes; filled while it opens,
+        // the menu kept the size it measured empty and stayed half open
+        private void Group_Click(object sender, RoutedEventArgs e)
         {
-            var menu = (MenuFlyout)sender!;
+            var menu = (MenuFlyout)GroupButton.Flyout;
             TableModel table = ViewModel.ParticipantTable.Table;
             menu.Items.Clear();
             menu.Items.Add(GroupItem("None", null, table));
@@ -217,7 +218,7 @@ namespace FluentAllocation.Views
 
         private void DuplicateOptions_Click(object sender, RoutedEventArgs e) => ViewModel.OptionTable.Table.DuplicateChecked();
 
-        private void OptionColumns_Opening(object? sender, object e) => FillColumns((MenuFlyout)sender!, ViewModel.OptionTable.Table);
+        private void OptionColumns_Click(object sender, RoutedEventArgs e) => FillColumns((MenuFlyout)OptionColumnsButton.Flyout, ViewModel.OptionTable.Table);
 
         private void PreviousOptionProblem_Click(object sender, RoutedEventArgs e) => GoToProblem(ViewModel.OptionTable.Table, OptionTables, backwards: true);
 
@@ -251,7 +252,7 @@ namespace FluentAllocation.Views
             return false;
         }
 
-        // fills the column menu as it opens: a check box per column; the last one shown cannot be hidden
+        // fills the column menu before its button opens it: a check box per column; the last one shown cannot be hidden
         private static void FillColumns(MenuFlyout menu, TableModel table)
         {
             menu.Items.Clear();

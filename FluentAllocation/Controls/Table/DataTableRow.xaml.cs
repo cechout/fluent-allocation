@@ -52,6 +52,12 @@ namespace FluentAllocation.Controls
 
         public bool Shows(TableRow? row) => row != null && ReferenceEquals(_row, row);
 
+        // marks the cell in the given column as the current one, and no other; -1 marks none
+        public void Mark(int column)
+        {
+            for (int index = 0; index < Cells.Children.Count; index++) ((DataTableCell)Cells.Children[index]).SetMarked(index == column);
+        }
+
         // the table captures the pointer for a press, so the release reaches the cells through the table; the cell
         // in the given column is the one under the pointer
         public void Release(int hoveredColumn)

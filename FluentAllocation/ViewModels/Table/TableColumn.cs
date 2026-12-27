@@ -38,8 +38,9 @@ namespace FluentAllocation.ViewModels.Table
 
         public int CellIndex { get; }
 
-        // its share of the width the table has to spare, against the other columns
-        public double Weight { get; }
+        // its share of the width of the table, against the other columns; a drag on its edge changes it
+        [ObservableProperty]
+        public partial double Weight { get; set; }
 
         public TableColumnKind Kind { get; }
 
@@ -60,10 +61,6 @@ namespace FluentAllocation.ViewModels.Table
 
         [ObservableProperty]
         public partial bool IsVisible { get; set; } = true;
-
-        // the width the user dragged it to, in view pixels; null while it takes its share by weight
-        [ObservableProperty]
-        public partial double? Width { get; set; }
 
         // the texts a row may have here to be shown; null while the column does not filter
         public IReadOnlySet<string>? Filter { get; private set; }

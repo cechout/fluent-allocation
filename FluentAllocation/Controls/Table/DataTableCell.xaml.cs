@@ -13,6 +13,7 @@ namespace FluentAllocation.Controls
         private TableCell? _cell;
         private bool _pointerOver;
         private bool _pressed;
+        private bool _marked;
 
         public DataTableCell()
         {
@@ -29,8 +30,8 @@ namespace FluentAllocation.Controls
             if (ReferenceEquals(cell, _cell)) return;
 
             // a cell element the repeater moves away from under the pointer gets no PointerExited; given another
-            // cell, it starts without hover and press
-            _pointerOver = _pressed = false;
+            // cell, it starts without hover, press and mark
+            _pointerOver = _pressed = _marked = false;
             UpdatePointer();
             if (_cell != null) _cell.PropertyChanged -= Cell_PropertyChanged;
             _cell = cell;
@@ -68,7 +69,19 @@ namespace FluentAllocation.Controls
             UpdatePointer();
         }
 
-        private void UpdatePointer() => VisualStateManager.GoToState(this, _pressed ? "Pressed" : _pointerOver ? "PointerOver" : "Normal", false);
+        // the current cell of the table
+        public void SetMarked(bool marked)
+        {
+            if (_marked == marked) return;
+            _marked = marked;
+            UpdatePointer();
+        }
+
+        private void UpdatePointer()
+        {
+            string state = _pressed ? "Pressed" : _marked ? (_pointerOver ? "MarkedPointerOver" : "Marked") : _pointerOver ? "PointerOver" : "Normal";
+            VisualStateManager.GoToState(this, state, false);
+        }
 
         private void Update()
         {

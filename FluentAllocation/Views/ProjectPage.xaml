@@ -197,6 +197,7 @@
                         <!--  (the CommandBar template collapses AppBarButtonHasFlyoutChevronVisibility; set back on each button)  -->
                         <AppBarButton
                             x:Name="ParticipantColumnsButton"
+                            Click="ParticipantColumns_Click"
                             Label="Columns"
                             ToolTipService.ToolTip="Show or hide columns">
                             <AppBarButton.Resources>
@@ -207,13 +208,13 @@
                             </AppBarButton.Icon>
                             <AppBarButton.Flyout>
                                 <MenuFlyout
-                                    Opening="ParticipantColumns_Opening"
                                     Placement="BottomEdgeAlignedLeft"
                                     ShouldConstrainToRootBounds="True" />
                             </AppBarButton.Flyout>
                         </AppBarButton>
                         <AppBarButton
                             x:Name="GroupButton"
+                            Click="Group_Click"
                             Label="Group by: None"
                             ToolTipService.ToolTip="Show the participants in a group for each value of an attribute">
                             <AppBarButton.Resources>
@@ -224,7 +225,6 @@
                             </AppBarButton.Icon>
                             <AppBarButton.Flyout>
                                 <MenuFlyout
-                                    Opening="Group_Opening"
                                     Placement="BottomEdgeAlignedLeft"
                                     ShouldConstrainToRootBounds="True" />
                             </AppBarButton.Flyout>
@@ -384,6 +384,7 @@
                         <!--  (the flyout chevron set back, as on the participants)  -->
                         <AppBarButton
                             x:Name="OptionColumnsButton"
+                            Click="OptionColumns_Click"
                             Label="Columns"
                             ToolTipService.ToolTip="Show or hide columns">
                             <AppBarButton.Resources>
@@ -394,7 +395,6 @@
                             </AppBarButton.Icon>
                             <AppBarButton.Flyout>
                                 <MenuFlyout
-                                    Opening="OptionColumns_Opening"
                                     Placement="BottomEdgeAlignedLeft"
                                     ShouldConstrainToRootBounds="True" />
                             </AppBarButton.Flyout>

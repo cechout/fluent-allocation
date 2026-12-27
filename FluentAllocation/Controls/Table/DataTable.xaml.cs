@@ -197,7 +197,7 @@ namespace FluentAllocation.Controls
         {
             if (_group == null)
             {
-                AllCheck.IsChecked = _model?.AllChecked ?? false;
+                AllCheck.IsChecked = _model != null ? _model.AllChecked : false; // null shows the box half ticked
                 return;
             }
             int ticked = _group.Rows.Count(row => row.IsChecked);
@@ -208,6 +208,7 @@ namespace FluentAllocation.Controls
         {
             if (args.Element is not DataTableRow row || _model == null) return;
             row.Show(this, RowAt(args.Index), _model.VisibleColumns);
+            row.Mark(HasCurrent && !_editing && args.Index == _row ? _column : -1);
             _shownRows.Add(row);
         }
 
@@ -230,24 +231,35 @@ namespace FluentAllocation.Controls
             return x;
         }
 
+        // a drag on the edge between a column and the next moves width from one to the other, so the table keeps its
+        // width; every shown column then takes the share it has on screen, on the scale of the weights it had, so
+        // they all keep growing and shrinking with the window
         public void ResizeColumn(int index, double width)
         {
-            if (_model == null || index >= _model.VisibleColumns.Count) return;
-            _model.VisibleColumns[index].Width = Math.Max(MinColumnWidth, width);
+            if (_model == null || index + 1 >= _model.VisibleColumns.Count || index >= _widths.Length - 1) return;
+            double pair = _widths[index] + _widths[index + 1];
+            double left = Math.Clamp(width, MinColumnWidth, Math.Max(MinColumnWidth, pair - MinColumnWidth));
+            _widths[index] = left;
+            _widths[index + 1] = pair - left;
+
+            IReadOnlyList<TableColumn> columns = _model.VisibleColumns;
+            double scale = columns.Sum(column => column.Weight) / _widths.Sum();
+            for (int column = 0; column < columns.Count; column++) columns[column].Weight = _widths[column] * scale;
             UpdateWidths(); // the drag follows the pointer, not the next size change
         }
 
-        // a column the user sized keeps its width; the others share what is left by their weight, never below the
-        // floor, and once the floors do not fit the table scrolls sideways
+        // the last column has no next one to take width from
+        public bool CanResize(int index) => _model != null && index + 1 < _model.VisibleColumns.Count;
+
+        // the columns share the width of the table by their weight, never below the floor; once the floors do not
+        // fit the table scrolls sideways
         private void UpdateWidths()
         {
             IReadOnlyList<TableColumn> columns = _model?.VisibleColumns ?? [];
             double available = Math.Max(0, ActualWidth - CheckColumnWidth);
-            double spare = available - columns.Where(column => column.Width != null).Sum(column => column.Width!.Value);
-            double weights = columns.Where(column => column.Width == null).Sum(column => column.Weight);
+            double weights = columns.Sum(column => column.Weight);
 
-            _widths = [.. columns.Select(column => column.Width
-                ?? Math.Max(MinColumnWidth, Math.Floor(weights > 0 ? spare * column.Weight / weights : MinColumnWidth)))];
+            _widths = [.. columns.Select(column => Math.Max(MinColumnWidth, Math.Floor(weights > 0 ? available * column.Weight / weights : MinColumnWidth)))];
 
             // the floors leave a few pixels over; the last column takes them, so the rows end on the edge
             double left = available - _widths.Sum();
@@ -553,15 +565,9 @@ namespace FluentAllocation.Controls
 
         private void UpdateOverlay()
         {
-            if (!HasCurrent)
-            {
-                CurrentFrame.Visibility = Visibility.Collapsed;
-                return;
-            }
-
-            // 1 over the cell on every side: on top it lies on the line of the row, below on the line of the next one
-            CurrentFrame.Visibility = _editing ? Visibility.Collapsed : Visibility.Visible;
-            Place(CurrentFrame, ColumnLeft(_column) - 1, _row * RowHeight, ColumnWidth(_column) + 2, RowHeight + 1);
+            // the current cell in its fill, hidden under the editor while it is open
+            TableRow? marked = HasCurrent && !_editing ? RowAt(_row) : null;
+            foreach (DataTableRow shown in _shownRows) shown.Mark(shown.Shows(marked) ? _column : -1);
         }
 
         // the page scrolls the rows, so the cell asks every scroll area around it to bring it into view

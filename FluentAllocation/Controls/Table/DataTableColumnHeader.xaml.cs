@@ -22,6 +22,7 @@ namespace FluentAllocation.Controls
             AutomationProperties.SetName(MenuButton, $"{column.Header} options");
             Grip.CurrentWidth = () => owner.ColumnWidth(index);
             Grip.Resize = width => owner.ResizeColumn(index, width);
+            Grip.Visibility = owner.CanResize(index) ? Visibility.Visible : Visibility.Collapsed;
             Loaded += (_, _) =>
             {
                 column.PropertyChanged += Column_PropertyChanged;

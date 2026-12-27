@@ -5,10 +5,10 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     IsTabStop="False">
 
-    <!--  a cell: its text, and behind it a square Fluent fill over the whole cell while it has a problem  -->
+    <!--  a cell: its text, behind it a Fluent fill while it has a problem, and over that its subtle fill  -->
     <!--
-        (hovered and pressed like the title button of a column: a subtle fill with the platform radius, 4 in from
-        the cell on every side, empty cell or not)
+        (both fills 4 in from the cell on every side with the platform radius; the subtle fill hovers and presses like
+        the title button of a column, empty cell or not, and the marked cell keeps the hover fill at rest)
     -->
     <Grid
         Background="Transparent"
@@ -16,7 +16,10 @@
         PointerEntered="Cell_PointerEntered"
         PointerExited="Cell_PointerExited"
         PointerPressed="Cell_PointerPressed">
-        <Border x:Name="ProblemFill" />
+        <Border
+            x:Name="ProblemFill"
+            Margin="4"
+            CornerRadius="{ThemeResource ControlCornerRadius}" />
         <Border
             x:Name="HoverFill"
             Margin="4"
@@ -51,6 +54,17 @@
                     </VisualState.Setters>
                 </VisualState>
                 <VisualState x:Name="Pressed">
+                    <VisualState.Setters>
+                        <Setter Target="HoverFill.Background" Value="{ThemeResource SubtleFillColorTertiaryBrush}" />
+                    </VisualState.Setters>
+                </VisualState>
+                <VisualState x:Name="Marked">
+                    <VisualState.Setters>
+                        <Setter Target="HoverFill.Background" Value="{ThemeResource SubtleFillColorSecondaryBrush}" />
+                    </VisualState.Setters>
+                </VisualState>
+                <!--  (a step further, as a selected item of a navigation view under the pointer)  -->
+                <VisualState x:Name="MarkedPointerOver">
                     <VisualState.Setters>
                         <Setter Target="HoverFill.Background" Value="{ThemeResource SubtleFillColorTertiaryBrush}" />
                     </VisualState.Setters>
