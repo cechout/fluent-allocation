@@ -29,14 +29,22 @@
         scroll sideways together once the columns are wider than the table; the layer is placed by the row height
         and the column widths)
     -->
+    <!--
+        (the scroller reaches 1 over the sides and the foot and the sheet gives it back, so the frame of a cell on the
+        edge shows whole over the line of the expander)
+    -->
     <ScrollViewer
         x:Name="HorizontalScroller"
+        Margin="-1,0,-1,-1"
         HorizontalScrollBarVisibility="Auto"
         HorizontalScrollMode="Auto"
         IsTabStop="False"
         VerticalScrollBarVisibility="Disabled"
         VerticalScrollMode="Disabled">
-        <Grid x:Name="Sheet" HorizontalAlignment="Left">
+        <Grid
+            x:Name="Sheet"
+            Margin="1,0,1,1"
+            HorizontalAlignment="Left">
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto" />
                 <RowDefinition Height="Auto" />

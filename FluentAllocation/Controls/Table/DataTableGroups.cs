@@ -146,7 +146,7 @@ namespace FluentAllocation.Controls
                 IsExpanded = !_collapsed.Contains(title),
                 HeaderIcon = new FontIcon { Glyph = Glyph },
                 Header = Line(title),
-                Description = Line(description),
+                Description = description.Length > 0 ? Line(description) : null!, // none, so the title sits in the middle
                 Content = CountBlock(CountText(group?.Rows.Count ?? _model!.VisibleRows.Count))
             };
             AutomationProperties.SetName(expander, title);
