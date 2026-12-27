@@ -11,14 +11,13 @@ namespace FluentAllocation.Controls
     {
         private readonly DataTable _owner;
 
-        public DataTableColumnHeader(DataTable owner, TableColumn column, int index, bool isLast)
+        public DataTableColumnHeader(DataTable owner, TableColumn column, int index)
         {
             InitializeComponent();
             _owner = owner;
             Column = column;
             Title.Text = column.Header;
             Title.FontSize = DataTable.TextSize;
-            Separator.Visibility = isLast ? Visibility.Collapsed : Visibility.Visible; // no line on the outer edge
             AutomationProperties.SetName(SortButton, $"Sort by {column.Header}");
             AutomationProperties.SetName(MenuButton, $"{column.Header} options");
             Grip.CurrentWidth = () => owner.ColumnWidth(index);

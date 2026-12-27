@@ -41,10 +41,6 @@
                     AutomationProperties.Name="Select all rows"
                     Click="AllCheck_Click"
                     IsTabStop="False" />
-                <Rectangle
-                    Width="1"
-                    HorizontalAlignment="Right"
-                    Fill="{ThemeResource DividerStrokeColorDefaultBrush}" />
                 <local:DataTableCellsPanel x:Name="HeaderCells" Grid.Column="1" />
             </Grid>
 
@@ -73,11 +69,10 @@
                 </ItemsRepeater>
 
                 <Canvas x:Name="Overlay">
-                    <!--  the selected block, tinted with the accent; first cut  -->
+                    <!--  the selected block, tinted with the accent and square like the fills of the cells; first cut  -->
                     <Border
                         x:Name="RangeFill"
                         Background="{ThemeResource AccentFillColorDefaultBrush}"
-                        CornerRadius="{ThemeResource ControlCornerRadius}"
                         IsHitTestVisible="False"
                         Opacity="0.12"
                         Visibility="Collapsed" />

@@ -5,7 +5,7 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     IsTabStop="False">
 
-    <!--  a cell: its text, and behind it a Fluent fill over the whole cell with the platform radius while it has a problem  -->
+    <!--  a cell: its text, and behind it a square Fluent fill over the whole cell while it has a problem  -->
     <Grid Background="Transparent">
         <VisualStateManager.VisualStateGroups>
             <VisualStateGroup x:Name="ProblemStates">
@@ -32,7 +32,7 @@
             </VisualStateGroup>
         </VisualStateManager.VisualStateGroups>
 
-        <Border x:Name="ProblemFill" CornerRadius="{ThemeResource ControlCornerRadius}" />
+        <Border x:Name="ProblemFill" />
         <TextBlock
             x:Name="Label"
             VerticalAlignment="Center"

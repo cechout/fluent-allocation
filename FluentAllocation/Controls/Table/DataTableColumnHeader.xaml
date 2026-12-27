@@ -7,9 +7,9 @@
     IsTabStop="False">
 
     <!--
-        a column header: the title sorts on a click and has its sort arrow right behind it; the column menu is a
-        subtle button with the platform radius, 4 in from the header edges; the separator at the right edge runs the
-        full height of the header and is also where the column is dragged wider
+        a column header: the title is a subtle button with the platform radius that sorts on a click, its sort arrow
+        right behind the title; the column menu is a subtle button too; both 4 in from the header edges and 4 apart,
+        the text 12 in like the cells; the right edge is where the column is dragged wider, without a line
     -->
     <Grid>
         <Grid.ColumnDefinitions>
@@ -19,15 +19,15 @@
 
         <Button
             x:Name="SortButton"
-            Padding="12,0,8,0"
+            Height="28"
+            Margin="4,0,4,0"
+            Padding="8,0,4,0"
             HorizontalAlignment="Stretch"
-            VerticalAlignment="Stretch"
+            VerticalAlignment="Center"
             HorizontalContentAlignment="Left"
-            Background="Transparent"
-            BorderThickness="0"
             Click="SortButton_Click"
-            CornerRadius="0"
-            IsTabStop="False">
+            IsTabStop="False"
+            Style="{StaticResource SubtleButtonStyle}">
             <local:TrailingIconPanel>
                 <TextBlock
                     x:Name="Title"
@@ -72,12 +72,6 @@
             </Grid>
         </Button>
 
-        <Rectangle
-            x:Name="Separator"
-            Grid.Column="1"
-            Width="1"
-            HorizontalAlignment="Right"
-            Fill="{ThemeResource DividerStrokeColorDefaultBrush}" />
         <local:ColumnResizeGrip
             x:Name="Grip"
             Grid.Column="1"

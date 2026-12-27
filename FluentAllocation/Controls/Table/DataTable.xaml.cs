@@ -50,7 +50,6 @@ namespace FluentAllocation.Controls
         private int _anchorColumn = -1;
 
         private bool _selecting; // the pointer drags a block
-        private TableRow? _cycledRow; // the row a second click on its current cell ticked; the next click clears it
         private bool _editing;
         private TableCell? _editedCell;
 
@@ -136,7 +135,7 @@ namespace FluentAllocation.Controls
             {
                 for (int index = 0; index < _model.VisibleColumns.Count; index++)
                 {
-                    HeaderCells.Children.Add(new DataTableColumnHeader(this, _model.VisibleColumns[index], index, isLast: index == _model.VisibleColumns.Count - 1));
+                    HeaderCells.Children.Add(new DataTableColumnHeader(this, _model.VisibleColumns[index], index));
                 }
             }
             RowsRepeater.ItemsSource = null;
@@ -267,19 +266,10 @@ namespace FluentAllocation.Controls
                 return;
             }
 
-            // a click goes round three steps: the cell, then its whole row ticked, then nothing
+            // a click on the current cell takes its mark away again; rows are ticked in the check column only
             bool shift = IsDown(VirtualKey.Shift);
-            if (!shift && !wasEditing && ReferenceEquals(_cycledRow, RowAt(row)))
-            {
-                _cycledRow.IsChecked = false;
-                _cycledRow = null;
-                return;
-            }
-            _cycledRow = null;
             if (!shift && !wasEditing && HasCurrent && Range.IsSingleCell && _row == row && _column == column)
             {
-                _cycledRow = RowAt(row);
-                _cycledRow.IsChecked = true;
                 ClearCurrent();
                 return;
             }
@@ -320,12 +310,7 @@ namespace FluentAllocation.Controls
             if (_model == null) return;
             (int row, int column) = HitTest(e.GetPosition(Body));
             if (row < 0 || row >= RowCount || column < 0) return;
-            if (ReferenceEquals(_cycledRow, RowAt(row)))
-            {
-                _cycledRow.IsChecked = false; // the second click of a double click ticked it
-                _cycledRow = null;
-            }
-            MoveTo(row, column);
+            MoveTo(row, column); // the second click of a double click took the mark away
             BeginEdit(null);
             e.Handled = true;
         }
@@ -442,7 +427,7 @@ namespace FluentAllocation.Controls
             MoveTo(row, column, extend: true);
         }
 
-        // no current cell and no block, after a click ticked the row
+        // no current cell and no block
         public void ClearCurrent()
         {
             CommitEdit();
@@ -482,8 +467,9 @@ namespace FluentAllocation.Controls
             Place(RangeFill, ColumnLeft(range.Left), range.Top * RowHeight,
                 ColumnLeft(range.Right) + ColumnWidth(range.Right) - ColumnLeft(range.Left), (range.Bottom - range.Top + 1) * RowHeight);
 
+            // 1 over the cell on every side: on top it lies on the line of the row, below on the line of the next one
             CurrentFrame.Visibility = _editing ? Visibility.Collapsed : Visibility.Visible;
-            Place(CurrentFrame, ColumnLeft(_column), _row * RowHeight, ColumnWidth(_column), RowHeight);
+            Place(CurrentFrame, ColumnLeft(_column) - 1, _row * RowHeight, ColumnWidth(_column) + 2, RowHeight + 1);
         }
 
         // the page scrolls the rows, so the cell asks every scroll area around it to bring it into view
