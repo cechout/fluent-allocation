@@ -18,6 +18,11 @@ namespace FluentAllocation.Views
         // the run below the separator, which stays in place while the settings scroll; a first cut
         private const double RunAreaHeight = 56; // 8 + a 40 high button + 8
 
+        private const double SearchGap = 8; // between a command bar and its search box
+
+        private readonly CommandBarOverflow _participantOverflow;
+        private readonly CommandBarOverflow _optionOverflow;
+
         public ProjectViewModel ViewModel { get; }
 
         public ProjectPage(ProjectSession session)
@@ -25,6 +30,10 @@ namespace FluentAllocation.Views
             ViewModel = new ProjectViewModel(session, App.FileDialogs);
             this.InitializeComponent();
             RunArea.Height = RunAreaHeight;
+
+            // the bar starts 10 left of its column (its margin), so its room is the column and those 10
+            _participantOverflow = new CommandBarOverflow(ParticipantCommands, () => ParticipantToolsGrid.ActualWidth - ParticipantSearch.ActualWidth - SearchGap + 10);
+            _optionOverflow = new CommandBarOverflow(OptionCommands, () => OptionToolsGrid.ActualWidth - OptionSearch.ActualWidth - SearchGap + 10);
 
             ParticipantTables.CountText = count => count == 1 ? "1 participant" : $"{count} participants";
             ParticipantTables.Model = ViewModel.ParticipantTable.Table;
@@ -67,6 +76,11 @@ namespace FluentAllocation.Views
             LotteryPanel.Visibility = index == 2 ? Visibility.Visible : Visibility.Collapsed;
             ResultPanel.Visibility = index == 3 ? Visibility.Visible : Visibility.Collapsed;
         }
+
+
+        private void ParticipantTools_SizeChanged(object sender, SizeChangedEventArgs e) => _participantOverflow.Update();
+
+        private void OptionTools_SizeChanged(object sender, SizeChangedEventArgs e) => _optionOverflow.Update();
 
 
         // === participants ===

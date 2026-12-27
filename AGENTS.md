@@ -78,6 +78,7 @@ The WPF version 1 predates these conventions and is left as it was written.
 FluentAllocation/
 ├── Assets/       the app icon
 ├── Controls/     SheetPreview, a few rows of a worksheet drawn in XAML for the help pages, laid out by SheetGrid;
+│                 CommandBarOverflow, which moves the commands of a bar into its "more" menu as the room shrinks;
 │   └── Table/    DataTable, the editable table of the app: its rows, cells and column headers, the filter flyout
 │                 of a column, and TrailingIconPanel, which keeps the sort arrow by the title; DataTableGroups
 │                 puts a table into one expander, or one per value while it is grouped

@@ -102,7 +102,10 @@
             </SelectorBarItem>
         </SelectorBar>
 
-        <!--  participants: the tools, the problems and the table in its expanders, and what it shows at the foot  -->
+        <!--
+            participants: the tools under a line, the problems and the table in its expanders, and what it shows at the
+            foot; the tools that do not fit go into the "more" menu of their bar
+        -->
         <Grid x:Name="ParticipantsPanel" Grid.Row="2">
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto" />
@@ -111,15 +114,16 @@
             </Grid.RowDefinitions>
 
             <Border
-                Padding="16,0,10,1"
+                Padding="16,1,10,0"
                 BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}"
-                BorderThickness="0,0,0,1">
-                <Grid>
+                BorderThickness="0,1,0,0">
+                <Grid x:Name="ParticipantToolsGrid" SizeChanged="ParticipantTools_SizeChanged">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
                     <CommandBar
+                        x:Name="ParticipantCommands"
                         Margin="-10,0,0,0"
                         HorizontalAlignment="Left"
                         DefaultLabelPosition="Right"
@@ -163,6 +167,7 @@
                         </AppBarButton>
                     </CommandBar>
                     <AutoSuggestBox
+                        x:Name="ParticipantSearch"
                         Grid.Column="1"
                         Width="220"
                         VerticalAlignment="Center"
@@ -265,15 +270,16 @@
             </Grid.RowDefinitions>
 
             <Border
-                Padding="16,0,10,1"
+                Padding="16,1,10,0"
                 BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}"
-                BorderThickness="0,0,0,1">
-                <Grid>
+                BorderThickness="0,1,0,0">
+                <Grid x:Name="OptionToolsGrid" SizeChanged="OptionTools_SizeChanged">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
                     <CommandBar
+                        x:Name="OptionCommands"
                         Margin="-10,0,0,0"
                         HorizontalAlignment="Left"
                         DefaultLabelPosition="Right"
@@ -308,6 +314,7 @@
                         </AppBarButton>
                     </CommandBar>
                     <AutoSuggestBox
+                        x:Name="OptionSearch"
                         Grid.Column="1"
                         Width="220"
                         VerticalAlignment="Center"
