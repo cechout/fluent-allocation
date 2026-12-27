@@ -25,6 +25,11 @@
             <StaticResource x:Key="CommandBarBackgroundOpen" ResourceKey="SubtleFillColorTransparentBrush" />
             <StaticResource x:Key="CommandBarBorderBrushOpen" ResourceKey="SubtleFillColorTransparentBrush" />
             <Thickness x:Key="AppBarButtonPadding">0,0,0,0</Thickness>
+
+            <!--  menu chevron of a bar button: the chevron of a combo box at its size, not the 8 px small one  -->
+            <x:String x:Key="AppBarButtonFlyoutGlyph">&#xE70D;</x:String>
+            <x:Double x:Key="AppBarButtonSubItemChevronFontSize">12</x:Double>
+            <Thickness x:Key="AppBarButtonSubItemChevronLabelOnRightMargin">-7,18,12,0</Thickness>
         </ResourceDictionary>
     </Page.Resources>
 
@@ -61,11 +66,12 @@
 
         <!--  file title, with undo and redo right of it  -->
         <!--  (a click on the title renames the file; its text stays 8 in, as the padding of the button)  -->
+        <!--  (the editor is a body size box in the same 32 high row, so nothing below moves while renaming)  -->
         <StackPanel
             Padding="16,12,16,0"
             Orientation="Horizontal"
             Spacing="4">
-            <Grid>
+            <Grid Height="32">
                 <Button
                     x:Name="TitleButton"
                     Height="32"
@@ -82,9 +88,10 @@
                 <TextBox
                     x:Name="TitleEditor"
                     MinWidth="240"
+                    Height="32"
+                    Padding="7,5,6,6"
                     VerticalAlignment="Center"
                     AutomationProperties.Name="Project name"
-                    FontSize="{StaticResource SubtitleTextBlockFontSize}"
                     KeyDown="TitleEditor_KeyDown"
                     LostFocus="TitleEditor_LostFocus"
                     Visibility="Collapsed" />

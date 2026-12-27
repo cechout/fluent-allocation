@@ -40,7 +40,7 @@
                     x:Name="SortIcon"
                     Margin="6,0,0,0"
                     VerticalAlignment="Center"
-                    FontSize="10"
+                    FontSize="12"
                     Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                     Visibility="Collapsed" />
             </local:TrailingIconPanel>
