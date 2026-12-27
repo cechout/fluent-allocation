@@ -5,7 +5,7 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     IsTabStop="False">
 
-    <!--  a cell: its text, and behind it a Fluent fill over the whole cell while it has a problem  -->
+    <!--  a cell: its text, and behind it a Fluent fill over the whole cell with the platform radius while it has a problem  -->
     <Grid Background="Transparent">
         <VisualStateManager.VisualStateGroups>
             <VisualStateGroup x:Name="ProblemStates">
@@ -21,9 +21,18 @@
                     </VisualState.Setters>
                 </VisualState>
             </VisualStateGroup>
+            <!--  a counted column is worked out, not typed: secondary text  -->
+            <VisualStateGroup x:Name="KindStates">
+                <VisualState x:Name="Typed" />
+                <VisualState x:Name="Counted">
+                    <VisualState.Setters>
+                        <Setter Target="Label.Foreground" Value="{ThemeResource TextFillColorSecondaryBrush}" />
+                    </VisualState.Setters>
+                </VisualState>
+            </VisualStateGroup>
         </VisualStateManager.VisualStateGroups>
 
-        <Border x:Name="ProblemFill" />
+        <Border x:Name="ProblemFill" CornerRadius="{ThemeResource ControlCornerRadius}" />
         <TextBlock
             x:Name="Label"
             VerticalAlignment="Center"

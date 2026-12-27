@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using FluentAllocation.ViewModels;
+using FluentAllocation.ViewModels.Table;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 
@@ -17,8 +18,11 @@ namespace FluentAllocation.Controls
             Label.FontSize = DataTable.TextSize;
         }
 
-        public void Show(TableCell? cell)
+        public void Show(TableCell? cell, TableColumn? column)
         {
+            Label.HorizontalAlignment = column?.AlignRight == true ? HorizontalAlignment.Right : HorizontalAlignment.Left;
+            VisualStateManager.GoToState(this, column?.IsReadOnly == true ? "Counted" : "Typed", false);
+
             if (ReferenceEquals(cell, _cell)) return;
             if (_cell != null) _cell.PropertyChanged -= Cell_PropertyChanged;
             _cell = cell;

@@ -26,10 +26,11 @@ namespace FluentAllocation.Controls
     {
         // === sizes ===
 
-        // first cut, from the sensor list of Fluent Sensors: a 32 high check box with 2 above and below
+        // from the sensor rows of Fluent Sensors: a 32 high check box with 2 above and below, the line on top
         public const double RowHeight = 36;
-        public const double HeaderHeight = 32;
+        public const double HeaderHeight = 36;
         public const double CheckColumnWidth = 44; // 12, the 20 wide box, 12
+        public const double CheckInset = 12;
         public const double MinColumnWidth = 64;
         public const double TextInset = 12; // the text of a cell from its left edge, as in the headers
         public const double TextSize = 12; // caption
@@ -38,8 +39,8 @@ namespace FluentAllocation.Controls
         // === fields ===
 
         private TableModel? _model;
+        private TableGroup? _group;
         private double[] _widths = [];
-        private readonly Dictionary<TableColumn, double> _draggedWidths = []; // columns the user sized by hand
         private readonly HashSet<DataTableRow> _shownRows = [];
 
         // the current cell and the other corner of the selected block, as places on screen; -1 while there is none
@@ -49,6 +50,7 @@ namespace FluentAllocation.Controls
         private int _anchorColumn = -1;
 
         private bool _selecting; // the pointer drags a block
+        private TableRow? _cycledRow; // the row a second click on its current cell ticked; the next click clears it
         private bool _editing;
         private TableCell? _editedCell;
 
@@ -58,6 +60,7 @@ namespace FluentAllocation.Controls
             InitializeComponent();
             HeaderRow.Height = HeaderHeight;
             HeaderCheckColumn.Width = new GridLength(CheckColumnWidth);
+            AllCheck.Margin = new Thickness(CheckInset, 0, 0, 0);
             HeaderCells.Owner = this;
             TextEditor.FontSize = TextSize;
             ChoiceEditor.FontSize = TextSize;
@@ -90,14 +93,39 @@ namespace FluentAllocation.Controls
             }
         }
 
-        // the current cell, for the page that walks the problems from it
-        public int CurrentRow => _row;
+        // the rows of one group; the table then shows only them, and its places count from the start of the group
+        public TableGroup? Group
+        {
+            get => _group;
+            set
+            {
+                _group = value;
+                Rebuild();
+            }
+        }
+
+        // the current cell as a place in the visible rows of the model, for the page that walks the problems from it;
+        // -1 while there is none
+        public int CurrentRow => _row < 0 ? -1 : Base + _row;
 
         public int CurrentColumn => _column;
 
+        // whether a place in the visible rows of the model is one of the rows of this table
+        public bool Holds(int row) => _model != null && row >= Base && row < Base + RowCount;
+
+        private int Base => _group?.Start ?? 0;
+
+        private int RowCount => _group?.Rows.Count ?? _model?.VisibleRows.Count ?? 0;
+
+        private TableRow RowAt(int row) => _group != null ? _group.Rows[row] : _model!.VisibleRows[row];
+
+        private TableCell CellAt(int row, int column) => _model!.CellAt(Base + row, column);
+
+        private TableRange Shifted(TableRange range) => new(range.Top + Base, range.Left, range.Bottom + Base, range.Right);
+
         private TableRange Range => TableRange.Between(_anchorRow, _anchorColumn, _row, _column);
 
-        private bool HasCurrent => _model != null && _row >= 0 && _row < _model.VisibleRows.Count && _column >= 0 && _column < _model.VisibleColumns.Count;
+        private bool HasCurrent => _model != null && _row >= 0 && _row < RowCount && _column >= 0 && _column < _model.VisibleColumns.Count;
 
         // the columns changed: new headers, and every row builds its cells again
         private void Rebuild()
@@ -112,8 +140,8 @@ namespace FluentAllocation.Controls
                 }
             }
             RowsRepeater.ItemsSource = null;
-            RowsRepeater.ItemsSource = _model?.VisibleRows;
-            AllCheck.IsChecked = _model?.AllChecked ?? false;
+            RowsRepeater.ItemsSource = _group != null ? _group.Rows : _model?.VisibleRows;
+            UpdateAllCheck();
             _row = _column = _anchorRow = _anchorColumn = -1;
             UpdateWidths();
         }
@@ -128,20 +156,32 @@ namespace FluentAllocation.Controls
             }
             else if (!HasCurrent)
             {
-                _row = _anchorRow = Math.Min(_row, (_model?.VisibleRows.Count ?? 0) - 1);
+                _row = _anchorRow = Math.Min(_row, RowCount - 1);
             }
             UpdateOverlay();
         }
 
         private void Model_PropertyChanged(object? sender, PropertyChangedEventArgs e)
         {
-            if (e.PropertyName == nameof(TableModel.AllChecked)) AllCheck.IsChecked = _model?.AllChecked;
+            if (e.PropertyName == nameof(TableModel.AllChecked)) UpdateAllCheck();
+        }
+
+        // the box over the check column: ticked when every row of this table is, empty when none is, null between
+        private void UpdateAllCheck()
+        {
+            if (_group == null)
+            {
+                AllCheck.IsChecked = _model?.AllChecked ?? false;
+                return;
+            }
+            int ticked = _group.Rows.Count(row => row.IsChecked);
+            AllCheck.IsChecked = ticked == 0 ? false : ticked == _group.Rows.Count ? true : null;
         }
 
         private void RowsRepeater_ElementPrepared(ItemsRepeater sender, ItemsRepeaterElementPreparedEventArgs args)
         {
             if (args.Element is not DataTableRow row || _model == null) return;
-            row.Show(this, _model.VisibleRows[args.Index], _model.VisibleColumns);
+            row.Show(this, RowAt(args.Index), _model.VisibleColumns);
             _shownRows.Add(row);
         }
 
@@ -167,8 +207,7 @@ namespace FluentAllocation.Controls
         public void ResizeColumn(int index, double width)
         {
             if (_model == null || index >= _model.VisibleColumns.Count) return;
-            _draggedWidths[_model.VisibleColumns[index]] = Math.Max(MinColumnWidth, width);
-            UpdateWidths();
+            _model.VisibleColumns[index].Width = Math.Max(MinColumnWidth, width);
         }
 
         // a column the user sized keeps its width; the others share what is left by their weight, never below the
@@ -177,12 +216,11 @@ namespace FluentAllocation.Controls
         {
             IReadOnlyList<TableColumn> columns = _model?.VisibleColumns ?? [];
             double available = Math.Max(0, ActualWidth - CheckColumnWidth);
-            double spare = available - columns.Where(_draggedWidths.ContainsKey).Sum(column => _draggedWidths[column]);
-            double weights = columns.Where(column => !_draggedWidths.ContainsKey(column)).Sum(column => column.Weight);
+            double spare = available - columns.Where(column => column.Width != null).Sum(column => column.Width!.Value);
+            double weights = columns.Where(column => column.Width == null).Sum(column => column.Weight);
 
-            _widths = [.. columns.Select(column => _draggedWidths.TryGetValue(column, out double width)
-                ? width
-                : Math.Max(MinColumnWidth, Math.Floor(weights > 0 ? spare * column.Weight / weights : MinColumnWidth)))];
+            _widths = [.. columns.Select(column => column.Width
+                ?? Math.Max(MinColumnWidth, Math.Floor(weights > 0 ? spare * column.Weight / weights : MinColumnWidth)))];
 
             // the floors leave a few pixels over; the last column takes them, so the rows end on the edge
             double left = available - _widths.Sum();
@@ -215,8 +253,9 @@ namespace FluentAllocation.Controls
         {
             if (_model == null) return;
             (int row, int column) = HitTest(e.GetCurrentPoint(Body).Position);
-            if (row < 0 || row >= _model.VisibleRows.Count) return;
+            if (row < 0 || row >= RowCount) return;
 
+            bool wasEditing = _editing;
             CommitEdit();
             Focus(FocusState.Pointer);
             e.Handled = true;
@@ -224,11 +263,28 @@ namespace FluentAllocation.Controls
             // the check column ticks the row, as its box does
             if (column < 0)
             {
-                _model.VisibleRows[row].IsChecked = !_model.VisibleRows[row].IsChecked;
+                RowAt(row).IsChecked = !RowAt(row).IsChecked;
                 return;
             }
 
-            MoveTo(row, column, extend: IsDown(VirtualKey.Shift));
+            // a click goes round three steps: the cell, then its whole row ticked, then nothing
+            bool shift = IsDown(VirtualKey.Shift);
+            if (!shift && !wasEditing && ReferenceEquals(_cycledRow, RowAt(row)))
+            {
+                _cycledRow.IsChecked = false;
+                _cycledRow = null;
+                return;
+            }
+            _cycledRow = null;
+            if (!shift && !wasEditing && HasCurrent && Range.IsSingleCell && _row == row && _column == column)
+            {
+                _cycledRow = RowAt(row);
+                _cycledRow.IsChecked = true;
+                ClearCurrent();
+                return;
+            }
+
+            MoveTo(row, column, extend: shift);
             _selecting = Body.CapturePointer(e.Pointer);
         }
 
@@ -236,29 +292,56 @@ namespace FluentAllocation.Controls
         {
             if (!_selecting || _model == null) return;
             (int row, int column) = HitTest(e.GetCurrentPoint(Body).Position);
-            MoveTo(Math.Clamp(row, 0, _model.VisibleRows.Count - 1), Math.Max(0, column), extend: true);
+            if (!HasCurrent) return;
+            MoveTo(Math.Clamp(row, 0, RowCount - 1), Math.Max(0, column), extend: true);
         }
 
         private void Body_PointerReleased(object sender, PointerRoutedEventArgs e)
         {
+            ReleaseRows();
             if (!_selecting) return;
             _selecting = false;
             Body.ReleasePointerCapture(e.Pointer);
         }
 
-        private void Body_PointerCaptureLost(object sender, PointerRoutedEventArgs e) => _selecting = false;
+        private void Body_PointerCaptureLost(object sender, PointerRoutedEventArgs e)
+        {
+            _selecting = false;
+            ReleaseRows();
+        }
+
+        private void ReleaseRows()
+        {
+            foreach (DataTableRow row in _shownRows) row.Release();
+        }
 
         private void Body_DoubleTapped(object sender, DoubleTappedRoutedEventArgs e)
         {
             if (_model == null) return;
             (int row, int column) = HitTest(e.GetPosition(Body));
-            if (row < 0 || row >= _model.VisibleRows.Count || column < 0) return;
+            if (row < 0 || row >= RowCount || column < 0) return;
+            if (ReferenceEquals(_cycledRow, RowAt(row)))
+            {
+                _cycledRow.IsChecked = false; // the second click of a double click ticked it
+                _cycledRow = null;
+            }
             MoveTo(row, column);
             BeginEdit(null);
             e.Handled = true;
         }
 
-        private void AllCheck_Click(object sender, RoutedEventArgs e) => _model?.CheckAll(_model.AllChecked != true);
+        private void AllCheck_Click(object sender, RoutedEventArgs e)
+        {
+            if (_model == null) return;
+            if (_group == null)
+            {
+                _model.CheckAll(_model.AllChecked != true);
+                return;
+            }
+            bool value = _group.Rows.Any(row => !row.IsChecked);
+            foreach (TableRow row in _group.Rows) row.IsChecked = value;
+            UpdateAllCheck();
+        }
 
 
         // === keyboard ===
@@ -270,7 +353,7 @@ namespace FluentAllocation.Controls
 
             bool shift = IsDown(VirtualKey.Shift);
             bool control = IsDown(VirtualKey.Control);
-            int lastRow = _model.VisibleRows.Count - 1;
+            int lastRow = RowCount - 1;
             int lastColumn = _model.VisibleColumns.Count - 1;
             if (lastRow < 0 || lastColumn < 0) return;
 
@@ -282,7 +365,7 @@ namespace FluentAllocation.Controls
                 return;
             }
 
-            int page = Math.Max(1, (int)(BodyScroller.ViewportHeight / RowHeight) - 1);
+            int page = PageRows;
             e.Handled = true;
             switch (e.Key)
             {
@@ -298,11 +381,11 @@ namespace FluentAllocation.Controls
                 case VirtualKey.Enter: MoveTo(_row + (shift ? -1 : 1), _column); break;
                 case VirtualKey.F2: BeginEdit(null); break;
                 case VirtualKey.Escape: MoveTo(_row, _column); break;
-                case VirtualKey.Delete or VirtualKey.Back when HasCurrent: _model.Clear(Range); break;
+                case VirtualKey.Delete or VirtualKey.Back when HasCurrent: _model.Clear(Shifted(Range)); break;
                 case VirtualKey.Space when HasCurrent: ToggleChecks(); break;
                 case VirtualKey.A when control: SelectBlock(0, 0, lastRow, lastColumn); break;
                 case VirtualKey.C when control && HasCurrent: Copy(); break;
-                case VirtualKey.X when control && HasCurrent: Copy(); _model.Clear(Range); break;
+                case VirtualKey.X when control && HasCurrent: Copy(); _model.Clear(Shifted(Range)); break;
                 case VirtualKey.V when control: Paste(); break;
                 default: e.Handled = false; break;
             }
@@ -311,7 +394,7 @@ namespace FluentAllocation.Controls
         // typing on a cell replaces its text, the way a spreadsheet does
         private void DataTable_CharacterReceived(UIElement sender, CharacterReceivedRoutedEventArgs args)
         {
-            if (_editing || !HasCurrent || char.IsControl(args.Character) || args.Character == ' ' || IsDown(VirtualKey.Control)) return;
+            if (_editing || !HasCurrent || _model!.VisibleColumns[_column].IsReadOnly || char.IsControl(args.Character) || args.Character == ' ' || IsDown(VirtualKey.Control)) return;
             BeginEdit(args.Character.ToString());
             args.Handled = true;
         }
@@ -321,7 +404,7 @@ namespace FluentAllocation.Controls
         {
             if (_model == null) return;
             int columns = _model.VisibleColumns.Count;
-            int place = Math.Clamp(_row * columns + _column + (backwards ? -1 : 1), 0, _model.VisibleRows.Count * columns - 1);
+            int place = Math.Clamp(_row * columns + _column + (backwards ? -1 : 1), 0, RowCount * columns - 1);
             MoveTo(place / columns, place % columns);
         }
 
@@ -329,8 +412,8 @@ namespace FluentAllocation.Controls
         {
             if (_model == null) return;
             TableRange range = Range;
-            bool value = !_model.VisibleRows[_row].IsChecked;
-            for (int row = range.Top; row <= range.Bottom; row++) _model.VisibleRows[row].IsChecked = value;
+            bool value = !RowAt(_row).IsChecked;
+            for (int row = range.Top; row <= range.Bottom; row++) RowAt(row).IsChecked = value;
         }
 
         private static bool IsDown(VirtualKey key) => InputKeyboardSource.GetKeyStateForCurrentThread(key).HasFlag(CoreVirtualKeyStates.Down);
@@ -341,8 +424,8 @@ namespace FluentAllocation.Controls
         // moves the current cell; extend keeps the other corner, so the block between them is selected
         private void MoveTo(int row, int column, bool extend = false)
         {
-            if (_model == null || _model.VisibleRows.Count == 0 || _model.VisibleColumns.Count == 0) return;
-            _row = Math.Clamp(row, 0, _model.VisibleRows.Count - 1);
+            if (_model == null || RowCount == 0 || _model.VisibleColumns.Count == 0) return;
+            _row = Math.Clamp(row, 0, RowCount - 1);
             _column = Math.Clamp(column, 0, _model.VisibleColumns.Count - 1);
             if (!extend || _anchorRow < 0)
             {
@@ -359,18 +442,27 @@ namespace FluentAllocation.Controls
             MoveTo(row, column, extend: true);
         }
 
-        // puts the current cell on a cell and the focus into the table, for the problem bar
+        // no current cell and no block, after a click ticked the row
+        public void ClearCurrent()
+        {
+            CommitEdit();
+            _row = _column = _anchorRow = _anchorColumn = -1;
+            UpdateOverlay();
+        }
+
+        // puts the current cell on a place in the visible rows of the model and the focus into the table, for the
+        // problem bar
         public void Select(int row, int column)
         {
             CommitEdit();
-            MoveTo(row, column);
+            MoveTo(row - Base, column);
             Focus(FocusState.Programmatic);
         }
 
         // starts typing into a cell of a row, for a row just added
         public void EditCell(TableRow row, int column)
         {
-            int index = _model?.VisibleRows.IndexOf(row) ?? -1;
+            int index = _group != null ? _group.Rows.IndexOf(row) : _model?.VisibleRows.IndexOf(row) ?? -1;
             if (index < 0) return;
             MoveTo(index, column);
             BeginEdit(null);
@@ -388,22 +480,24 @@ namespace FluentAllocation.Controls
             TableRange range = Range;
             RangeFill.Visibility = range.IsSingleCell ? Visibility.Collapsed : Visibility.Visible;
             Place(RangeFill, ColumnLeft(range.Left), range.Top * RowHeight,
-                ColumnLeft(range.Right) + ColumnWidth(range.Right) - ColumnLeft(range.Left), (range.Bottom - range.Top + 1) * RowHeight - 1);
+                ColumnLeft(range.Right) + ColumnWidth(range.Right) - ColumnLeft(range.Left), (range.Bottom - range.Top + 1) * RowHeight);
 
             CurrentFrame.Visibility = _editing ? Visibility.Collapsed : Visibility.Visible;
             Place(CurrentFrame, ColumnLeft(_column), _row * RowHeight, ColumnWidth(_column), RowHeight);
         }
 
+        // the page scrolls the rows, so the cell asks every scroll area around it to bring it into view
         private void ScrollIntoView(int row, int column)
         {
-            double top = row * RowHeight;
-            if (top < BodyScroller.VerticalOffset) BodyScroller.ChangeView(null, top, null, true);
-            else if (top + RowHeight > BodyScroller.VerticalOffset + BodyScroller.ViewportHeight) BodyScroller.ChangeView(null, top + RowHeight - BodyScroller.ViewportHeight, null, true);
-
-            double left = ColumnLeft(column), right = left + ColumnWidth(column);
-            if (left - CheckColumnWidth < HorizontalScroller.HorizontalOffset) HorizontalScroller.ChangeView(left - CheckColumnWidth, null, null, true);
-            else if (right > HorizontalScroller.HorizontalOffset + HorizontalScroller.ViewportWidth) HorizontalScroller.ChangeView(right - HorizontalScroller.ViewportWidth, null, null, true);
+            Body.StartBringIntoView(new BringIntoViewOptions
+            {
+                AnimationDesired = false,
+                TargetRect = new Rect(ColumnLeft(column), row * RowHeight, ColumnWidth(column), RowHeight)
+            });
         }
+
+        // the rows Page Up and Page Down move by: what the window shows of the table, give or take
+        private int PageRows => Math.Max(1, (int)((XamlRoot?.Size.Height ?? 400) / RowHeight) - 4);
 
         private static void Place(FrameworkElement element, double left, double top, double width, double height)
         {
@@ -420,12 +514,12 @@ namespace FluentAllocation.Controls
         // typed starts it with that text instead of the text of the cell
         private void BeginEdit(string? typed)
         {
-            if (!HasCurrent || _model == null) return;
+            if (!HasCurrent || _model == null || _model.VisibleColumns[_column].IsReadOnly) return;
             CommitEdit();
             MoveTo(_row, _column);
 
             TableColumn column = _model.VisibleColumns[_column];
-            _editedCell = _model.CellAt(_row, _column);
+            _editedCell = CellAt(_row, _column);
             string text = typed ?? _editedCell.Text;
             Control editor = column.Kind == TableColumnKind.Choice ? ChoiceEditor : TextEditor;
 
@@ -556,7 +650,7 @@ namespace FluentAllocation.Controls
         {
             if (_model == null) return;
             var package = new DataPackage();
-            package.SetText(_model.Copy(Range));
+            package.SetText(_model.Copy(Shifted(Range)));
             Clipboard.SetContent(package);
         }
 
@@ -568,8 +662,10 @@ namespace FluentAllocation.Controls
             if (!content.Contains(StandardDataFormats.Text)) return;
             string text = await content.GetTextAsync();
 
-            TableRange written = _model.Paste(Math.Max(0, _row), Math.Max(0, _column), text);
-            SelectBlock(written.Bottom, written.Right, written.Top, written.Left);
+            // a group pastes into its own rows only; the rows below it belong to the next group
+            int? lastRow = _group != null ? Base + RowCount - 1 : null;
+            TableRange written = _model.Paste(Base + Math.Max(0, _row), Math.Max(0, _column), text, lastRow);
+            SelectBlock(written.Bottom - Base, written.Right, written.Top - Base, written.Left);
         }
 
 

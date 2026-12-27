@@ -8,9 +8,10 @@
     UseSystemFocusVisuals="False">
 
     <!--
-        the editable table: square and without an outer border; the header stays while the rows scroll under it, and
-        both scroll sideways together once the columns are wider than the table; over the rows lies one layer with the
-        current cell, the selected block and the one editor, placed by the row height and the column widths
+        the editable table: the header, then the rows at their full height, so the page around it scrolls them and
+        the rows are only built where the page shows them; header and rows scroll sideways together once the columns
+        are wider than the table; over the rows lies one layer with the current cell, the selected block and the one
+        editor, placed by the row height and the column widths
     -->
     <ScrollViewer
         x:Name="HorizontalScroller"
@@ -22,11 +23,11 @@
         <Grid x:Name="Sheet" HorizontalAlignment="Left">
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto" />
-                <RowDefinition Height="*" />
+                <RowDefinition Height="Auto" />
             </Grid.RowDefinitions>
 
-            <!--  header  -->
-            <Grid x:Name="HeaderRow">
+            <!--  header, on the card fill like the column labels of a group on the sensors page  -->
+            <Grid x:Name="HeaderRow" Background="{ThemeResource CardBackgroundFillColorDefaultBrush}">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition x:Name="HeaderCheckColumn" />
                     <ColumnDefinition Width="*" />
@@ -35,83 +36,76 @@
                     x:Name="AllCheck"
                     MinWidth="0"
                     Padding="0"
-                    HorizontalAlignment="Center"
+                    HorizontalAlignment="Left"
                     VerticalAlignment="Center"
                     AutomationProperties.Name="Select all rows"
                     Click="AllCheck_Click"
                     IsTabStop="False" />
-                <local:DataTableCellsPanel x:Name="HeaderCells" Grid.Column="1" />
                 <Rectangle
-                    Grid.ColumnSpan="2"
-                    Height="1"
-                    VerticalAlignment="Bottom"
+                    Width="1"
+                    HorizontalAlignment="Right"
                     Fill="{ThemeResource DividerStrokeColorDefaultBrush}" />
+                <local:DataTableCellsPanel x:Name="HeaderCells" Grid.Column="1" />
             </Grid>
 
             <!--  rows  -->
-            <ScrollViewer
-                x:Name="BodyScroller"
+            <Grid
+                x:Name="Body"
                 Grid.Row="1"
-                HorizontalScrollBarVisibility="Disabled"
-                HorizontalScrollMode="Disabled"
-                IsTabStop="False"
-                VerticalScrollBarVisibility="Auto">
-                <Grid
-                    x:Name="Body"
-                    VerticalAlignment="Top"
-                    Background="Transparent"
-                    DoubleTapped="Body_DoubleTapped"
-                    PointerCaptureLost="Body_PointerCaptureLost"
-                    PointerMoved="Body_PointerMoved"
-                    PointerPressed="Body_PointerPressed"
-                    PointerReleased="Body_PointerReleased">
-                    <ItemsRepeater
-                        x:Name="RowsRepeater"
-                        ElementClearing="RowsRepeater_ElementClearing"
-                        ElementPrepared="RowsRepeater_ElementPrepared">
-                        <ItemsRepeater.Layout>
-                            <StackLayout />
-                        </ItemsRepeater.Layout>
-                        <ItemsRepeater.ItemTemplate>
-                            <DataTemplate>
-                                <local:DataTableRow />
-                            </DataTemplate>
-                        </ItemsRepeater.ItemTemplate>
-                    </ItemsRepeater>
+                Background="Transparent"
+                DoubleTapped="Body_DoubleTapped"
+                PointerCaptureLost="Body_PointerCaptureLost"
+                PointerMoved="Body_PointerMoved"
+                PointerPressed="Body_PointerPressed"
+                PointerReleased="Body_PointerReleased">
+                <ItemsRepeater
+                    x:Name="RowsRepeater"
+                    ElementClearing="RowsRepeater_ElementClearing"
+                    ElementPrepared="RowsRepeater_ElementPrepared">
+                    <ItemsRepeater.Layout>
+                        <StackLayout />
+                    </ItemsRepeater.Layout>
+                    <ItemsRepeater.ItemTemplate>
+                        <DataTemplate>
+                            <local:DataTableRow />
+                        </DataTemplate>
+                    </ItemsRepeater.ItemTemplate>
+                </ItemsRepeater>
 
-                    <Canvas x:Name="Overlay">
-                        <!--  the selected block, tinted with the accent; first cut  -->
-                        <Border
-                            x:Name="RangeFill"
-                            Background="{ThemeResource AccentFillColorDefaultBrush}"
-                            IsHitTestVisible="False"
-                            Opacity="0.12"
-                            Visibility="Collapsed" />
-                        <!--  the current cell  -->
-                        <Border
-                            x:Name="CurrentFrame"
-                            BorderBrush="{ThemeResource FocusStrokeColorOuterBrush}"
-                            BorderThickness="2"
-                            IsHitTestVisible="False"
-                            Visibility="Collapsed" />
-                        <TextBox
-                            x:Name="TextEditor"
-                            MinWidth="0"
-                            MinHeight="0"
-                            LostFocus="Editor_LostFocus"
-                            PreviewKeyDown="Editor_PreviewKeyDown"
-                            Visibility="Collapsed" />
-                        <AutoSuggestBox
-                            x:Name="ChoiceEditor"
-                            MinWidth="0"
-                            LostFocus="Editor_LostFocus"
-                            PreviewKeyDown="Editor_PreviewKeyDown"
-                            QuerySubmitted="ChoiceEditor_QuerySubmitted"
-                            TextChanged="ChoiceEditor_TextChanged"
-                            Visibility="Collapsed" />
-                    </Canvas>
-                </Grid>
-            </ScrollViewer>
+                <Canvas x:Name="Overlay">
+                    <!--  the selected block, tinted with the accent; first cut  -->
+                    <Border
+                        x:Name="RangeFill"
+                        Background="{ThemeResource AccentFillColorDefaultBrush}"
+                        CornerRadius="{ThemeResource ControlCornerRadius}"
+                        IsHitTestVisible="False"
+                        Opacity="0.12"
+                        Visibility="Collapsed" />
+                    <!--  the current cell, lined in the accent with the platform radius  -->
+                    <Border
+                        x:Name="CurrentFrame"
+                        BorderBrush="{ThemeResource AccentFillColorDefaultBrush}"
+                        BorderThickness="2"
+                        CornerRadius="{ThemeResource ControlCornerRadius}"
+                        IsHitTestVisible="False"
+                        Visibility="Collapsed" />
+                    <TextBox
+                        x:Name="TextEditor"
+                        MinWidth="0"
+                        MinHeight="0"
+                        LostFocus="Editor_LostFocus"
+                        PreviewKeyDown="Editor_PreviewKeyDown"
+                        Visibility="Collapsed" />
+                    <AutoSuggestBox
+                        x:Name="ChoiceEditor"
+                        MinWidth="0"
+                        LostFocus="Editor_LostFocus"
+                        PreviewKeyDown="Editor_PreviewKeyDown"
+                        QuerySubmitted="ChoiceEditor_QuerySubmitted"
+                        TextChanged="ChoiceEditor_TextChanged"
+                        Visibility="Collapsed" />
+                </Canvas>
+            </Grid>
         </Grid>
     </ScrollViewer>
 </UserControl>

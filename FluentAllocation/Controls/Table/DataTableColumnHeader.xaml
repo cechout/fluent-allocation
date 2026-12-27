@@ -8,12 +8,13 @@
 
     <!--
         a column header: the title sorts on a click and has its sort arrow right behind it; the column menu is a
-        button over the whole height; the separator at the right edge is also where the column is dragged wider
+        subtle button with the platform radius, 4 in from the header edges; the separator at the right edge runs the
+        full height of the header and is also where the column is dragged wider
     -->
     <Grid>
         <Grid.ColumnDefinitions>
             <ColumnDefinition Width="*" />
-            <ColumnDefinition x:Name="MenuColumn" Width="32" />
+            <ColumnDefinition Width="Auto" />
         </Grid.ColumnDefinitions>
 
         <Button
@@ -47,14 +48,14 @@
         <Button
             x:Name="MenuButton"
             Grid.Column="1"
+            Width="28"
+            Height="28"
+            Margin="0,0,4,0"
             Padding="0"
-            HorizontalAlignment="Stretch"
-            VerticalAlignment="Stretch"
-            Background="Transparent"
-            BorderThickness="0"
+            VerticalAlignment="Center"
             Click="MenuButton_Click"
-            CornerRadius="0"
             IsTabStop="False"
+            Style="{StaticResource SubtleButtonStyle}"
             ToolTipService.ToolTip="Sort and filter">
             <Grid>
                 <FontIcon
@@ -75,7 +76,6 @@
             x:Name="Separator"
             Grid.Column="1"
             Width="1"
-            Margin="0,8,0,8"
             HorizontalAlignment="Right"
             Fill="{ThemeResource DividerStrokeColorDefaultBrush}" />
         <local:ColumnResizeGrip

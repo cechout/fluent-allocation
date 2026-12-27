@@ -12,12 +12,14 @@ namespace FluentAllocation.Controls
     {
         private TableRow? _row;
         private bool _pointerOver;
+        private bool _pressed;
 
         public DataTableRow()
         {
             InitializeComponent();
             Height = DataTable.RowHeight;
             CheckColumn.Width = new GridLength(DataTable.CheckColumnWidth);
+            Check.Margin = new Thickness(DataTable.CheckInset, 0, 0, 0);
         }
 
         public void Show(DataTable owner, TableRow? row, IReadOnlyList<TableColumn> columns)
@@ -28,7 +30,7 @@ namespace FluentAllocation.Controls
             while (Cells.Children.Count < columns.Count) Cells.Children.Add(new DataTableCell());
             for (int index = 0; index < columns.Count; index++)
             {
-                ((DataTableCell)Cells.Children[index]).Show(row?.Cells[columns[index].CellIndex]);
+                ((DataTableCell)Cells.Children[index]).Show(row?.Cells[columns[index].CellIndex], columns[index]);
             }
             Cells.InvalidateMeasure();
 
@@ -60,6 +62,24 @@ namespace FluentAllocation.Controls
         private void Root_PointerExited(object sender, PointerRoutedEventArgs e)
         {
             _pointerOver = false;
+            _pressed = false;
+            UpdateState();
+        }
+
+        // the table handles the press for the cells, so the row only marks it
+        private void Root_PointerPressed(object sender, PointerRoutedEventArgs e)
+        {
+            _pressed = true;
+            UpdateState();
+        }
+
+        private void Root_PointerReleased(object sender, PointerRoutedEventArgs e) => Release();
+
+        // the table captures the pointer for a block, so the release reaches the row through the table
+        public void Release()
+        {
+            if (!_pressed) return;
+            _pressed = false;
             UpdateState();
         }
 
@@ -67,13 +87,8 @@ namespace FluentAllocation.Controls
         {
             bool isChecked = _row?.IsChecked == true;
             Check.IsChecked = isChecked;
-            VisualStateManager.GoToState(this, (isChecked, _pointerOver) switch
-            {
-                (true, true) => "CheckedPointerOver",
-                (true, false) => "Checked",
-                (false, true) => "PointerOver",
-                _ => "Normal"
-            }, false);
+            string state = _pressed ? "Pressed" : _pointerOver ? "Hover" : "Normal";
+            VisualStateManager.GoToState(this, isChecked ? (state == "Normal" ? "Checked" : "Checked" + state) : state, false);
         }
     }
 }
