@@ -15,8 +15,6 @@ namespace FluentAllocation.Views
         // === fields ===
 
         private const string StartTitle = "Start";
-        private const double TabCurveWidth = 5; // the LeftColumn of a TabViewItem and its 1 of border, measured
-        private const double TabSideGap = 5; // where the side of a selected tab stops above the foot of the strip, measured
 
 
         public ProjectsPage()
@@ -25,11 +23,7 @@ namespace FluentAllocation.Views
             Tabs.Loaded += (_, _) =>
             {
                 TakeBackLeftGap();
-                if (Find(Tabs, "TabContainerGrid") is FrameworkElement strip) strip.SizeChanged += (_, _) =>
-                {
-                    SetStripHeight(strip.ActualHeight);
-                    UpdateEdgeLine();
-                };
+                if (Find(Tabs, "TabContainerGrid") is FrameworkElement strip) strip.SizeChanged += (_, _) => SetStripHeight(strip.ActualHeight);
             };
             AddStartTab();
         }
@@ -61,12 +55,19 @@ namespace FluentAllocation.Views
         private void AddStartTab()
         {
             var session = new ProjectSession(SettingsService.Instance);
+
+            // --- workaround: a selected tab loses its sides and foot curves to layout rounding ---
+            // rounded to whole pixels a tab can come out a fraction narrower than its template wants (100 for 100.16 at
+            // 175 percent), and the clip that follows cuts off everything drawn outside it: the sides of a selected tab
+            // lie 1 out and the curves at its foot 4 (seen here, no public issue found); the tab itself is not rounded,
+            // what is inside it still is
             var tab = new TabViewItem
             {
                 Header = StartTitle,
                 IconSource = new FontIconSource { Glyph = "\uE80F" },
                 Content = new Border { Child = new StartPage(session) },
-                Tag = session
+                Tag = session,
+                UseLayoutRounding = false
             };
             session.Opened += () => ShowProject(tab, session);
             Tabs.TabItems.Add(tab);
@@ -110,18 +111,7 @@ namespace FluentAllocation.Views
 
         private void Tabs_TabCloseRequested(TabView sender, TabViewTabCloseRequestedEventArgs args) => Close(args.Tab);
 
-        private void Tabs_SelectionChanged(object sender, SelectionChangedEventArgs e)
-        {
-            UpdateSelectedName();
-            UpdateEdgeLine();
-        }
-
-        private void UpdateEdgeLine()
-        {
-            EdgeLine.Margin = new Thickness(0, Math.Max(0, StripHeight - TabSideGap), 0, 0);
-            EdgeLine.Height = TabSideGap;
-            EdgeLine.Visibility = Tabs.SelectedIndex == 0 ? Visibility.Visible : Visibility.Collapsed;
-        }
+        private void Tabs_SelectionChanged(object sender, SelectionChangedEventArgs e) => UpdateSelectedName();
 
         private void UpdateSelectedName()
         {
@@ -158,12 +148,14 @@ namespace FluentAllocation.Views
 
         // === private helpers ===
 
-        // the strip keeps a column of 2 before the first tab, and a tab keeps 4 on its left for the curve at the foot of
-        // a selected tab; both taken back, so the first tab sits on the left edge
+        // the strip keeps a column of 2 before the tabs, and both it and the list of tabs start with a piece of their
+        // line, which would stick out over the rounded corner of the page; all taken back, so the tabs start after the
+        // corner
         private void TakeBackLeftGap()
         {
             if (Find(Tabs, "TabContainerGrid") is Grid grid && grid.ColumnDefinitions.Count > 0) grid.ColumnDefinitions[0].MinWidth = 0;
-            if (Find(Tabs, "TabListView") is FrameworkElement list) list.Margin = new Thickness(-TabCurveWidth, 0, 0, 0);
+            if (Find(Tabs, "LeftBottomBorderLine") is UIElement line) line.Visibility = Visibility.Collapsed;
+            if (Find(Tabs, "TabListView") is DependencyObject list && Find(list, "LeftBottomBorderLine") is UIElement listLine) listLine.Visibility = Visibility.Collapsed;
         }
 
         private static FrameworkElement? Find(DependencyObject parent, string name)

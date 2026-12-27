@@ -5,10 +5,13 @@ using FluentAllocation.Persistence.Services;
 using FluentAllocation.Services;
 using FluentAllocation.Views;
 using Microsoft.UI;
+using Microsoft.UI.Input;
 using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media.Animation;
+using Windows.Foundation;
+using Windows.Graphics;
 using WinUIEx;
 
 namespace FluentAllocation
@@ -29,6 +32,7 @@ namespace FluentAllocation
 
         // --- title bar ---
         private const double TitleBarDeactivatedOpacity = 0.5; // TitleBarDeactivatedOpacity of the WinUI TitleBar
+        private const double TabFootGap = 2; // from the end of the page corner to the foot of the first tab, measured
 
         private readonly WindowManager _windowManager;
 
@@ -60,7 +64,8 @@ namespace FluentAllocation
             AppWindow.TitleBar.PreferredHeightOption = TitleBarHeightOption.Standard;
             AppWindow.TitleBar.ButtonBackgroundColor = Colors.Transparent;
             AppWindow.TitleBar.ButtonInactiveBackgroundColor = Colors.Transparent;
-            this.SetTitleBar(AppTitleBar);
+            AppTitleBar.SizeChanged += (_, _) => SetDragRegion();
+            AppTitleBar.Loaded += (_, _) => AppTitleBar.XamlRoot.Changed += (_, _) => SetDragRegion();
             this.Activated += MainWindow_Activated;
 
             ApplyTheme(SettingsService.Instance.AppTheme);
@@ -108,13 +113,18 @@ namespace FluentAllocation
         }
 
 
-        // the layer starts under the tab strip of the projects: no line on top, the strip draws it, and no corner, the
-        // first tab stands on the edge; elsewhere it is the stock layer from the top
+        // the layer starts at the foot of the tab strip of the projects, on the row of its line: no line of its own on
+        // top, the strip draws it, and ContentEdge carries the left side with the corner and the line on to where the
+        // foot of the first tab begins; elsewhere it is the stock layer from the top
         private void ShowContentLayer(double stripHeight)
         {
-            ContentLayer.Margin = new Thickness(0, stripHeight, 0, 0);
-            ContentLayer.BorderThickness = stripHeight > 0 ? new Thickness(1, 0, 0, 0) : new Thickness(1, 1, 0, 0);
-            ContentLayer.CornerRadius = stripHeight > 0 ? new CornerRadius(0) : new CornerRadius(8, 0, 0, 0);
+            bool underTabs = stripHeight > 0;
+            double top = underTabs ? stripHeight - 1 : 0;
+            ContentLayer.Margin = new Thickness(0, top, 0, 0);
+            ContentLayer.BorderThickness = underTabs ? new Thickness(0) : new Thickness(1, 1, 0, 0);
+            ContentEdge.Margin = new Thickness(0, top, 0, 0);
+            ContentEdge.Width = ContentLayer.CornerRadius.TopLeft + TabFootGap;
+            ContentEdge.Visibility = underTabs ? Visibility.Visible : Visibility.Collapsed;
         }
 
         private void ShowProjectName(string name)
@@ -125,6 +135,22 @@ namespace FluentAllocation
 
 
         // === title bar ===
+
+        // --- workaround: the title bar takes no drag area from SetTitleBar ---
+        // with this window SetTitleBar(AppTitleBar) leaves the caption region empty, so the window cannot be moved from
+        // its title bar until a later navigation puts the default 27 high region of the system there (read back from
+        // InputNonClientPointerSource; cause not found); the bar sets its own region instead, left of the caption buttons
+        private void SetDragRegion()
+        {
+            if (AppTitleBar.XamlRoot is not { } root || AppTitleBar.ActualWidth <= 0) return;
+
+            double scale = root.RasterizationScale;
+            Rect bounds = AppTitleBar.TransformToVisual(null).TransformBounds(new Rect(0, 0, AppTitleBar.ActualWidth, AppTitleBar.ActualHeight));
+            int left = (int)Math.Round(bounds.X * scale);
+            int width = Math.Max(0, (int)Math.Round(bounds.Width * scale) - AppWindow.TitleBar.RightInset);
+            var caption = new RectInt32(left, (int)Math.Round(bounds.Y * scale), width, (int)Math.Round(bounds.Height * scale));
+            InputNonClientPointerSource.GetForWindowId(AppWindow.Id).SetRegionRects(NonClientRegionKind.Caption, [caption]);
+        }
 
         // the bar dims while another window is active, as the WinUI TitleBar does
         private void MainWindow_Activated(object sender, WindowActivatedEventArgs args)

@@ -108,8 +108,8 @@
                 <!--
                     the content layer of the view, with its stock fill, border and corner (NavigationViewContentBackground,
                     NavigationViewContentGridBorderBrush, its thickness 1,1,0,0 and corner 8,0,0,0); under the projects it
-                    starts below their tab strip, which draws the line along its top, so the selected tab and the page
-                    are one
+                    starts at the foot of their tab strip, which draws the line along its top, so the selected tab and
+                    the page are one; ContentEdge then draws its left side and the rounded corner up to that line
                 -->
                 <Border
                     x:Name="ContentLayer"
@@ -117,6 +117,13 @@
                     BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
                     BorderThickness="1,1,0,0"
                     CornerRadius="8,0,0,0" />
+                <Border
+                    x:Name="ContentEdge"
+                    HorizontalAlignment="Left"
+                    BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                    BorderThickness="1,1,0,0"
+                    CornerRadius="8,0,0,0"
+                    Visibility="Collapsed" />
 
                 <Grid>
                     <Grid.RowDefinitions>

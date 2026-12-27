@@ -10,73 +10,60 @@
         project that is opened, created or imported there; flush with the page edges, and stretched by hand, since
         the platform style sets it to the top
     -->
-    <Grid>
-        <TabView
-            x:Name="Tabs"
-            VerticalAlignment="Stretch"
-            AddTabButtonClick="Tabs_AddTabButtonClick"
-            CanDragTabs="False"
-            CanReorderTabs="True"
-            SelectionChanged="Tabs_SelectionChanged"
-            TabCloseRequested="Tabs_TabCloseRequested"
-            TabWidthMode="SizeToContent">
-
-            <!--
-                the strip lies on the Mica above the content layer of the window, and the selected tab takes the fill of that
-                layer, so tab and page are one surface; the others stay clear with the subtle fills on hover and press, and
-                no shadow; the first tab sits on the left edge, so the gap the strip keeps before it is taken back
-            -->
-            <TabView.Resources>
-                <ResourceDictionary>
-                    <ResourceDictionary.ThemeDictionaries>
-                        <ResourceDictionary x:Key="Default">
-                            <StaticResource x:Key="TabViewItemHeaderBackground" ResourceKey="SubtleFillColorTransparentBrush" />
-                            <StaticResource x:Key="TabViewItemHeaderBackgroundSelected" ResourceKey="LayerFillColorDefaultBrush" />
-                            <StaticResource x:Key="TabViewItemHeaderBackgroundPointerOver" ResourceKey="SubtleFillColorSecondaryBrush" />
-                            <StaticResource x:Key="TabViewItemHeaderBackgroundPressed" ResourceKey="SubtleFillColorTertiaryBrush" />
-                        </ResourceDictionary>
-                        <ResourceDictionary x:Key="Light">
-                            <StaticResource x:Key="TabViewItemHeaderBackground" ResourceKey="SubtleFillColorTransparentBrush" />
-                            <StaticResource x:Key="TabViewItemHeaderBackgroundSelected" ResourceKey="LayerFillColorDefaultBrush" />
-                            <StaticResource x:Key="TabViewItemHeaderBackgroundPointerOver" ResourceKey="SubtleFillColorSecondaryBrush" />
-                            <StaticResource x:Key="TabViewItemHeaderBackgroundPressed" ResourceKey="SubtleFillColorTertiaryBrush" />
-                        </ResourceDictionary>
-                    </ResourceDictionary.ThemeDictionaries>
-                    <x:Double x:Key="TabViewShadowDepth">0</x:Double>
-                </ResourceDictionary>
-            </TabView.Resources>
-
-            <TabView.KeyboardAccelerators>
-                <KeyboardAccelerator
-                    Key="T"
-                    Invoked="NewTab_Invoked"
-                    Modifiers="Control" />
-                <KeyboardAccelerator
-                    Key="W"
-                    Invoked="CloseTab_Invoked"
-                    Modifiers="Control" />
-                <KeyboardAccelerator
-                    Key="Tab"
-                    Invoked="NextTab_Invoked"
-                    Modifiers="Control" />
-                <KeyboardAccelerator
-                    Key="Tab"
-                    Invoked="PreviousTab_Invoked"
-                    Modifiers="Control,Shift" />
-            </TabView.KeyboardAccelerators>
-        </TabView>
+    <TabView
+        x:Name="Tabs"
+        VerticalAlignment="Stretch"
+        AddTabButtonClick="Tabs_AddTabButtonClick"
+        CanDragTabs="False"
+        CanReorderTabs="True"
+        SelectionChanged="Tabs_SelectionChanged"
+        TabCloseRequested="Tabs_TabCloseRequested"
+        TabWidthMode="SizeToContent">
 
         <!--
-            the sides of a selected tab stop 4 above the strip line and meet it with a small curve; on the first tab
-            there is no line to meet, so the gap under its left side is closed while it is selected
+            the strip lies on the Mica above the content layer of the window, and the selected tab takes the fill of that
+            layer, so tab and page are one surface; the others stay clear with the subtle fills on hover and press, and
+            no shadow
         -->
-        <Rectangle
-            x:Name="EdgeLine"
-            Width="1"
-            HorizontalAlignment="Left"
-            VerticalAlignment="Top"
-            Fill="{ThemeResource CardStrokeColorDefaultBrush}"
-            IsHitTestVisible="False"
-            Visibility="Collapsed" />
-    </Grid>
+        <TabView.Resources>
+            <ResourceDictionary>
+                <ResourceDictionary.ThemeDictionaries>
+                    <ResourceDictionary x:Key="Default">
+                        <StaticResource x:Key="TabViewItemHeaderBackground" ResourceKey="SubtleFillColorTransparentBrush" />
+                        <StaticResource x:Key="TabViewItemHeaderBackgroundSelected" ResourceKey="LayerFillColorDefaultBrush" />
+                        <StaticResource x:Key="TabViewItemHeaderBackgroundPointerOver" ResourceKey="SubtleFillColorSecondaryBrush" />
+                        <StaticResource x:Key="TabViewItemHeaderBackgroundPressed" ResourceKey="SubtleFillColorTertiaryBrush" />
+                    </ResourceDictionary>
+                    <ResourceDictionary x:Key="Light">
+                        <StaticResource x:Key="TabViewItemHeaderBackground" ResourceKey="SubtleFillColorTransparentBrush" />
+                        <StaticResource x:Key="TabViewItemHeaderBackgroundSelected" ResourceKey="LayerFillColorDefaultBrush" />
+                        <StaticResource x:Key="TabViewItemHeaderBackgroundPointerOver" ResourceKey="SubtleFillColorSecondaryBrush" />
+                        <StaticResource x:Key="TabViewItemHeaderBackgroundPressed" ResourceKey="SubtleFillColorTertiaryBrush" />
+                    </ResourceDictionary>
+                </ResourceDictionary.ThemeDictionaries>
+                <x:Double x:Key="TabViewShadowDepth">0</x:Double>
+                <!--  the first tab starts after the rounded corner of the page; inside the list, so its foot curve shows  -->
+                <Thickness x:Key="TabViewHeaderPadding">8,8,0,0</Thickness>
+            </ResourceDictionary>
+        </TabView.Resources>
+
+        <TabView.KeyboardAccelerators>
+            <KeyboardAccelerator
+                Key="T"
+                Invoked="NewTab_Invoked"
+                Modifiers="Control" />
+            <KeyboardAccelerator
+                Key="W"
+                Invoked="CloseTab_Invoked"
+                Modifiers="Control" />
+            <KeyboardAccelerator
+                Key="Tab"
+                Invoked="NextTab_Invoked"
+                Modifiers="Control" />
+            <KeyboardAccelerator
+                Key="Tab"
+                Invoked="PreviousTab_Invoked"
+                Modifiers="Control,Shift" />
+        </TabView.KeyboardAccelerators>
+    </TabView>
 </Page>
