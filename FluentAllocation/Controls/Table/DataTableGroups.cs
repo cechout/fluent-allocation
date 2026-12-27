@@ -82,6 +82,17 @@ namespace FluentAllocation.Controls
             part.Table.Select(row, column);
         }
 
+        // opens the title of a column for renaming, in the first table; the tables may just have been built again
+        public void BeginRename(TableColumn column)
+        {
+            DispatcherQueue.TryEnqueue(() =>
+            {
+                if (_parts.Count == 0) return;
+                _parts[0].Expander.IsExpanded = true;
+                _parts[0].Table.BeginRename(column);
+            });
+        }
+
         // starts typing into a cell of a row just added; the expanders of a grouped table are built again by the add,
         // so the edit waits for their layout
         public void EditCell(TableRow row, int column)
@@ -143,6 +154,24 @@ namespace FluentAllocation.Controls
 
         private void Rebuild()
         {
+            // the same groups again (a sort, an edit that moves a row between them) keep their expanders and tables,
+            // so nothing flickers and a header keeps the pointer for a double click
+            if (_model?.GroupColumn is TableColumn column && _parts.Count > 0 && _parts.Count == _model.Groups.Count
+                && _parts.Select(part => part.Group?.Key).SequenceEqual(_model.Groups.Select(group => group.Key)))
+            {
+                for (int index = 0; index < _parts.Count; index++)
+                {
+                    (SettingsExpander expander, DataTable table, TableGroup? _) = _parts[index];
+                    TableGroup group = _model.Groups[index];
+                    table.Group = group;
+                    if (group.Key.Length == 0) expander.Header = Line($"No {column.Header}");
+                    expander.Description = Line(column.Header);
+                    if (expander.Content is TextBlock count) count.Text = CountText(group.Rows.Count);
+                    _parts[index] = (expander, table, group);
+                }
+                return;
+            }
+
             foreach ((SettingsExpander expander, DataTable table, TableGroup? _) in _parts) table.Model = null;
             _parts.Clear();
             Children.Clear();

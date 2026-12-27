@@ -126,8 +126,11 @@ namespace FluentAllocation.Controls
             get => _group;
             set
             {
+                // the next rows of the same group, after a sort or an edit, keep the headers as they are
+                bool same = _group != null && value != null && _group.Key == value.Key;
                 _group = value;
-                Rebuild();
+                if (same) ShowRows();
+                else Rebuild();
             }
         }
 
@@ -168,11 +171,18 @@ namespace FluentAllocation.Controls
                     HeaderCells.Children.Add(new DataTableColumnHeader(this, _model.VisibleColumns[index], index));
                 }
             }
+            ShowRows();
+            UpdateWidths();
+        }
+
+        private void ShowRows()
+        {
+            CancelEdit();
             RowsRepeater.ItemsSource = null;
             RowsRepeater.ItemsSource = _group != null ? _group.Rows : _model?.VisibleRows;
             UpdateAllCheck();
             _row = _column = _anchorRow = _anchorColumn = -1;
-            UpdateWidths();
+            UpdateOverlay();
         }
 
         private void VisibleRows_CollectionChanged(object? sender, NotifyCollectionChangedEventArgs e)
@@ -858,6 +868,39 @@ namespace FluentAllocation.Controls
             _model?.CycleSort(column);
         }
 
+        public (TableColumn? Column, TableSortDirection Direction) SortState()
+        {
+            TableColumn? sorted = _model?.Columns.FirstOrDefault(column => column.SortDirection != TableSortDirection.None);
+            return (sorted, sorted?.SortDirection ?? TableSortDirection.None);
+        }
+
+        public void RestoreSort((TableColumn? Column, TableSortDirection Direction) state)
+        {
+            if (_model == null) return;
+            TableColumn? column = state.Column ?? _model.Columns.FirstOrDefault();
+            if (column != null) _model.Sort(column, state.Column == null ? TableSortDirection.None : state.Direction);
+        }
+
+
+        // === renaming columns ===
+
+        public bool CanRename(TableColumn column) => column.CanRename && _model?.Rename != null;
+
+        // the reason the name cannot be taken, or null once the column has it
+        public string? RenameColumn(TableColumn column, string name) => _model?.Rename?.Invoke(column, name);
+
+        // opens the title of a column for renaming, once its header is there
+        public void BeginRename(TableColumn column)
+        {
+            CommitEdit();
+            if (HeaderCells.Children.OfType<DataTableColumnHeader>().FirstOrDefault(header => header.Column == column) is not { } found) return;
+            if (found.IsLoaded) found.BeginRename();
+            else DispatcherQueue.TryEnqueue(found.BeginRename);
+        }
+
+        // the focus back on the table after the title of a column was renamed
+        public void FocusTable() => Focus(FocusState.Programmatic);
+
         // opens the column menu: sort, filter and hide, from the button at the right of a header;
         // constrained to the window, since a menu in a popup window of its own shows the busy cursor until the pointer
         // moves
@@ -876,6 +919,12 @@ namespace FluentAllocation.Controls
             menu.Items.Add(Item("Clear filter", null, () => model.SetFilter(column, null), column.IsFiltered));
             menu.Items.Add(new MenuFlyoutSeparator());
             menu.Items.Add(Item("Hide column", null, () => column.IsVisible = false, model.VisibleColumns.Count > 1));
+            if (CanRename(column) && header is DataTableColumnHeader renamed)
+            {
+                menu.Items.Add(new MenuFlyoutSeparator());
+                menu.Items.Add(Item("Rename", "\uE8AC", renamed.BeginRename));
+                menu.Items.Add(Item("Remove column", "\uE74D", () => model.Remove?.Invoke(column), model.Remove != null));
+            }
             menu.ShowAt(button, new FlyoutShowOptions { Placement = FlyoutPlacementMode.BottomEdgeAlignedRight });
         }
 

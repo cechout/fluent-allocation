@@ -174,7 +174,14 @@ namespace FluentAllocation.Views
 
         private void DuplicateParticipants_Click(object sender, RoutedEventArgs e) => ViewModel.ParticipantTable.Table.DuplicateChecked();
 
-        private void ParticipantColumns_Click(object sender, RoutedEventArgs e) => ShowColumns(ViewModel.ParticipantTable.Table, ParticipantColumnsButton);
+        private void ParticipantColumns_Click(object sender, RoutedEventArgs e) => ShowColumns(ViewModel.ParticipantTable.Table, ParticipantColumnsButton, AddAttribute);
+
+        // a new attribute column, its title open for a name
+        private void AddAttribute()
+        {
+            string name = ViewModel.AddAttribute();
+            if (ViewModel.ParticipantTable.Table.Columns.FirstOrDefault(column => column.Header == name) is TableColumn column) ParticipantTables.BeginRename(column);
+        }
 
         private void PreviousParticipantProblem_Click(object sender, RoutedEventArgs e) => GoToProblem(ViewModel.ParticipantTable.Table, ParticipantTables, backwards: true);
 
@@ -254,7 +261,8 @@ namespace FluentAllocation.Views
         }
 
         // opens the column menu: a check box per column; the last one shown cannot be hidden
-        private static void ShowColumns(TableModel table, AppBarButton button)
+        // a check per column to show or hide it, and under them what adds a column where the table has one
+        private static void ShowColumns(TableModel table, AppBarButton button, Action? addAttribute = null)
         {
             MenuFlyout menu = NewMenu();
             foreach (TableColumn column in table.Columns)
@@ -263,6 +271,13 @@ namespace FluentAllocation.Views
                 item.IsEnabled = !column.IsVisible || table.VisibleColumns.Count > 1;
                 item.Click += (_, _) => column.IsVisible = item.IsChecked;
                 menu.Items.Add(item);
+            }
+            if (addAttribute != null)
+            {
+                menu.Items.Add(new MenuFlyoutSeparator());
+                var add = new MenuFlyoutItem { Text = "Add attribute", Icon = new FontIcon { Glyph = "\uE710" } };
+                add.Click += (_, _) => addAttribute();
+                menu.Items.Add(add);
             }
             ShowMenu(menu, button);
         }

@@ -27,6 +27,7 @@
             VerticalAlignment="Center"
             HorizontalContentAlignment="Left"
             Click="SortButton_Click"
+            DoubleTapped="SortButton_DoubleTapped"
             IsTabStop="False"
             Style="{StaticResource SubtleButtonStyle}">
             <local:TrailingIconPanel x:Name="SortPanel">
@@ -45,6 +46,26 @@
                     Visibility="Collapsed" />
             </local:TrailingIconPanel>
         </Button>
+
+        <!--  rename box: over both buttons while an attribute is renamed (a double click on its title)  -->
+        <!--  (its text on the line of the title; first cut)  -->
+        <TextBox
+            x:Name="RenameBox"
+            Grid.ColumnSpan="2"
+            Height="28"
+            MinHeight="28"
+            Margin="4,0,4,0"
+            Padding="7,6,6,3"
+            VerticalAlignment="Center"
+            AutomationProperties.Name="Column name"
+            KeyDown="RenameBox_KeyDown"
+            LostFocus="RenameBox_LostFocus"
+            Visibility="Collapsed" />
+        <TeachingTip
+            x:Name="RenameProblem"
+            Title="The column was not renamed"
+            PreferredPlacement="Bottom"
+            Target="{x:Bind RenameBox}" />
 
         <!--  menu button: the menu glyph, or the filter glyph while the column is filtered  -->
         <Button

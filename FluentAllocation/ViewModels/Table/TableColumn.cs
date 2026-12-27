@@ -22,7 +22,7 @@ namespace FluentAllocation.ViewModels.Table
     // filtered and edited
     public sealed partial class TableColumn : ObservableObject
     {
-        public TableColumn(string header, int cellIndex, double weight, TableColumnKind kind = TableColumnKind.Text, IReadOnlyList<string>? choices = null, bool isReadOnly = false, bool alignRight = false, bool startsGroup = false, bool fitsContent = false)
+        public TableColumn(string header, int cellIndex, double weight, TableColumnKind kind = TableColumnKind.Text, IReadOnlyList<string>? choices = null, bool isReadOnly = false, bool alignRight = false, bool startsGroup = false, bool fitsContent = false, bool canRename = false)
         {
             Header = header;
             CellIndex = cellIndex;
@@ -33,9 +33,15 @@ namespace FluentAllocation.ViewModels.Table
             AlignRight = alignRight;
             StartsGroup = startsGroup;
             FitsContent = fitsContent;
+            CanRename = canRename;
         }
 
-        public string Header { get; }
+        // the title; a column the user may rename (an attribute) changes it in place
+        [ObservableProperty]
+        public partial string Header { get; set; }
+
+        // renamed and removed by the user, through the Rename and Remove of its table
+        public bool CanRename { get; }
 
         public int CellIndex { get; }
 

@@ -52,6 +52,12 @@ namespace FluentAllocation.ViewModels.Table
         // raised when the columns, or which of them show, changed
         public event Action? ColumnsChanged;
 
+        // what renames or removes a column the user may rename, set by the owner of the table; Rename answers with
+        // the reason a name cannot be taken, or null
+        public Func<TableColumn, string, string?>? Rename { get; set; }
+
+        public Action<TableColumn>? Remove { get; set; }
+
         // raised once after the weights of the columns were set together
         public event Action? WidthsChanged;
 
@@ -112,17 +118,26 @@ namespace FluentAllocation.ViewModels.Table
 
         // === loading ===
 
-        // a column of the same title keeps its sort; without one the rows are sorted by the first column, the Id
+        // a column of the same title keeps its sort, its share of the width, whether it shows and the grouping;
+        // without a sort the rows are sorted by the first column, the Id
         public void SetColumns(IEnumerable<TableColumn> columns)
         {
             TableColumn? sorted = Columns.FirstOrDefault(column => column.SortDirection != TableSortDirection.None);
+            Dictionary<string, TableColumn> before = Columns.GroupBy(column => column.Header).ToDictionary(group => group.Key, group => group.First());
+            string? groupHeader = _groupColumn?.Header;
             foreach (TableColumn column in Columns) column.PropertyChanged -= Column_PropertyChanged;
             Columns.Clear();
             foreach (TableColumn column in columns)
             {
+                if (before.TryGetValue(column.Header, out TableColumn? old))
+                {
+                    column.Weight = old.Weight;
+                    column.IsVisible = old.IsVisible;
+                }
                 column.PropertyChanged += Column_PropertyChanged;
                 Columns.Add(column);
             }
+            if (!Columns.Any(column => column.IsVisible) && Columns.Count > 0) Columns[0].IsVisible = true;
             TableColumn? keeps = sorted == null ? null : Columns.FirstOrDefault(column => column.Header == sorted.Header);
             if (keeps != null) keeps.SortDirection = sorted!.SortDirection;
             else if (sorted == null && Columns.Count > 0) Columns[0].SortDirection = TableSortDirection.Ascending;
@@ -132,12 +147,25 @@ namespace FluentAllocation.ViewModels.Table
             foreach (TableRow row in Rows) Watch(row, true);
             if (_groupColumn != null)
             {
-                _groupColumn = null; // the group column went with the old columns
+                // the group column went with the old columns; one of the same title takes over
+                _groupColumn = Columns.FirstOrDefault(column => column.Header == groupHeader);
                 OnPropertyChanged(nameof(GroupColumn));
-                Groups = [];
-                GroupsChanged?.Invoke();
+                if (_groupColumn == null)
+                {
+                    Groups = [];
+                    GroupsChanged?.Invoke();
+                }
             }
             ColumnsChanged?.Invoke();
+        }
+
+        // a new title for a column; the groups show it again when the rows are grouped by it
+        public void RenameColumn(TableColumn column, string header)
+        {
+            column.Header = header;
+            if (column != _groupColumn) return;
+            OnPropertyChanged(nameof(GroupColumn));
+            Refresh();
         }
 
         // the new shares of the columns, all at once, so no table lays out a mix of old and new ones
