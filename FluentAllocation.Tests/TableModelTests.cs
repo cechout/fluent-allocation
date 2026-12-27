@@ -153,5 +153,61 @@ namespace FluentAllocation.Tests
             Assert.Equal((0, 2), table.NextProblem(2, 0, backwards: false));
             Assert.Equal((2, 0), table.NextProblem(0, 2, backwards: true));
         }
+
+        [Fact]
+        public void GroupedRowsSitTogetherInTheOrderOfTheirValue()
+        {
+            TableModel table = Table();
+            table.Sort(table.Columns[1], TableSortDirection.Ascending);
+
+            table.GroupColumn = table.Columns[2];
+
+            Assert.Equal(new[] { "North", "South" }, table.Groups.Select(group => group.Key));
+            Assert.Equal(new[] { "Ben", "Cleo", "ada" }, Names(table));
+            Assert.Equal(new[] { 0, 2 }, table.Groups.Select(group => group.Start));
+            Assert.Equal(new[] { "Ben", "Cleo" }, table.Groups[0].Rows.Select(row => row.Cells[1].Text));
+
+            table.GroupColumn = null;
+            Assert.Empty(table.Groups);
+            Assert.Equal(new[] { "ada", "Ben", "Cleo" }, Names(table));
+        }
+
+        [Fact]
+        public void NewColumnsEndTheGrouping()
+        {
+            TableModel table = Table();
+            table.GroupColumn = table.Columns[2];
+
+            table.SetColumns(new[] { new TableColumn("Id", 0, 1) });
+
+            Assert.Null(table.GroupColumn);
+            Assert.Empty(table.Groups);
+        }
+
+        [Fact]
+        public void AReadOnlyColumnIsNeitherPastedOverNorCleared()
+        {
+            var table = new TableModel("row", "rows", () => new TableRow(new[] { "", "" }));
+            table.SetColumns(new[] { new TableColumn("Name", 0, 1), new TableColumn("Count", 1, 1, isReadOnly: true) });
+            table.SetRows(new[] { new TableRow(new[] { "a", "3" }) });
+
+            table.Paste(0, 0, "b\t9");
+            Assert.Equal(new[] { "b", "3" }, table.Rows[0].Cells.Select(cell => cell.Text));
+
+            table.Clear(new TableRange(0, 0, 0, 1));
+            Assert.Equal(new[] { "", "3" }, table.Rows[0].Cells.Select(cell => cell.Text));
+        }
+
+        [Fact]
+        public void APasteWithALastRowAddsNoRows()
+        {
+            TableModel table = Table();
+
+            table.Paste(1, 0, "7\n8\n9", lastRow: 1);
+
+            Assert.Equal(3, table.Rows.Count);
+            Assert.Equal("7", table.VisibleRows[1].Cells[0].Text);
+            Assert.Equal("1", table.VisibleRows[2].Cells[0].Text);
+        }
     }
 }

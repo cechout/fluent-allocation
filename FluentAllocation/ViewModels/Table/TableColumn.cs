@@ -21,13 +21,15 @@ namespace FluentAllocation.ViewModels.Table
     // filtered and edited
     public sealed partial class TableColumn : ObservableObject
     {
-        public TableColumn(string header, int cellIndex, double weight, TableColumnKind kind = TableColumnKind.Text, IReadOnlyList<string>? choices = null)
+        public TableColumn(string header, int cellIndex, double weight, TableColumnKind kind = TableColumnKind.Text, IReadOnlyList<string>? choices = null, bool isReadOnly = false, bool alignRight = false)
         {
             Header = header;
             CellIndex = cellIndex;
             Weight = weight;
             Kind = kind;
             Choices = choices ?? Array.Empty<string>();
+            IsReadOnly = isReadOnly;
+            AlignRight = alignRight;
         }
 
         public string Header { get; }
@@ -39,13 +41,24 @@ namespace FluentAllocation.ViewModels.Table
 
         public TableColumnKind Kind { get; }
 
-        public IReadOnlyList<string> Choices { get; }
+        // the suggestions of a choice column; they follow the data they come from, so they can change
+        public IReadOnlyList<string> Choices { get; set; }
+
+        // worked out from other data: shown, sorted and filtered, never typed into, pasted over or cleared
+        public bool IsReadOnly { get; }
+
+        // numbers that are counted line up on the right
+        public bool AlignRight { get; }
 
         [ObservableProperty]
         public partial TableSortDirection SortDirection { get; set; }
 
         [ObservableProperty]
         public partial bool IsVisible { get; set; } = true;
+
+        // the width the user dragged it to, in view pixels; null while it takes its share by weight
+        [ObservableProperty]
+        public partial double? Width { get; set; }
 
         // the texts a row may have here to be shown; null while the column does not filter
         public IReadOnlySet<string>? Filter { get; private set; }

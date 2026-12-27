@@ -21,6 +21,7 @@ namespace FluentAllocation.ViewModels.Table
         private readonly string _many; // "participants"
         private readonly Func<TableRow> _newRow;
         private List<TableColumn> _visibleColumns = [];
+        private TableColumn? _groupColumn;
 
 
         public TableModel(string one, string many, Func<TableRow> newRow)
@@ -46,6 +47,25 @@ namespace FluentAllocation.ViewModels.Table
 
         // raised when the columns, or which of them show, changed
         public event Action? ColumnsChanged;
+
+        // the column the rows are grouped by; null shows them as one block
+        public TableColumn? GroupColumn
+        {
+            get => _groupColumn;
+            set
+            {
+                if (_groupColumn == value) return;
+                _groupColumn = value;
+                OnPropertyChanged();
+                Refresh();
+            }
+        }
+
+        // the visible rows by the value of the group column, in its order; empty while nothing is grouped
+        public IReadOnlyList<TableGroup> Groups { get; private set; } = [];
+
+        // raised after every refresh while the rows are grouped, and when grouping is switched off
+        public event Action? GroupsChanged;
 
         [ObservableProperty]
         public partial string SearchText { get; set; } = string.Empty;
@@ -88,6 +108,13 @@ namespace FluentAllocation.ViewModels.Table
                 Columns.Add(column);
             }
             _visibleColumns = [.. Columns.Where(column => column.IsVisible)];
+            if (_groupColumn != null)
+            {
+                _groupColumn = null; // the group column went with the old columns
+                OnPropertyChanged(nameof(GroupColumn));
+                Groups = [];
+                GroupsChanged?.Invoke();
+            }
             ColumnsChanged?.Invoke();
         }
 
@@ -116,9 +143,37 @@ namespace FluentAllocation.ViewModels.Table
                     : rows.OrderByDescending(row => row.Cells[sorted.CellIndex].Text, NaturalComparer.Instance);
             }
 
+            // grouped, the rows of a group sit together, the groups in the order of their values, each sorted inside
+            TableColumn? group = _groupColumn;
+            if (group != null) rows = rows.OrderBy(row => Key(row.Cells[group.CellIndex].Text), NaturalComparer.Instance);
+
             VisibleRows.Clear();
             foreach (TableRow row in rows) VisibleRows.Add(row);
+            UpdateGroups();
             UpdateStatus();
+        }
+
+        private void UpdateGroups()
+        {
+            TableColumn? group = _groupColumn;
+            if (group == null)
+            {
+                if (Groups.Count == 0) return;
+                Groups = [];
+                GroupsChanged?.Invoke();
+                return;
+            }
+
+            List<TableGroup> groups = [];
+            int start = 0;
+            foreach (IGrouping<string, TableRow> rows in VisibleRows.GroupBy(row => Key(row.Cells[group.CellIndex].Text), StringComparer.CurrentCultureIgnoreCase))
+            {
+                List<TableRow> list = [.. rows];
+                groups.Add(new TableGroup(rows.Key, start, list));
+                start += list.Count;
+            }
+            Groups = groups;
+            GroupsChanged?.Invoke();
         }
 
         public void Sort(TableColumn column, TableSortDirection direction)
@@ -188,6 +243,7 @@ namespace FluentAllocation.ViewModels.Table
                 Rows.Remove(row);
                 VisibleRows.Remove(row);
             }
+            if (_groupColumn != null) UpdateGroups();
             UpdateStatus();
         }
 
@@ -207,24 +263,28 @@ namespace FluentAllocation.ViewModels.Table
         {
             for (int row = range.Top; row <= range.Bottom; row++)
             {
-                for (int column = range.Left; column <= range.Right; column++) CellAt(row, column).Text = string.Empty;
+                for (int column = range.Left; column <= range.Right; column++)
+                {
+                    if (!_visibleColumns[column].IsReadOnly) CellAt(row, column).Text = string.Empty;
+                }
             }
         }
 
-        // writes copied cells from the given cell on; lines past the last row become new rows, cells past the last
-        // column are left out; returns the cells written
-        public TableRange Paste(int row, int column, string text)
+        // writes copied cells from the given cell on; lines past the last row become new rows, or are left out past
+        // lastRow when one is given; cells past the last column are left out; returns the cells written
+        public TableRange Paste(int row, int column, string text, int? lastRow = null)
         {
             List<string[]> lines = Lines(text);
             if (lines.Count == 0 || _visibleColumns.Count == 0) return new TableRange(row, column, row, column);
 
             int right = column;
+            if (lastRow != null) lines = [.. lines.Take(Math.Max(1, lastRow.Value - row + 1))];
             for (int line = 0; line < lines.Count; line++)
             {
                 if (row + line >= VisibleRows.Count) AddRow();
                 for (int part = 0; part < lines[line].Length && column + part < _visibleColumns.Count; part++)
                 {
-                    CellAt(row + line, column + part).Text = lines[line][part];
+                    if (!_visibleColumns[column + part].IsReadOnly) CellAt(row + line, column + part).Text = lines[line][part];
                     right = Math.Max(right, column + part);
                 }
             }
@@ -238,11 +298,18 @@ namespace FluentAllocation.ViewModels.Table
             Paste(VisibleRows.Count, 0, text);
         }
 
-        // a new row at the end, shown whatever the sort and the filters say, so the user sees where it went
+        // a new row at the end, shown whatever the sort and the filters say, so the user sees where it went; grouped,
+        // it goes to the group of rows without a value
         public TableRow AddRow()
         {
             TableRow row = _newRow();
             Rows.Add(row);
+            if (_groupColumn != null)
+            {
+                Refresh();
+                if (!VisibleRows.Contains(row)) VisibleRows.Add(row);
+                return row;
+            }
             VisibleRows.Add(row);
             UpdateStatus();
             return row;

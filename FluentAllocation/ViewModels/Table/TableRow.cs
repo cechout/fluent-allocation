@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Collections.ObjectModel;
 using System.Linq;
 using CommunityToolkit.Mvvm.ComponentModel;
 
@@ -46,5 +47,22 @@ namespace FluentAllocation.ViewModels.Table
 
         [ObservableProperty]
         public partial bool IsSelected { get; set; }
+    }
+
+    // the rows of one value of the group column; they sit together in the visible rows, from Start on
+    public sealed class TableGroup
+    {
+        public TableGroup(string key, int start, IEnumerable<TableRow> rows)
+        {
+            Key = key;
+            Start = start;
+            foreach (TableRow row in rows) Rows.Add(row);
+        }
+
+        public string Key { get; } // empty for the rows without a value
+
+        public int Start { get; }
+
+        public ObservableCollection<TableRow> Rows { get; } = [];
     }
 }
