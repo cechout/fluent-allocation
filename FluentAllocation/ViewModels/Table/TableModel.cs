@@ -187,8 +187,10 @@ namespace FluentAllocation.ViewModels.Table
 
         // === sort, filter and search ===
 
-        // shows the rows again from the rows of the file; an edit does not move a row until the next refresh, the way
-        // a spreadsheet keeps a typed row where it is
+        // whether an edit can move a row: the rows are sorted or grouped, so the table refreshes after each edit
+        public bool MovesRowsOnEdit => _groupColumn != null || Columns.Any(column => column.SortDirection != TableSortDirection.None);
+
+        // shows the rows again from the rows of the file, in the order of the sort and the groups
         public void Refresh()
         {
             IEnumerable<TableRow> rows = Rows.Where(row => Passes(row, except: null));

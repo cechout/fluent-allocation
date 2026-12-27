@@ -137,6 +137,8 @@ namespace FluentAllocation.Controls
 
         public int CurrentColumn => _column;
 
+        public bool IsEditing => _editing;
+
         // whether a place in the visible rows of the model is one of the rows of this table
         public bool Holds(int row) => _model != null && row >= Base && row < Base + RowCount;
 

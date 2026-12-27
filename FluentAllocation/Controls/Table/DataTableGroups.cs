@@ -25,6 +25,7 @@ namespace FluentAllocation.Controls
         private readonly List<(SettingsExpander Expander, DataTable Table, TableGroup? Group)> _parts = [];
         private readonly HashSet<string> _collapsed = new(StringComparer.CurrentCultureIgnoreCase); // groups the user closed
         private DataTable? _current; // the table that had the focus last
+        private bool _refreshQueued; // an edit moves its row once the input that made it is handled
 
 
         // === what the expanders say ===
@@ -51,12 +52,14 @@ namespace FluentAllocation.Controls
                 if (_model != null)
                 {
                     _model.GroupsChanged -= Rebuild;
+                    _model.Edited -= Model_Edited;
                     _model.VisibleRows.CollectionChanged -= VisibleRows_CollectionChanged;
                 }
                 _model = value;
                 if (_model != null)
                 {
                     _model.GroupsChanged += Rebuild;
+                    _model.Edited += Model_Edited;
                     _model.VisibleRows.CollectionChanged += VisibleRows_CollectionChanged;
                 }
                 Rebuild();
@@ -92,6 +95,47 @@ namespace FluentAllocation.Controls
                 _current = part.Table;
                 part.Table.EditCell(row, column);
             });
+        }
+
+
+        // === edits ===
+
+        // a sorted or grouped table puts an edited row where it belongs now; after the key or click that made the edit
+        // is handled, so Enter still moves on to the row below first, and the current cell stays on its row
+        private void Model_Edited()
+        {
+            if (_model == null || !_model.MovesRowsOnEdit || _refreshQueued) return;
+            _refreshQueued = true;
+            DispatcherQueue.TryEnqueue(RefreshAfterEdit);
+        }
+
+        private void RefreshAfterEdit()
+        {
+            _refreshQueued = false;
+            if (_model == null || _parts.Any(part => part.Table.IsEditing)) return; // its commit is the next edit
+            int place = CurrentRow, column = CurrentColumn;
+            TableRow? row = place >= 0 && place < _model.VisibleRows.Count ? _model.VisibleRows[place] : null;
+            _model.Refresh();
+            if (row != null) SelectRow(row, column);
+        }
+
+        // grouped, the tables are built again by the refresh and take the focus only once they are loaded
+        private void SelectRow(TableRow row, int column)
+        {
+            int index = _model?.VisibleRows.IndexOf(row) ?? -1;
+            DataTable? table = _parts.FirstOrDefault(part => part.Table.Holds(index)).Table;
+            if (table == null) return;
+            if (table.IsLoaded)
+            {
+                Select(index, column);
+                return;
+            }
+            void Loaded(object sender, RoutedEventArgs e)
+            {
+                table.Loaded -= Loaded;
+                Select(index, column);
+            }
+            table.Loaded += Loaded;
         }
 
 
