@@ -37,7 +37,7 @@ namespace FluentAllocation.ViewModels
                 new TableColumn("Id", IdColumn, 0.6),
                 new TableColumn("Name", NameColumn, 2),
                 new TableColumn("Capacity", CapacityColumn, 1),
-                new TableColumn("First choices", FirstChoicesColumn, 1, isReadOnly: true, alignRight: true),
+                new TableColumn("First choices", FirstChoicesColumn, 1, isReadOnly: true, alignRight: true, startsGroup: true),
                 new TableColumn("All wishes", AllWishesColumn, 1, isReadOnly: true, alignRight: true)
             });
             Table.Rows.CollectionChanged += Rows_CollectionChanged;

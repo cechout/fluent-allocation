@@ -7,6 +7,17 @@
     IsTabStop="True"
     UseSystemFocusVisuals="False">
 
+    <UserControl.Resources>
+        <!--  the line before a column that starts a group, through header and rows, as the header lines were  -->
+        <DataTemplate x:Key="GroupLineTemplate">
+            <Rectangle
+                Width="1"
+                HorizontalAlignment="Left"
+                Fill="{ThemeResource DividerStrokeColorDefaultBrush}"
+                IsHitTestVisible="False" />
+        </DataTemplate>
+    </UserControl.Resources>
+
     <!--
         the editable table: the header, then the rows at their full height, so the page around it scrolls them and
         the rows are only built where the page shows them; header and rows scroll sideways together once the columns
@@ -42,6 +53,10 @@
                     Click="AllCheck_Click"
                     IsTabStop="False" />
                 <local:DataTableCellsPanel x:Name="HeaderCells" Grid.Column="1" />
+                <Grid
+                    x:Name="HeaderGroupLines"
+                    Grid.ColumnSpan="2"
+                    IsHitTestVisible="False" />
             </Grid>
 
             <!--  rows  -->
@@ -67,6 +82,8 @@
                         </DataTemplate>
                     </ItemsRepeater.ItemTemplate>
                 </ItemsRepeater>
+
+                <Grid x:Name="BodyGroupLines" IsHitTestVisible="False" />
 
                 <Canvas x:Name="Overlay">
                     <!--  the selected block, tinted with the accent and square like the fills of the cells; first cut  -->

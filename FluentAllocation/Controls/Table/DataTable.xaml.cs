@@ -207,6 +207,7 @@ namespace FluentAllocation.Controls
         {
             if (_model == null || index >= _model.VisibleColumns.Count) return;
             _model.VisibleColumns[index].Width = Math.Max(MinColumnWidth, width);
+            UpdateWidths(); // the drag follows the pointer, not the next size change
         }
 
         // a column the user sized keeps its width; the others share what is left by their weight, never below the
@@ -226,9 +227,25 @@ namespace FluentAllocation.Controls
             if (_widths.Length > 0 && left > 0) _widths[^1] += left;
 
             Sheet.Width = Math.Max(ActualWidth, CheckColumnWidth + _widths.Sum());
-            HeaderCells.InvalidateMeasure();
+            PlaceGroupLines(columns);
+            HeaderCells.Relayout();
             foreach (DataTableRow row in _shownRows) row.Relayout();
             UpdateOverlay();
+        }
+
+        // a line on the left edge of every column that starts a group, the first column left out
+        private void PlaceGroupLines(IReadOnlyList<TableColumn> columns)
+        {
+            List<double> lefts = [.. Enumerable.Range(1, Math.Max(0, columns.Count - 1))
+                .Where(index => columns[index].StartsGroup).Select(ColumnLeft)];
+            foreach (Grid lines in new[] { HeaderGroupLines, BodyGroupLines })
+            {
+                var template = (DataTemplate)Resources["GroupLineTemplate"];
+                while (lines.Children.Count < lefts.Count) lines.Children.Add((UIElement)template.LoadContent());
+                while (lines.Children.Count > lefts.Count) lines.Children.RemoveAt(lines.Children.Count - 1);
+                for (int index = 0; index < lefts.Count; index++)
+                    ((FrameworkElement)lines.Children[index]).Margin = new Thickness(lefts[index], 0, 0, 0);
+            }
         }
 
 

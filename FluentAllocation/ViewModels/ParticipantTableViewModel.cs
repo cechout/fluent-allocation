@@ -121,7 +121,7 @@ namespace FluentAllocation.ViewModels
             List<TableColumn> columns = [new TableColumn("Id", 0, 0.6), new TableColumn("Name", 1, 2)];
             columns.AddRange(attributeNames.Select((name, index) => new TableColumn(name, FixedColumns + index, 1)));
             columns.AddRange(Enumerable.Range(0, priorityColumns).Select(rank =>
-                new TableColumn($"Priority {rank + 1}", FixedColumns + attributeNames.Count + rank, 1, TableColumnKind.Choice, optionNames)));
+                new TableColumn($"Priority {rank + 1}", FixedColumns + attributeNames.Count + rank, 1, TableColumnKind.Choice, optionNames, startsGroup: rank == 0)));
             return columns;
         }
 

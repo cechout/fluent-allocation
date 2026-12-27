@@ -32,7 +32,7 @@ namespace FluentAllocation.Controls
             {
                 ((DataTableCell)Cells.Children[index]).Show(row?.Cells[columns[index].CellIndex], columns[index]);
             }
-            Cells.InvalidateMeasure();
+            Cells.Relayout();
 
             if (_row != null) _row.PropertyChanged -= Row_PropertyChanged;
             _row = row;
@@ -41,7 +41,7 @@ namespace FluentAllocation.Controls
         }
 
         // the column widths changed
-        public void Relayout() => Cells.InvalidateMeasure();
+        public void Relayout() => Cells.Relayout();
 
         private void Row_PropertyChanged(object? sender, PropertyChangedEventArgs e)
         {

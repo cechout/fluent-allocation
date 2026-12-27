@@ -9,6 +9,13 @@ namespace FluentAllocation.Controls
     {
         public DataTable? Owner { get; set; }
 
+        // new column widths; the arrange too, since the total, and so the size measured, often stays the same
+        public void Relayout()
+        {
+            InvalidateMeasure();
+            InvalidateArrange();
+        }
+
         protected override Size MeasureOverride(Size availableSize)
         {
             double x = 0;
