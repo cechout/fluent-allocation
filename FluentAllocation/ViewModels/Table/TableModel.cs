@@ -135,18 +135,38 @@ namespace FluentAllocation.ViewModels.Table
         public void SetRows(IEnumerable<TableRow> rows)
         {
             SearchText = string.Empty;
-            ReplaceRows(rows);
+            Load(rows);
+            Refresh();
         }
 
-        // the rows again from the data, after an undo; the search, the sort and the filters stay
+        // the rows again from the data, after an undo; the search, the sort, the filters and the current cell stay
         public void ReplaceRows(IEnumerable<TableRow> rows)
+        {
+            Load(rows);
+            IsReplacing = true;
+            try
+            {
+                Refresh();
+            }
+            finally
+            {
+                IsReplacing = false;
+            }
+            RowsReplaced?.Invoke();
+        }
+
+        // true while ReplaceRows shows the rows again, so a table keeps its current cell over the reset
+        public bool IsReplacing { get; private set; }
+
+        public event Action? RowsReplaced;
+
+        private void Load(IEnumerable<TableRow> rows)
         {
             _loading = true;
             foreach (TableRow row in Rows) Watch(row, false); // a clear names no old rows
             Rows.Clear();
             foreach (TableRow row in rows) Rows.Add(row);
             _loading = false;
-            Refresh();
         }
 
 

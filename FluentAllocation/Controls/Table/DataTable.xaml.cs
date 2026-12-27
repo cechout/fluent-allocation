@@ -50,6 +50,7 @@ namespace FluentAllocation.Controls
         private int _column = -1;
         private int _anchorRow = -1;
         private int _anchorColumn = -1;
+        private (int Row, int Column)? _kept; // the current cell over the reset of an undo
 
         private bool _selecting; // the pointer drags a block
         private bool _editing;
@@ -84,6 +85,7 @@ namespace FluentAllocation.Controls
                 {
                     _model.ColumnsChanged -= Rebuild;
                     _model.VisibleRows.CollectionChanged -= VisibleRows_CollectionChanged;
+                    _model.RowsReplaced -= Model_RowsReplaced;
                     _model.PropertyChanged -= Model_PropertyChanged;
                 }
                 _model = value;
@@ -91,6 +93,7 @@ namespace FluentAllocation.Controls
                 {
                     _model.ColumnsChanged += Rebuild;
                     _model.VisibleRows.CollectionChanged += VisibleRows_CollectionChanged;
+                    _model.RowsReplaced += Model_RowsReplaced;
                     _model.PropertyChanged += Model_PropertyChanged;
                 }
                 Rebuild();
@@ -152,10 +155,12 @@ namespace FluentAllocation.Controls
 
         private void VisibleRows_CollectionChanged(object? sender, NotifyCollectionChangedEventArgs e)
         {
-            // a refresh puts other rows on the same places, so the current cell goes
+            // a refresh puts other rows on the same places, so the current cell goes; rows put back by an undo sit
+            // where they were, so it comes back once they are all there
             if (e.Action == NotifyCollectionChangedAction.Reset)
             {
                 CancelEdit();
+                _kept = _model!.IsReplacing && _row >= 0 ? (_row, _column) : null;
                 _row = _column = _anchorRow = _anchorColumn = -1;
             }
             else if (!HasCurrent)
@@ -163,6 +168,13 @@ namespace FluentAllocation.Controls
                 _row = _anchorRow = Math.Min(_row, RowCount - 1);
             }
             UpdateOverlay();
+        }
+
+        private void Model_RowsReplaced()
+        {
+            if (_kept is not (int row, int column)) return;
+            _kept = null;
+            MoveTo(row, column);
         }
 
         private void Model_PropertyChanged(object? sender, PropertyChangedEventArgs e)

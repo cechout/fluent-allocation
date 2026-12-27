@@ -35,6 +35,15 @@ namespace FluentAllocation.Controls
             Cells.Relayout();
 
             if (_row != null) _row.PropertyChanged -= Row_PropertyChanged;
+
+            // a row element the repeater moves away from under the pointer gets no PointerExited and kept its hover
+            // on the new row (seen after an undo); given another row, it starts without hover and press
+            if (!ReferenceEquals(_row, row))
+            {
+                _pointerOver = false;
+                _pressed = false;
+            }
+
             _row = row;
             if (_row != null) _row.PropertyChanged += Row_PropertyChanged;
             UpdateState();
