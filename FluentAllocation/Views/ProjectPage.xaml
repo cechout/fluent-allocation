@@ -183,7 +183,7 @@
                         <AppBarButton
                             Click="AddParticipant_Click"
                             Icon="Add"
-                            Label="Add" />
+                            Label="Add row" />
                         <AppBarSeparator />
                         <AppBarButton
                             Click="AddPriority_Click"
@@ -365,7 +365,7 @@
                         <AppBarButton
                             Click="AddOption_Click"
                             Icon="Add"
-                            Label="Add" />
+                            Label="Add row" />
                         <AppBarSeparator />
                         <!--  (the flyout chevron set from code, as on the participants)  -->
                         <AppBarButton
