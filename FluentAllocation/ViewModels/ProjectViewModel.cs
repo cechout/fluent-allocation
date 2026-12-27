@@ -47,6 +47,9 @@ namespace FluentAllocation.ViewModels
             _fileDialogs = fileDialogs;
             _newSeed = newSeed ?? (() => Random.Shared.Next());
 
+            OptionTable.OptionsChanged += () => ParticipantTable.SetOptions(OptionTable.Options);
+            ParticipantTable.Checked += () => OptionTable.CountWishes(ParticipantTable.Priorities(), ParticipantTable.Table.Rows.Count);
+
             _session.Opened += Load;
             Load();
         }
@@ -57,10 +60,17 @@ namespace FluentAllocation.ViewModels
         [ObservableProperty]
         public partial int SelectedTabIndex { get; set; }
 
+        // the name of the project, from its file
+        [ObservableProperty]
+        public partial string Name { get; set; } = string.Empty;
+
         public ObservableCollection<ListRow> Participants { get; } = [];
 
         // the editable participant table, a spike next to the read only list
         public ParticipantTableViewModel ParticipantTable { get; } = new ParticipantTableViewModel();
+
+        // the editable options; the participants check their priorities against it, it counts their wishes
+        public OptionTableViewModel OptionTable { get; } = new OptionTableViewModel();
         public ObservableCollection<ListRow> Options { get; } = [];
 
         [ObservableProperty]
@@ -197,6 +207,7 @@ namespace FluentAllocation.ViewModels
         {
             _loading = true;
             Project? project = _session.Project;
+            Name = project != null ? _session.Name : string.Empty;
 
             Participants.Clear();
             Options.Clear();
@@ -229,7 +240,9 @@ namespace FluentAllocation.ViewModels
                 GroupIndex = project.GroupAttribute == null ? 0 : Math.Max(0, GroupChoices.IndexOf(project.GroupAttribute));
             }
 
+            OptionTable.Load(project);
             ParticipantTable.Load(project);
+            ParticipantTable.SetOptions(OptionTable.Options);
             ParticipantsSummary = Count(Participants.Count, "participant");
             OptionsSummary = Count(Options.Count, "option");
             State = RunState.Idle;

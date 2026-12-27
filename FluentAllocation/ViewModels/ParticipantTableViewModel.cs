@@ -19,7 +19,7 @@ namespace FluentAllocation.ViewModels
 
         private const int FixedColumns = 2; // Id and Name
 
-        private IReadOnlyList<Option> _options = [];
+        private IReadOnlyList<(int Id, string Name)> _options = []; // what a priority may name
         private bool _checking; // a check marks cells, which must not start another one
         private bool _loading; // the rows of a load are checked once at its end, not one by one
 
@@ -64,7 +64,7 @@ namespace FluentAllocation.ViewModels
             if (project != null && project.Input.Participants.Count > 0)
             {
                 AllocationInput input = project.Input;
-                _options = input.Options;
+                _options = input.Options.Select(option => (option.Id, option.Name.Text)).ToList();
                 AttributeCount = input.AttributeNames.Count;
                 int priorityColumns = Math.Max(project.Rules.PriorityCount, input.Participants.Select(p => p.Priorities.Count).DefaultIfEmpty(0).Max());
 
@@ -95,7 +95,7 @@ namespace FluentAllocation.ViewModels
         {
             IsExample = true;
             string[] weeks = ["Week 28", "Week 29", "Week 30", "Week 31", "Week 32", "Week 33"];
-            _options = weeks.Select((name, index) => new Option(index + 1, new SheetValue(name, name), 3)).ToList();
+            _options = weeks.Select((name, index) => (index + 1, name)).ToList();
             AttributeCount = 1;
             Table.SetColumns(Columns(new[] { "Department" }, 3, weeks));
 
@@ -171,7 +171,11 @@ namespace FluentAllocation.ViewModels
                 _ => $"{Count(errors, "error")}, {Count(warnings, "warning")}. Errors stop the allocation; warnings do not."
             };
             _checking = false;
+            Checked?.Invoke();
         }
+
+        // after every check, so the options can count the wishes again
+        public event Action? Checked;
 
         private (CellSeverity, string?) CheckCell(TableRow row, int index, Dictionary<string, int> idCounts)
         {
@@ -202,11 +206,43 @@ namespace FluentAllocation.ViewModels
         }
 
         // a priority names an option by its name, or by its Id as in a workbook
-        private Option? FindOption(string text)
+        private (int Id, string Name)? FindOption(string text)
         {
-            return _options.FirstOrDefault(option => string.Equals(option.Name.Text, text, StringComparison.CurrentCultureIgnoreCase))
-                ?? (int.TryParse(text, NumberStyles.Integer, CultureInfo.CurrentCulture, out int id) ? _options.FirstOrDefault(option => option.Id == id) : null);
+            foreach ((int Id, string Name) option in _options)
+            {
+                if (string.Equals(option.Name, text, StringComparison.CurrentCultureIgnoreCase)) return option;
+            }
+            if (!int.TryParse(text, NumberStyles.Integer, CultureInfo.CurrentCulture, out int id)) return null;
+            foreach ((int Id, string Name) option in _options)
+            {
+                if (option.Id == id) return option;
+            }
+            return null;
         }
+
+
+        // === options ===
+
+        // the options as the options table has them now: the priority columns suggest their names, and every
+        // priority is checked against them again
+        public void SetOptions(IReadOnlyList<(int Id, string Name)> options)
+        {
+            if (options.SequenceEqual(_options)) return;
+            _options = options;
+            List<string> names = [.. options.Select(option => option.Name).Where(name => name.Length > 0)];
+            foreach (TableColumn column in Table.Columns.Where(column => column.Kind == TableColumnKind.Choice)) column.Choices = names;
+            Check();
+        }
+
+        // the priorities of every participant, in rank order, as typed
+        public IEnumerable<IReadOnlyList<string>> Priorities()
+        {
+            int first = FixedColumns + AttributeCount;
+            return Table.Rows.Select(row => (IReadOnlyList<string>)row.Cells.Skip(first).Select(cell => cell.Text.Trim()).ToList());
+        }
+
+        // the columns the rows can be grouped by: the attributes
+        public IEnumerable<TableColumn> GroupColumns => Table.Columns.Skip(FixedColumns).Take(AttributeCount);
 
 
         // === private helpers ===
