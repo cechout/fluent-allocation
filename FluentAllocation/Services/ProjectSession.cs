@@ -6,9 +6,9 @@ using FluentAllocation.Persistence.Services;
 
 namespace FluentAllocation.Services
 {
-    // the open project of a window and its file:
+    // the open project of a tab and its file:
     // a project is saved where it was created and then after every change, so there is no save button and
-    // nothing to lose; Changed tells the pages, Opened the shell
+    // nothing to lose
     public sealed class ProjectSession
     {
         // === fields ===

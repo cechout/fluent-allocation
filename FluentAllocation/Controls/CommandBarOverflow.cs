@@ -7,9 +7,9 @@ using Microsoft.UI.Xaml.Controls;
 
 namespace FluentAllocation.Controls
 {
-    // moves the commands of a bar into its "more" menu from the end on, as far as the room asks, the way the sensors
-    // page of Fluent Sensors does it: the dynamic overflow of the platform stays off, every command is measured once
-    // with its label in the bar, and the split follows the room the bar has
+    // moves the commands of a bar into its "more" menu from the end on, as far as the room asks:
+    // the dynamic overflow of the platform stays off, every command is measured once with its label in the bar,
+    // and the split follows the room the bar has
     public sealed class CommandBarOverflow
     {
         // === fields ===
@@ -24,6 +24,8 @@ namespace FluentAllocation.Controls
         private int _split = -1; // the first unit in the menu; -1 before the first split
 
 
+        // === constructor ===
+
         // the commands in the order they leave the bar from the end; room says how wide the bar may be
         public CommandBarOverflow(CommandBar bar, Func<double> room)
         {
@@ -36,7 +38,7 @@ namespace FluentAllocation.Controls
 
         // === split ===
 
-        // the room changed
+        // splits the commands between the bar and the menu by the room the bar has now; called when that room changed
         public void Update()
         {
             // a command is measured the first time it is laid out in the bar, which a bar shown later does later

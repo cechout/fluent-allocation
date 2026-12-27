@@ -22,8 +22,14 @@ namespace FluentAllocation.Views
         private const string SourceHelpTag = "SourceHelp";
         private const string InputHelpTag = "InputHelp";
         private const string SettingsTag = "Settings";
-        private const double PageTitleInset = 20; // the title of a help or settings page: the page padding of 16, and 4 for loose text
 
+        // the title of a help or settings page, placed like the file title of a project
+        private const string PageTitlePadding = "16,12,16,0";
+        private const double PageTitleHeight = 32; // the height of the undo and redo buttons beside a file title
+        private const string PageTitleMargin = "8,0,8,0";
+
+
+        // === constructor ===
 
         public ProjectsPage()
         {
@@ -77,10 +83,11 @@ namespace FluentAllocation.Views
             var session = new ProjectSession(SettingsService.Instance);
 
             // --- workaround: a selected tab loses its sides and foot curves to layout rounding ---
-            // rounded to whole pixels a tab can come out a fraction narrower than its template wants (100 for 100.16 at
-            // 175 percent), and the clip that follows cuts off everything drawn outside it: the sides of a selected tab
-            // lie 1 out and the curves at its foot 4 (seen here, no public issue found); the tab itself is not rounded,
-            // what is inside it still is
+            // problem: rounded to whole pixels a tab can come out a fraction narrower than its template wants (100 for
+            // 100.16 at 175 percent), and the clip that follows cuts off everything drawn outside it: the sides of a
+            // selected tab lie 1 out and the curves at its foot 4
+            // seen here, no public issue found
+            // fix: the tab itself is not rounded; what is inside it still is
             var tab = new TabViewItem
             {
                 Header = StartTitle,
@@ -109,9 +116,10 @@ namespace FluentAllocation.Views
             }
 
             // --- workaround: the content of a selected tab does not follow a new Content ---
-            // the TabView takes the content of a tab into its presenter when the tab is selected, and keeps showing the
-            // old one after Content changes (seen here, no public issue found); the tab keeps one Border and its
-            // child is swapped instead
+            // problem: the TabView takes the content of a tab into its presenter when the tab is selected, and keeps
+            // showing the old one after Content changes
+            // seen here, no public issue found
+            // fix: the tab keeps one Border and its child is swapped instead
             if (tab.Content is Border host && host.Child is not ProjectPage) host.Child = new ProjectPage(session);
             tab.Header = session.Name;
             tab.IconSource = new FontIconSource { Glyph = "\uE8A5" };
@@ -166,10 +174,12 @@ namespace FluentAllocation.Views
                         <RowDefinition Height="Auto" />
                         <RowDefinition Height="*" />
                     </Grid.RowDefinitions>
-                    <TextBlock Height="38" Margin="{{PageTitleInset}},4,4,0" Style="{ThemeResource SubtitleTextBlockStyle}" />
+                    <Grid Height="{{PageTitleHeight}}" Margin="{{PageTitlePadding}}">
+                        <TextBlock Margin="{{PageTitleMargin}}" VerticalAlignment="Center" Style="{ThemeResource SubtitleTextBlockStyle}" />
+                    </Grid>
                 </Grid>
                 """);
-            ((TextBlock)host.Children[0]).Text = title;
+            ((TextBlock)((Grid)host.Children[0]).Children[0]).Text = title;
             Grid.SetRow((FrameworkElement)page, 1);
             host.Children.Add(page);
             return host;

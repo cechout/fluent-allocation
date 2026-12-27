@@ -6,15 +6,13 @@
     xmlns:controls="using:CommunityToolkit.WinUI.Controls"
     xmlns:ui="using:CommunityToolkit.WinUI">
 
-    <!--
-        no page margin, so the cards scroll out at the edge of the page column and the scroll bar sits on it
-        (the cards carry the margins of the other pages themselves)
-    -->
+    <!--  settings:  -->
+    <!--  general, then about and open source, then feedback  -->
+    <!--  (no page margin, so the scroll bar sits on the edge of the page; the stack carries the margin itself)  -->
     <Grid>
         <ScrollViewer>
-            <StackPanel
-                Margin="16,8,16,16"
-                Spacing="4">
+            <StackPanel Margin="20" Spacing="4">
+
 
                 <!--  general  -->
                 <TextBlock
@@ -35,11 +33,13 @@
                     </ComboBox>
                 </controls:SettingsCard>
 
+
                 <!--  about and open source  -->
                 <TextBlock
                     Margin="4,12,0,8"
                     Style="{StaticResource BodyStrongTextBlockStyle}"
                     Text="About &amp; Open Source" />
+
 
                 <!--  app info  -->
                 <controls:SettingsExpander
@@ -64,6 +64,7 @@
                         </controls:SettingsCard>
                     </controls:SettingsExpander.Items>
                 </controls:SettingsExpander>
+
 
                 <!--  third-party libraries  -->
                 <controls:SettingsExpander
@@ -90,9 +91,10 @@
                     </controls:SettingsExpander.Items>
                 </controls:SettingsExpander>
 
+
                 <!--  feedback  -->
                 <!--  (opens the issue template picker)  -->
-                <!--  pulled back by its padding, so its text stands 4 in like the labels  -->
+                <!--  (pulled back by its padding, so its text stands 4 in like the labels)  -->
                 <HyperlinkButton
                     Margin="-7,4,0,8"
                     Content="Send Feedback"

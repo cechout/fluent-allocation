@@ -81,7 +81,9 @@ namespace FluentAllocation.ViewModels
 
 
         // === lottery ===
-        // the counts are doubles, since that is what a NumberBox binds; each is put back on a whole number from 0
+
+        // --- the two counts ---
+        // doubles, since that is what a NumberBox binds; each is put back on a whole number from 0
 
         [ObservableProperty]
         public partial double PriorityCount { get; set; }

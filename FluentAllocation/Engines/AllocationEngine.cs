@@ -159,7 +159,7 @@ namespace FluentAllocation.Engines
             return pool;
         }
 
-        // count of them, each equally likely; a partial shuffle, as in v2.0
+        // count of them, each equally likely; a partial shuffle
         private static List<Participant> Draw(List<Participant> candidates, int count, Random random)
         {
             var pool = new List<Participant>(candidates);

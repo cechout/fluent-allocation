@@ -16,7 +16,7 @@ namespace FluentAllocation.Engines
     {
         // === fields ===
 
-        // --- sheet names ---
+        // sheet names
         public const string ParticipantsSheet = "Participants";
         public const string OptionsSheet = "Options";
         public const string GroupsSheet = "Groups";

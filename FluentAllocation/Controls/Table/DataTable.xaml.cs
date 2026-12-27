@@ -26,7 +26,7 @@ namespace FluentAllocation.Controls
     {
         // === sizes ===
 
-        // from the sensor rows of Fluent Sensors: a 32 high check box with 2 above and below, the line on top
+        // a row: a 32 high check box with 2 above and below, the line on top
         public const double RowHeight = 36;
         public const double HeaderHeight = 36;
         public const double CheckColumnWidth = 44; // 12, the 20 wide box, 12
@@ -34,6 +34,8 @@ namespace FluentAllocation.Controls
         public const double MinColumnWidth = 64;
         public const double TextInset = 12; // the text of a cell from its left edge, as in the headers
         public const double TextSize = 12; // caption
+        // the text of the editor on the line of the cell text; first cut
+        public static readonly Thickness EditorPadding = new(10, 8, 6, 3);
 
 
         // === fields ===
@@ -54,6 +56,8 @@ namespace FluentAllocation.Controls
         private TableCell? _editedCell;
 
 
+        // === constructor ===
+
         public DataTable()
         {
             InitializeComponent();
@@ -62,6 +66,7 @@ namespace FluentAllocation.Controls
             AllCheck.Margin = new Thickness(CheckInset, 0, 0, 0);
             HeaderCells.Owner = this;
             TextEditor.FontSize = TextSize;
+            TextEditor.Padding = EditorPadding;
             ChoiceEditor.FontSize = TextSize;
             SizeChanged += (_, _) => UpdateWidths();
             CharacterReceived += DataTable_CharacterReceived;
@@ -126,7 +131,7 @@ namespace FluentAllocation.Controls
 
         private bool HasCurrent => _model != null && _row >= 0 && _row < RowCount && _column >= 0 && _column < _model.VisibleColumns.Count;
 
-        // the columns changed: new headers, and every row builds its cells again
+        // builds the headers anew and has every row build its cells again; for a new model, group or columns
         private void Rebuild()
         {
             CancelEdit();
@@ -444,7 +449,7 @@ namespace FluentAllocation.Controls
             MoveTo(row, column, extend: true);
         }
 
-        // no current cell and no block
+        // takes away the current cell and the block
         public void ClearCurrent()
         {
             CommitEdit();
@@ -453,7 +458,7 @@ namespace FluentAllocation.Controls
         }
 
         // puts the current cell on a place in the visible rows of the model and the focus into the table, for the
-        // problem bar
+        // page that walks the problems
         public void Select(int row, int column)
         {
             CommitEdit();
@@ -548,6 +553,7 @@ namespace FluentAllocation.Controls
                 ChoiceEditor.Focus(FocusState.Programmatic);
                 if (FindTextBox(ChoiceEditor) is TextBox box)
                 {
+                    box.Padding = EditorPadding;
                     if (typed != null) box.Select(text.Length, 0);
                     else box.SelectAll();
                 }
@@ -680,8 +686,9 @@ namespace FluentAllocation.Controls
             _model?.CycleSort(column);
         }
 
-        // sort, filter and hide, from the button at the right of a header; constrained to the window, since a menu in
-        // a popup window of its own shows the busy cursor until the pointer moves
+        // opens the column menu: sort, filter and hide, from the button at the right of a header;
+        // constrained to the window, since a menu in a popup window of its own shows the busy cursor until the pointer
+        // moves
         public void ShowColumnMenu(TableColumn column, FrameworkElement button, FrameworkElement header)
         {
             if (_model == null) return;

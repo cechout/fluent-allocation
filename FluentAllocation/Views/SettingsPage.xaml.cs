@@ -3,7 +3,7 @@ using Microsoft.UI.Xaml.Controls;
 
 namespace FluentAllocation.Views
 {
-    // the settings page; not cached, so it reads the settings fresh on every visit
+    // the settings page; not cached, so it reads the settings fresh each time its tab opens
     public sealed partial class SettingsPage : Page
     {
         public SettingsViewModel ViewModel { get; } = new SettingsViewModel();

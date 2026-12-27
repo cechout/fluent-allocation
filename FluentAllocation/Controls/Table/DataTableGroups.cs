@@ -12,8 +12,9 @@ using Microsoft.UI.Xaml.Media;
 
 namespace FluentAllocation.Controls
 {
-    // the rows of a table in expanders like the groups of the sensors page in Fluent Sensors: one expander while the
-    // model is not grouped, one per value of the group column while it is; each holds a DataTable of its rows
+    // the rows of a table in settings expanders:
+    // one expander while the model is not grouped, one per value of the group column while it is;
+    // each holds a DataTable of its rows
     public sealed partial class DataTableGroups : StackPanel
     {
         // === fields ===
@@ -67,6 +68,8 @@ namespace FluentAllocation.Controls
 
         public int CurrentColumn => _current?.CurrentColumn ?? -1;
 
+        // puts the current cell on a place in the visible rows of the model, in the table that holds it, and opens
+        // its expander
         public void Select(int row, int column)
         {
             (SettingsExpander Expander, DataTable Table, TableGroup? Group) part = _parts.FirstOrDefault(part => part.Table.Holds(row));
@@ -122,7 +125,7 @@ namespace FluentAllocation.Controls
             table.Group = group;
             table.GotFocus += (_, _) => _current = table;
 
-            // the rows of the table as the one item, flush with the expander like the rows of a sensor group
+            // the rows of the table as the one item, flush with the expander on every side
             var card = new SettingsCard
             {
                 MinHeight = 0,
@@ -150,10 +153,11 @@ namespace FluentAllocation.Controls
             expander.Resources["SettingsCardHeaderIconMargin"] = new Thickness(2, 0, 16, 0);
 
             // --- workaround: SettingsCard left-aligns its content below the wrap threshold ---
-            // below SettingsCardWrapThreshold (476) RightWrapped beats the Vertical state and aligns the content left, so
-            // the table takes the width of its first cell (ContentAlignmentStates):
+            // problem: below SettingsCardWrapThreshold (476) RightWrapped beats the Vertical state and aligns the
+            // content left, so the table takes the width of its first cell (ContentAlignmentStates);
+            // no public issue found, the states are in the template:
             // https://github.com/CommunityToolkit/Windows/blob/v8.2.251219/components/SettingsControls/src/SettingsCard/SettingsCard.xaml
-            // a threshold of 0, RightWrapped never triggers; no public issue found
+            // fix: a threshold of 0, so RightWrapped never triggers
             expander.Resources["SettingsCardWrapThreshold"] = 0.0;
 
             expander.Items.Add(card);
@@ -175,7 +179,7 @@ namespace FluentAllocation.Controls
             return block;
         }
 
-        // a header line that trims rather than wraps, as on the sensors page
+        // a header line that trims rather than wraps
         private static TextBlock Line(string text) => new() { Text = text, TextTrimming = TextTrimming.CharacterEllipsis, TextWrapping = TextWrapping.NoWrap };
 
         // the count of the one expander follows adds and removes; a grouped table is built again on those

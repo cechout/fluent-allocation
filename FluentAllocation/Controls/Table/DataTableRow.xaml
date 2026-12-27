@@ -6,7 +6,7 @@
     xmlns:local="using:FluentAllocation.Controls"
     IsTabStop="False">
 
-    <!--  the fills of a ticked row, the same as the rows of the sensors page in Fluent Sensors  -->
+    <!--  the fills of a ticked row, in both themes  -->
     <UserControl.Resources>
         <ResourceDictionary>
             <ResourceDictionary.ThemeDictionaries>
@@ -22,9 +22,11 @@
         </ResourceDictionary>
     </UserControl.Resources>
 
+
+    <!--  row: the check box, then the cells  -->
     <!--
-        a row like a sensor row: the card fill over the whole row, a line in the card stroke on its top edge, and
-        the hover, pressed and ticked fills of that row; the check box, then the cells
+        (the card fill over the whole row, a line in the card stroke on its top edge, and its hover, pressed and
+        ticked fills)
     -->
     <Border
         x:Name="RowFill"
@@ -37,6 +39,27 @@
         PointerExited="Root_PointerExited"
         PointerPressed="Root_PointerPressed"
         PointerReleased="Root_PointerReleased">
+        <Grid x:Name="RowContent">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition x:Name="CheckColumn" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+
+            <!--  check box  -->
+            <CheckBox
+                x:Name="Check"
+                MinWidth="0"
+                Padding="0"
+                HorizontalAlignment="Left"
+                VerticalAlignment="Center"
+                AutomationProperties.Name="Select row"
+                Click="Check_Click"
+                IsTabStop="False" />
+
+            <!--  cells  -->
+            <local:DataTableCellsPanel x:Name="Cells" Grid.Column="1" />
+        </Grid>
+
         <VisualStateManager.VisualStateGroups>
             <VisualStateGroup x:Name="RowStates">
                 <VisualState x:Name="Normal" />
@@ -69,24 +92,5 @@
                 </VisualState>
             </VisualStateGroup>
         </VisualStateManager.VisualStateGroups>
-
-        <Grid x:Name="RowContent">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition x:Name="CheckColumn" />
-                <ColumnDefinition Width="*" />
-            </Grid.ColumnDefinitions>
-
-            <CheckBox
-                x:Name="Check"
-                MinWidth="0"
-                Padding="0"
-                HorizontalAlignment="Left"
-                VerticalAlignment="Center"
-                AutomationProperties.Name="Select row"
-                Click="Check_Click"
-                IsTabStop="False" />
-
-            <local:DataTableCellsPanel x:Name="Cells" Grid.Column="1" />
-        </Grid>
     </Border>
 </UserControl>

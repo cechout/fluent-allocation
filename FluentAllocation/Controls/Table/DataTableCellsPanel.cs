@@ -9,7 +9,8 @@ namespace FluentAllocation.Controls
     {
         public DataTable? Owner { get; set; }
 
-        // new column widths; the arrange too, since the total, and so the size measured, often stays the same
+        // lays the cells out again for new column widths; the arrange is invalidated too, since the total, and so the
+        // size measured, often stays the same
         public void Relayout()
         {
             InvalidateMeasure();

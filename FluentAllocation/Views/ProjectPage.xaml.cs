@@ -15,6 +15,8 @@ namespace FluentAllocation.Views
     // a project in its tab, on the session of that tab
     public sealed partial class ProjectPage : Page
     {
+        // === fields ===
+
         // the run below the separator, which stays in place while the settings scroll; a first cut
         private const double RunAreaHeight = 72; // 16 + a 40 high button + 16, the page padding
 
@@ -25,15 +27,18 @@ namespace FluentAllocation.Views
 
         public ProjectViewModel ViewModel { get; }
 
+
+        // === constructor ===
+
         public ProjectPage(ProjectSession session)
         {
             ViewModel = new ProjectViewModel(session, App.FileDialogs);
             this.InitializeComponent();
             RunArea.Height = RunAreaHeight;
 
-            // the bar starts 10 left of its column (its margin), so its room is the column and those 10
-            _participantOverflow = new CommandBarOverflow(ParticipantCommands, () => ParticipantToolsGrid.ActualWidth - ParticipantSearch.ActualWidth - SearchGap + 10);
-            _optionOverflow = new CommandBarOverflow(OptionCommands, () => OptionToolsGrid.ActualWidth - OptionSearch.ActualWidth - SearchGap + 10);
+            // the room of a bar is its column, the tools row without the search box and the gap before it
+            _participantOverflow = new CommandBarOverflow(ParticipantCommands, () => ParticipantToolsGrid.ActualWidth - ParticipantSearch.ActualWidth - SearchGap);
+            _optionOverflow = new CommandBarOverflow(OptionCommands, () => OptionToolsGrid.ActualWidth - OptionSearch.ActualWidth - SearchGap);
 
             ParticipantTables.CountText = count => count == 1 ? "1 participant" : $"{count} participants";
             ParticipantTables.Model = ViewModel.ParticipantTable.Table;
@@ -48,6 +53,9 @@ namespace FluentAllocation.Views
             ShowStep(ViewModel.SelectedTabIndex);
         }
 
+
+        // === function bindings ===
+
         public InfoBarSeverity ExportSeverity(bool failed) => failed ? InfoBarSeverity.Error : InfoBarSeverity.Success;
 
         public InfoBarSeverity ProblemSeverity(bool hasErrors) => hasErrors ? InfoBarSeverity.Error : InfoBarSeverity.Warning;
@@ -61,7 +69,8 @@ namespace FluentAllocation.Views
             if (index >= 0) ViewModel.SelectedTabIndex = index;
         }
 
-        // a run that succeeds moves on to the result, a load back to the participants
+        // the view model changed its step (a run that succeeds moves on to the result, a load back to the
+        // participants): the selector bar and the panels follow
         private void ViewModel_PropertyChanged(object? sender, PropertyChangedEventArgs e)
         {
             if (e.PropertyName == nameof(ProjectViewModel.SelectedTabIndex)) ShowStep(ViewModel.SelectedTabIndex);
@@ -78,6 +87,9 @@ namespace FluentAllocation.Views
         }
 
 
+        // === table tools ===
+
+        // the room of a command bar changed: its commands move between the bar and its "more" menu
         private void ParticipantTools_SizeChanged(object sender, SizeChangedEventArgs e) => _participantOverflow.Update();
 
         private void OptionTools_SizeChanged(object sender, SizeChangedEventArgs e) => _optionOverflow.Update();
@@ -102,7 +114,7 @@ namespace FluentAllocation.Views
 
         private void NextParticipantProblem_Click(object sender, RoutedEventArgs e) => GoToProblem(ViewModel.ParticipantTable.Table, ParticipantTables, backwards: false);
 
-        // none, or one of the attributes
+        // opens the group menu: none, or one of the attributes
         private void GroupButton_Click(object sender, RoutedEventArgs e)
         {
             TableModel table = ViewModel.ParticipantTable.Table;
@@ -152,7 +164,7 @@ namespace FluentAllocation.Views
             if (content.Contains(StandardDataFormats.Text)) table.AppendRows(await content.GetTextAsync());
         }
 
-        // a box per column; the last one shown cannot be hidden
+        // opens the column menu: a check box per column; the last one shown cannot be hidden
         private static void ShowColumns(TableModel table, FrameworkElement button)
         {
             var menu = new MenuFlyout { ShouldConstrainToRootBounds = true };
@@ -166,7 +178,7 @@ namespace FluentAllocation.Views
             menu.ShowAt(button, new FlyoutShowOptions { Placement = FlyoutPlacementMode.BottomEdgeAlignedLeft });
         }
 
-        // from the current cell, or from the start without one
+        // moves to the next or previous problem: from the current cell, or from the start without one
         private static void GoToProblem(TableModel table, DataTableGroups tables, bool backwards)
         {
             int row = tables.CurrentRow, column = tables.CurrentColumn;

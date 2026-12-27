@@ -7,8 +7,8 @@ using Microsoft.UI.Xaml.Controls;
 
 namespace FluentAllocation.Views
 {
-    // the start of a new tab: new, open, import and the recent projects, on the session of that tab; the recent list
-    // is read again whenever the tab shows it
+    // the start of a new tab: new, open, import and the recent projects, on the session of that tab;
+    // the recent list is read again whenever the tab shows it
     public sealed partial class StartPage : Page
     {
         public StartViewModel ViewModel { get; }

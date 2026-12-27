@@ -10,9 +10,12 @@ using FluentAllocation.ViewModels.Table;
 
 namespace FluentAllocation.ViewModels
 {
+    // the options table:
+    // the editable options, checked on every edit; the two counts are worked out from the priorities of the
+    // participant table
+    //
     // --- revisit: option table, not yet saved ---
-    // the editable options of #38: edits stay in memory like the participants, until the project file takes the
-    // tables; the two counts are worked out from the priorities of the participant table
+    // the edits of #38 stay in memory like the participants, until the project file takes the tables
     public partial class OptionTableViewModel : ObservableObject
     {
         // === fields ===

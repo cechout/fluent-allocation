@@ -10,9 +10,12 @@ using FluentAllocation.ViewModels.Table;
 
 namespace FluentAllocation.ViewModels
 {
+    // the participant table:
+    // the editable participants with their attributes and priorities, checked on every edit against the options
+    //
     // --- revisit: participant table, not yet saved ---
-    // the editable table of #38: edits stay in memory and are not yet written to the project, the options are not
-    // editable yet, and there is no undo; the project file takes the rows once the table is accepted
+    // the edits of #38 stay in memory and are not yet written to the project, and there is no undo; the project
+    // file takes the rows once the table is accepted
     public partial class ParticipantTableViewModel : ObservableObject
     {
         // === fields ===
@@ -139,6 +142,7 @@ namespace FluentAllocation.ViewModels
 
 
         // === checking ===
+
         // every cell again after any edit; a first cut, a table of thousands wants only the touched row and its Id
         public void Check()
         {

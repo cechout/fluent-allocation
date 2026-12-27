@@ -65,10 +65,11 @@ Four tags mark code that is not ordinary. Use each only for what it names:
 - `// KNOWN UNRELIABLE:` for an external data source whose values cannot be trusted, paired with
   `(unreliable)` on the matching UI label.
 
-XAML comments put two spaces inside the markers (`<!--  note  -->`). When the text does not fit on one
-line it becomes a block with the markers on their own lines, rather than several stacked one-liners. A
-double hyphen inside a comment is an XML parse error, so anomaly tags are written plainly there:
-`<!--  workaround: short name  -->`.
+XAML comments put two spaces inside the markers (`<!--  note  -->`). A section is introduced by one-line
+units: its label (`result:`), what it holds, and the reason in parentheses, each on its own line. A unit that
+does not fit on one line becomes a block with the markers on their own lines, never one sentence split over
+several one-liners. Top-level sections of a page are two blank lines apart. A double hyphen inside a comment
+is an XML parse error, so anomaly tags are written plainly there: `<!--  workaround: short name  -->`.
 
 The WPF version 1 predates these conventions and is left as it was written.
 

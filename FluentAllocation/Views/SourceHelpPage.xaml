@@ -13,11 +13,9 @@
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
-        <!--  steps  -->
-        <!--
-            one at a time, each the picture of a sheet on a card over its explanation, as in version 1; the
-            picture fills the width and shrinks below its own, the text scrolls
-        -->
+        <!--  steps:  -->
+        <!--  one at a time, each the picture of a sheet on a card over its explanation, as in version 1  -->
+        <!--  (the picture fills the width and shrinks below its own, the text scrolls)  -->
         <Grid Padding="16,8,16,16">
 
             <!--  step 1: the two sheets  -->
@@ -82,6 +80,7 @@
                     </StackPanel>
                 </ScrollViewer>
             </Grid>
+
 
             <!--  step 2: the columns of the participants sheet  -->
             <Grid Visibility="{x:Bind local:HelpSteps.Show(ViewModel.CurrentStep, 1), Mode=OneWay}">
@@ -150,6 +149,7 @@
                 </ScrollViewer>
             </Grid>
 
+
             <!--  step 3: the columns of the options sheet  -->
             <Grid Visibility="{x:Bind local:HelpSteps.Show(ViewModel.CurrentStep, 2), Mode=OneWay}">
                 <Grid.RowDefinitions>
@@ -206,6 +206,7 @@
                 </ScrollViewer>
             </Grid>
 
+
             <!--  step 4: an example participants sheet  -->
             <Grid Visibility="{x:Bind local:HelpSteps.Show(ViewModel.CurrentStep, 3), Mode=OneWay}">
                 <Grid.RowDefinitions>
@@ -246,6 +247,7 @@
                 </ScrollViewer>
             </Grid>
 
+
             <!--  step 5: an example options sheet  -->
             <Grid Visibility="{x:Bind local:HelpSteps.Show(ViewModel.CurrentStep, 4), Mode=OneWay}">
                 <Grid.RowDefinitions>
@@ -282,7 +284,8 @@
             </Grid>
         </Grid>
 
-        <!--  back, the steps, next  -->
+
+        <!--  navigation: back button, step pips and next button  -->
         <Grid
             Grid.Row="1"
             Padding="16,8,16,16"

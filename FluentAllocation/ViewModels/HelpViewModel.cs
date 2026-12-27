@@ -4,7 +4,7 @@ using CommunityToolkit.Mvvm.Input;
 namespace FluentAllocation.ViewModels
 {
     // one help section: which of its steps is shown, and the way back and forth through them
-    // (the ends disable their button rather than doing nothing, as version 1 did)
+    // (at either end its button is disabled)
     public partial class HelpViewModel : ObservableObject
     {
         public HelpViewModel(int stepCount)

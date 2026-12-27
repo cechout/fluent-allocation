@@ -40,7 +40,7 @@ namespace FluentAllocation.Controls
             UpdateState();
         }
 
-        // the column widths changed
+        // lays the cells out again after the column widths changed
         public void Relayout() => Cells.Relayout();
 
         private void Row_PropertyChanged(object? sender, PropertyChangedEventArgs e)
@@ -66,7 +66,7 @@ namespace FluentAllocation.Controls
             UpdateState();
         }
 
-        // the table handles the press for the cells, so the row only marks it
+        // a press on the row only marks it pressed; the table handles the press for the cells
         private void Root_PointerPressed(object sender, PointerRoutedEventArgs e)
         {
             _pressed = true;

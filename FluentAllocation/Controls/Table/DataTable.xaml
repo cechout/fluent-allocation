@@ -8,7 +8,7 @@
     UseSystemFocusVisuals="False">
 
     <UserControl.Resources>
-        <!--  the line before a column that starts a group, through header and rows, as the header lines were  -->
+        <!--  group line: before a column that starts a group, through header and rows  -->
         <DataTemplate x:Key="GroupLineTemplate">
             <Rectangle
                 Width="1"
@@ -18,11 +18,16 @@
         </DataTemplate>
     </UserControl.Resources>
 
+
+    <!--  editable table:  -->
     <!--
-        the editable table: the header, then the rows at their full height, so the page around it scrolls them and
-        the rows are only built where the page shows them; header and rows scroll sideways together once the columns
-        are wider than the table; over the rows lies one layer with the current cell, the selected block and the one
-        editor, placed by the row height and the column widths
+        the header, then the rows at their full height, and over the rows one layer with the current cell, the
+        selected block and the one editor
+    -->
+    <!--
+        (the page around it scrolls the rows, so they are only built where the page shows them; header and rows
+        scroll sideways together once the columns are wider than the table; the layer is placed by the row height
+        and the column widths)
     -->
     <ScrollViewer
         x:Name="HorizontalScroller"
@@ -37,12 +42,14 @@
                 <RowDefinition Height="Auto" />
             </Grid.RowDefinitions>
 
-            <!--  header, on the card fill like the column labels of a group on the sensors page  -->
+            <!--  header: select all box, column titles and group lines  -->
+            <!--  (on the card fill)  -->
             <Grid x:Name="HeaderRow" Background="{ThemeResource CardBackgroundFillColorDefaultBrush}">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition x:Name="HeaderCheckColumn" />
                     <ColumnDefinition Width="*" />
                 </Grid.ColumnDefinitions>
+                <!--  select all box  -->
                 <CheckBox
                     x:Name="AllCheck"
                     MinWidth="0"
@@ -52,14 +59,18 @@
                     AutomationProperties.Name="Select all rows"
                     Click="AllCheck_Click"
                     IsTabStop="False" />
+
+                <!--  column titles  -->
                 <local:DataTableCellsPanel x:Name="HeaderCells" Grid.Column="1" />
+
+                <!--  group lines  -->
                 <Grid
                     x:Name="HeaderGroupLines"
                     Grid.ColumnSpan="2"
                     IsHitTestVisible="False" />
             </Grid>
 
-            <!--  rows  -->
+            <!--  rows: the rows, their group lines and the overlay  -->
             <Grid
                 x:Name="Body"
                 Grid.Row="1"
@@ -83,17 +94,22 @@
                     </ItemsRepeater.ItemTemplate>
                 </ItemsRepeater>
 
+                <!--  group lines  -->
                 <Grid x:Name="BodyGroupLines" IsHitTestVisible="False" />
 
+                <!--  overlay: selected block, current cell, text editor and choice editor  -->
                 <Canvas x:Name="Overlay">
-                    <!--  the selected block, tinted with the accent and square like the fills of the cells; first cut  -->
+                    <!--  selected block  -->
+                    <!--  (tinted with the accent and square like the fills of the cells; a first cut)  -->
                     <Border
                         x:Name="RangeFill"
                         Background="{ThemeResource AccentFillColorDefaultBrush}"
                         IsHitTestVisible="False"
                         Opacity="0.12"
                         Visibility="Collapsed" />
-                    <!--  the current cell, lined in the accent with the platform radius  -->
+
+                    <!--  current cell  -->
+                    <!--  (lined in the accent with the platform radius)  -->
                     <Border
                         x:Name="CurrentFrame"
                         BorderBrush="{ThemeResource AccentFillColorDefaultBrush}"
@@ -101,6 +117,8 @@
                         CornerRadius="{ThemeResource ControlCornerRadius}"
                         IsHitTestVisible="False"
                         Visibility="Collapsed" />
+
+                    <!--  text editor  -->
                     <TextBox
                         x:Name="TextEditor"
                         MinWidth="0"
@@ -108,6 +126,8 @@
                         LostFocus="Editor_LostFocus"
                         PreviewKeyDown="Editor_PreviewKeyDown"
                         Visibility="Collapsed" />
+
+                    <!--  choice editor  -->
                     <AutoSuggestBox
                         x:Name="ChoiceEditor"
                         MinWidth="0"

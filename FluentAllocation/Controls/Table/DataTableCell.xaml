@@ -7,6 +7,13 @@
 
     <!--  a cell: its text, and behind it a square Fluent fill over the whole cell while it has a problem  -->
     <Grid Background="Transparent">
+        <Border x:Name="ProblemFill" />
+        <TextBlock
+            x:Name="Label"
+            VerticalAlignment="Center"
+            TextTrimming="CharacterEllipsis"
+            TextWrapping="NoWrap" />
+
         <VisualStateManager.VisualStateGroups>
             <VisualStateGroup x:Name="ProblemStates">
                 <VisualState x:Name="NoProblem" />
@@ -21,6 +28,7 @@
                     </VisualState.Setters>
                 </VisualState>
             </VisualStateGroup>
+
             <!--  a counted column is worked out, not typed: secondary text  -->
             <VisualStateGroup x:Name="KindStates">
                 <VisualState x:Name="Typed" />
@@ -31,12 +39,5 @@
                 </VisualState>
             </VisualStateGroup>
         </VisualStateManager.VisualStateGroups>
-
-        <Border x:Name="ProblemFill" />
-        <TextBlock
-            x:Name="Label"
-            VerticalAlignment="Center"
-            TextTrimming="CharacterEllipsis"
-            TextWrapping="NoWrap" />
     </Grid>
 </UserControl>

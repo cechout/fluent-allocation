@@ -6,10 +6,10 @@
     xmlns:local="using:FluentAllocation.Controls"
     IsTabStop="False">
 
+    <!--  column header: sort button with the title and its arrow, menu button and resize grip  -->
     <!--
-        a column header: the title is a subtle button with the platform radius that sorts on a click, its sort arrow
-        right behind the title; the column menu is a subtle button too; both 4 in from the header edges and 4 apart,
-        the text 12 in like the cells; the right edge is where the column is dragged wider, without a line
+        (both buttons are subtle with the platform radius, 4 in from the header edges and 4 apart, the text 12 in
+        like the cells; the right edge is where the column is dragged wider, without a line)
     -->
     <Grid>
         <Grid.ColumnDefinitions>
@@ -17,6 +17,7 @@
             <ColumnDefinition Width="Auto" />
         </Grid.ColumnDefinitions>
 
+        <!--  sort button: the title, its sort arrow right behind it  -->
         <Button
             x:Name="SortButton"
             Height="28"
@@ -45,6 +46,7 @@
             </local:TrailingIconPanel>
         </Button>
 
+        <!--  menu button: the menu glyph, or the filter glyph while the column is filtered  -->
         <Button
             x:Name="MenuButton"
             Grid.Column="1"
@@ -72,6 +74,7 @@
             </Grid>
         </Button>
 
+        <!--  resize grip  -->
         <local:ColumnResizeGrip
             x:Name="Grip"
             Grid.Column="1"

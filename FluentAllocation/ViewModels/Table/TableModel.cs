@@ -10,7 +10,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 namespace FluentAllocation.ViewModels.Table
 {
     // the rows and columns of an editable table, and what the user does with them apart from typing: sort, filter,
-    // search, tick rows, copy, paste, add and remove; no WinUI type, so the tests cover all of it
+    // search, group, tick rows, copy, paste, add and remove; no WinUI type, so the tests cover all of it
     //
     // places on screen are indexes into VisibleRows and VisibleColumns; a cell is found through its columns CellIndex
     public sealed partial class TableModel : ObservableObject
@@ -76,13 +76,13 @@ namespace FluentAllocation.ViewModels.Table
         [ObservableProperty]
         public partial string StatusText { get; private set; } = string.Empty;
 
-        // "2 selected", empty while no row is ticked
         [ObservableProperty]
         [NotifyPropertyChangedFor(nameof(HasChecked))]
         public partial int CheckedCount { get; private set; }
 
         public bool HasChecked => CheckedCount > 0;
 
+        // "2 selected", empty while no row is ticked
         public string CheckedText => CheckedCount > 0 ? $"{CheckedCount} selected" : string.Empty;
 
         // the box over the check column: ticked when every shown row is, empty when none is, null between

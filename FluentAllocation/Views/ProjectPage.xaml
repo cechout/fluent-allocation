@@ -20,7 +20,7 @@
                 </StackPanel>
             </DataTemplate>
 
-            <!--  the command bars of the tables draw no fill and no frame, also while open, as on the sensors page  -->
+            <!--  command bars of the tables: no fill and no frame, also while open  -->
             <StaticResource x:Key="CommandBarBackground" ResourceKey="SubtleFillColorTransparentBrush" />
             <StaticResource x:Key="CommandBarBackgroundOpen" ResourceKey="SubtleFillColorTransparentBrush" />
             <StaticResource x:Key="CommandBarBorderBrushOpen" ResourceKey="SubtleFillColorTransparentBrush" />
@@ -28,10 +28,9 @@
         </ResourceDictionary>
     </Page.Resources>
 
-    <!--
-        a project in its tab: its name with undo and redo, the four steps in a selector bar, and the step shown under
-        it; the tables of the first two steps scroll between their command bar and their foot, flush with the tab
-    -->
+    <!--  a project in its tab:  -->
+    <!--  its name with undo and redo, the four steps in a selector bar, and the step shown under it  -->
+    <!--  the tables of the first two steps scroll between their command bar and their foot, flush with the tab  -->
     <Grid>
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
@@ -39,17 +38,19 @@
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
-        <!--  name, with undo and redo right of it; a first cut, both wait for the undo of a later step  -->
+        <!--  file title, with undo and redo right of it  -->
+        <!--  (a first cut, both wait for the undo of a later step)  -->
         <StackPanel
-            Padding="16,8,16,0"
+            Padding="16,12,16,0"
             Orientation="Horizontal"
             Spacing="4">
             <TextBlock
-                Margin="4,0,4,0"
+                Margin="8,0,8,0"
                 VerticalAlignment="Center"
                 Style="{StaticResource SubtitleTextBlockStyle}"
                 Text="{x:Bind ViewModel.Name, Mode=OneWay}"
                 TextTrimming="CharacterEllipsis" />
+
             <Button
                 Width="32"
                 Height="32"
@@ -59,7 +60,7 @@
                 IsEnabled="False"
                 Style="{StaticResource SubtleButtonStyle}"
                 ToolTipService.ToolTip="Undo">
-                <FontIcon FontSize="16" Glyph="&#xE7A7;" />
+                <FontIcon FontSize="14" Glyph="&#xE7A7;" />
             </Button>
             <Button
                 Width="32"
@@ -70,7 +71,7 @@
                 IsEnabled="False"
                 Style="{StaticResource SubtleButtonStyle}"
                 ToolTipService.ToolTip="Redo">
-                <FontIcon FontSize="16" Glyph="&#xE7A6;" />
+                <FontIcon FontSize="14" Glyph="&#xE7A6;" />
             </Button>
         </StackPanel>
 
@@ -78,7 +79,7 @@
         <SelectorBar
             x:Name="Steps"
             Grid.Row="1"
-            Margin="4,0,4,0"
+            Margin="16,0,16,0"
             SelectionChanged="Steps_SelectionChanged">
             <SelectorBarItem Text="Participants">
                 <SelectorBarItem.Icon>
@@ -102,10 +103,9 @@
             </SelectorBarItem>
         </SelectorBar>
 
-        <!--
-            participants: the tools between two lines, the problems and the table in its expanders, and what it shows at the
-            foot; the tools that do not fit go into the "more" menu of their bar
-        -->
+
+        <!--  participants:  -->
+        <!--  the tools, the problems and the table in its expanders, and what it shows at the foot  -->
         <Grid x:Name="ParticipantsPanel" Grid.Row="2">
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto" />
@@ -113,8 +113,9 @@
                 <RowDefinition Height="Auto" />
             </Grid.RowDefinitions>
 
+            <!--  tools: command bar and search box  -->
             <Border
-                Padding="16,1,10,1"
+                Padding="16,1,16,1"
                 BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}"
                 BorderThickness="0,1,0,1">
                 <Grid x:Name="ParticipantToolsGrid" SizeChanged="ParticipantTools_SizeChanged">
@@ -124,7 +125,7 @@
                     </Grid.ColumnDefinitions>
                     <CommandBar
                         x:Name="ParticipantCommands"
-                        Margin="-10,0,0,0"
+                        Margin="0,0,0,0"
                         HorizontalAlignment="Left"
                         DefaultLabelPosition="Right"
                         IsDynamicOverflowEnabled="False">
@@ -178,8 +179,10 @@
                 </Grid>
             </Border>
 
+            <!--  problems and table  -->
             <ScrollViewer Grid.Row="1" Padding="16,0,16,0">
                 <StackPanel Margin="0,0,0,16">
+                    <!--  problem bar, with previous and next problem on its right  -->
                     <Grid Margin="0,16,0,0" Visibility="{x:Bind ViewModel.ParticipantTable.HasProblems, Mode=OneWay}">
                         <InfoBar
                             IsClosable="False"
@@ -214,18 +217,20 @@
                             </Button>
                         </StackPanel>
                     </Grid>
+
+                    <!--  table  -->
                     <controls:DataTableGroups
                         x:Name="ParticipantTables"
-                        Description="One row for each participant and their wishes"
-                        Glyph="&#xE716;"
-                        Title="All participants" />
+                        Title="All participants"
+                        Glyph="&#xE716;" />
                 </StackPanel>
             </ScrollViewer>
 
+            <!--  foot: row count, ticked count and the note on example rows  -->
             <Border
                 Grid.Row="2"
                 Height="37"
-                Padding="20,0,20,1"
+                Padding="16,0,16,1"
                 BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}"
                 BorderThickness="0,1,0,0">
                 <Grid ColumnSpacing="16">
@@ -258,7 +263,10 @@
             </Border>
         </Grid>
 
-        <!--  options: the same, without groups; the counts of the wishes come from the participants  -->
+
+        <!--  options:  -->
+        <!--  the same, without groups  -->
+        <!--  (the counts of the wishes come from the participants)  -->
         <Grid
             x:Name="OptionsPanel"
             Grid.Row="2"
@@ -269,8 +277,9 @@
                 <RowDefinition Height="Auto" />
             </Grid.RowDefinitions>
 
+            <!--  tools: command bar and search box  -->
             <Border
-                Padding="16,1,10,1"
+                Padding="16,1,16,1"
                 BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}"
                 BorderThickness="0,1,0,1">
                 <Grid x:Name="OptionToolsGrid" SizeChanged="OptionTools_SizeChanged">
@@ -280,7 +289,7 @@
                     </Grid.ColumnDefinitions>
                     <CommandBar
                         x:Name="OptionCommands"
-                        Margin="-10,0,0,0"
+                        Margin="0,0,0,0"
                         HorizontalAlignment="Left"
                         DefaultLabelPosition="Right"
                         IsDynamicOverflowEnabled="False">
@@ -325,8 +334,10 @@
                 </Grid>
             </Border>
 
+            <!--  problems and table  -->
             <ScrollViewer Grid.Row="1" Padding="16,0,16,0">
                 <StackPanel Margin="0,0,0,16">
+                    <!--  problem bar, with previous and next problem on its right  -->
                     <Grid Margin="0,16,0,0" Visibility="{x:Bind ViewModel.OptionTable.HasProblems, Mode=OneWay}">
                         <InfoBar
                             IsClosable="False"
@@ -361,18 +372,20 @@
                             </Button>
                         </StackPanel>
                     </Grid>
+
+                    <!--  table  -->
                     <controls:DataTableGroups
                         x:Name="OptionTables"
-                        Description="One row for each option and its seats"
-                        Glyph="&#xE8FD;"
-                        Title="All options" />
+                        Title="All options"
+                        Glyph="&#xE8FD;" />
                 </StackPanel>
             </ScrollViewer>
 
+            <!--  foot: row count, seats and ticked count  -->
             <Border
                 Grid.Row="2"
                 Height="37"
-                Padding="20,0,20,1"
+                Padding="16,0,16,1"
                 BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}"
                 BorderThickness="0,1,0,0">
                 <Grid ColumnSpacing="16">
@@ -402,21 +415,26 @@
             </Border>
         </Grid>
 
-        <!--  lottery: the settings scroll, the run below the separator stays in place  -->
-        <Grid x:Name="LotteryPanel" Grid.Row="2" Visibility="Collapsed">
+
+        <!--  lottery:  -->
+        <!--  (the settings scroll, the run below the separator stays in place)  -->
+        <Grid
+            x:Name="LotteryPanel"
+            Grid.Row="2"
+            Visibility="Collapsed">
             <Grid.RowDefinitions>
                 <RowDefinition Height="*" />
                 <RowDefinition Height="Auto" />
                 <RowDefinition Height="Auto" />
             </Grid.RowDefinitions>
 
-            <!--  the line under the steps, as over the tools of the tables  -->
             <Rectangle
                 Height="1"
                 VerticalAlignment="Top"
                 Fill="{ThemeResource DividerStrokeColorDefaultBrush}"
                 IsHitTestVisible="False" />
 
+            <!--  settings: counts and lottery procedure  -->
             <ScrollViewer>
                 <Grid Padding="16" ColumnSpacing="4">
                     <Grid.ColumnDefinitions>
@@ -431,7 +449,8 @@
                         <RowDefinition Height="Auto" />
                     </Grid.RowDefinitions>
 
-                    <!--  counts, each with its label above it  -->
+                    <!--  counts: priorities and options per participant  -->
+                    <!--  (each with its label above it)  -->
                     <TextBlock
                         Grid.Row="0"
                         Grid.Column="0"
@@ -460,7 +479,8 @@
                         SpinButtonPlacementMode="Inline"
                         Value="{x:Bind ViewModel.OptionsPerParticipant, Mode=TwoWay}" />
 
-                    <!--  the procedure, then whether the leftovers draw for the free seats  -->
+                    <!--  lottery: procedure picker and free seats box  -->
+                    <!--  (the procedure, then whether the leftovers draw for the free seats)  -->
                     <TextBlock
                         Grid.Row="2"
                         Grid.ColumnSpan="2"
@@ -487,18 +507,19 @@
                 </Grid>
             </ScrollViewer>
 
-            <!--  separator  -->
             <Rectangle
                 Grid.Row="1"
                 Height="1"
                 Fill="{ThemeResource DividerStrokeColorDefaultBrush}" />
 
-            <!--  run: allocate, the progress while it runs, or the error; a success moves on to the result  -->
+            <!--  run: allocate button, the progress while it runs, or the error button  -->
+            <!--  (a success moves on to the result)  -->
             <Grid
                 x:Name="RunArea"
                 Grid.Row="2"
                 Padding="16">
 
+                <!--  allocate button  -->
                 <Button
                     HorizontalAlignment="Stretch"
                     VerticalAlignment="Stretch"
@@ -507,6 +528,7 @@
                     Style="{StaticResource AccentButtonStyle}"
                     Visibility="{x:Bind ViewModel.IsIdle, Mode=OneWay}" />
 
+                <!--  progress  -->
                 <StackPanel
                     HorizontalAlignment="Center"
                     VerticalAlignment="Center"
@@ -520,7 +542,8 @@
                     <TextBlock VerticalAlignment="Center" Text="Allocating..." />
                 </StackPanel>
 
-                <!--  error, with the message beside the glyph; a click brings allocate back  -->
+                <!--  error button: the message beside the glyph  -->
+                <!--  (a click brings allocate back)  -->
                 <Button
                     HorizontalAlignment="Stretch"
                     VerticalAlignment="Stretch"
@@ -564,8 +587,14 @@
             </Grid>
         </Grid>
 
-            <!--  result: the summary and the list scroll, the export below the separator stays in place  -->
-        <Grid x:Name="ResultPanel" Grid.Row="2" Visibility="Collapsed">
+
+        <!--  result:  -->
+        <!--  the summary and the list scroll  -->
+        <!--  (the export below the separator stays in place)  -->
+        <Grid
+            x:Name="ResultPanel"
+            Grid.Row="2"
+            Visibility="Collapsed">
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto" />
                 <RowDefinition Height="*" />
@@ -573,13 +602,13 @@
                 <RowDefinition Height="Auto" />
             </Grid.RowDefinitions>
 
-            <!--  the line under the steps, as over the tools of the tables  -->
             <Rectangle
                 Height="1"
                 VerticalAlignment="Top"
                 Fill="{ThemeResource DividerStrokeColorDefaultBrush}"
                 IsHitTestVisible="False" />
 
+            <!--  hint before the first run, then the summary  -->
             <TextBlock
                 Margin="20,16,20,4"
                 Foreground="{ThemeResource TextFillColorTertiaryBrush}"
@@ -592,7 +621,11 @@
                 Text="{x:Bind ViewModel.ResultSummary, Mode=OneWay}"
                 TextWrapping="Wrap"
                 Visibility="{x:Bind ViewModel.HasResult, Mode=OneWay}" />
-            <!--  flush with the panel; the rows have their hover box at the page inset and their text 4 inside it  -->
+
+            <!--  result list  -->
+            <!--
+                (flush with the panel; the rows have their hover box at the page inset and their text 4 inside it)
+            -->
             <ListView
                 Grid.Row="1"
                 Padding="12,0,12,0"
@@ -607,7 +640,6 @@
                 </ListView.ItemContainerStyle>
             </ListView>
 
-            <!--  separator  -->
             <Rectangle
                 Grid.Row="2"
                 Height="1"
