@@ -1,7 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Collections.Specialized;
-using System.ComponentModel;
 using System.Globalization;
 using System.Linq;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -11,11 +9,8 @@ using FluentAllocation.ViewModels.Table;
 namespace FluentAllocation.ViewModels
 {
     // the participant table:
-    // the editable participants with their attributes and priorities, checked on every edit against the options
-    //
-    // --- revisit: participant table, not yet saved ---
-    // the edits of #38 stay in memory and are not yet written to the project, and there is no undo; the project
-    // file takes the rows once the table is accepted
+    // the editable participants with their attributes and priorities, checked on every edit against the options;
+    // Edited tells the project to save the rows
     public partial class ParticipantTableViewModel : ObservableObject
     {
         // === fields ===
@@ -23,15 +18,26 @@ namespace FluentAllocation.ViewModels
         private const int FixedColumns = 2; // Id and Name
 
         private IReadOnlyList<(int Id, string Name)> _options = []; // what a priority may name
-        private bool _checking; // a check marks cells, which must not start another one
-        private bool _loading; // the rows of a load are checked once at its end, not one by one
 
 
         public ParticipantTableViewModel()
         {
             Table = new TableModel("participant", "participants", NewRow);
-            Table.Rows.CollectionChanged += Rows_CollectionChanged;
+            Table.Edited += () =>
+            {
+                Check();
+                Edited?.Invoke();
+            };
         }
+
+
+        // === events ===
+
+        // the user changed the rows, once per change; the project saves them
+        public event Action? Edited;
+
+        // after every check, so the options can count the wishes again
+        public event Action? Checked;
 
 
         // === state ===
@@ -39,7 +45,9 @@ namespace FluentAllocation.ViewModels
         // Id, Name, the attributes, then Priority 1 to n; a cell of a row has the index of its column here
         public TableModel Table { get; }
 
-        public int AttributeCount { get; private set; }
+        public IReadOnlyList<string> AttributeNames { get; private set; } = [];
+
+        public int AttributeCount => AttributeNames.Count;
 
         [ObservableProperty]
         [NotifyPropertyChangedFor(nameof(HasProblems))]
@@ -50,72 +58,71 @@ namespace FluentAllocation.ViewModels
 
         public bool HasProblems => ProblemSummary.Length > 0;
 
-        // true while the table shows the made up rows of an empty project
-        [ObservableProperty]
-        public partial bool IsExample { get; set; }
-
         public bool IsPriorityColumn(int index) => index >= FixedColumns + AttributeCount;
 
 
         // === loading ===
 
-        public void Load(Project? project)
+        // the rows of the project; keepView, after an undo, leaves the search, the sort and the filters as they are
+        // while the columns stay the same
+        public void Load(Project? project, bool keepView = false)
         {
-            IsExample = false;
-            _loading = true;
+            ProjectData data = project?.Data ?? ProjectData.Empty;
+            AttributeNames = data.AttributeNames;
+            int priorityColumns = PriorityColumnsFor(project);
 
-            if (project != null && project.Input.Participants.Count > 0)
+            _options = data.Options
+                .Where(option => ProjectData.TryWhole(option.Id, out _))
+                .Select(option => (int.Parse(option.Id.Trim(), NumberStyles.Integer, CultureInfo.CurrentCulture), option.Name.Text.Trim()))
+                .ToList();
+            List<string> optionNames = [.. _options.Select(option => option.Name).Where(name => name.Length > 0)];
+            List<TableColumn> columns = Columns(data.AttributeNames, priorityColumns, optionNames);
+
+            IEnumerable<TableRow> rows = data.Participants.Select(participant =>
             {
-                AllocationInput input = project.Input;
-                _options = input.Options.Select(option => (option.Id, option.Name.Text)).ToList();
-                AttributeCount = input.AttributeNames.Count;
-                int priorityColumns = Math.Max(project.Rules.PriorityCount, input.Participants.Select(p => p.Priorities.Count).DefaultIfEmpty(0).Max());
-
-                Dictionary<int, string> names = input.Options.ToDictionary(option => option.Id, option => option.Name.Text);
-                List<string> optionNames = [.. input.Options.Select(option => option.Name.Text).Where(name => name.Length > 0)];
-                Table.SetColumns(Columns(input.AttributeNames, priorityColumns, optionNames));
-
-                Table.SetRows(input.Participants.Select(participant =>
+                var cells = new List<TableCell> { new TableCell(participant.Id), new TableCell(participant.Name.Text, participant.Name) };
+                cells.AddRange(data.AttributeNames.Select((_, index) =>
                 {
-                    var cells = new List<string> { participant.Id.ToString(CultureInfo.CurrentCulture), participant.Name.Text };
-                    cells.AddRange(input.AttributeNames.Select(name => participant.Attributes[name].Text));
-                    cells.AddRange(Enumerable.Range(0, priorityColumns).Select(rank => rank < participant.Priorities.Count ? names[participant.Priorities[rank]] : string.Empty));
-                    return new TableRow(cells);
+                    SheetValue value = index < participant.Attributes.Count ? participant.Attributes[index] : SheetValue.Empty;
+                    return new TableCell(value.Text, value);
                 }));
+                cells.AddRange(Enumerable.Range(0, priorityColumns).Select(rank => new TableCell(rank < participant.Priorities.Count ? participant.Priorities[rank] : string.Empty)));
+                return new TableRow(cells);
+            });
+
+            if (keepView && columns.Select(column => column.Header).SequenceEqual(Table.Columns.Select(column => column.Header)))
+            {
+                foreach (TableColumn column in Table.Columns.Where(column => column.Kind == TableColumnKind.Choice)) column.Choices = optionNames;
+                Table.ReplaceRows(rows);
             }
             else
             {
-                LoadExamples();
+                Table.SetColumns(columns);
+                Table.SetRows(rows);
             }
 
-            _loading = false;
             Check();
         }
 
-        // an empty project shows made up rows, so the table can be looked at; one priority names a missing option and
-        // one repeats an earlier one, so both marks show
-        private void LoadExamples()
+        // as many as the count of priorities asks for, more where a participant has more
+        public static int PriorityColumnsFor(Project? project)
         {
-            IsExample = true;
-            string[] weeks = ["Week 28", "Week 29", "Week 30", "Week 31", "Week 32", "Week 33"];
-            _options = weeks.Select((name, index) => (index + 1, name)).ToList();
-            AttributeCount = 1;
-            Table.SetColumns(Columns(new[] { "Department" }, 3, weeks));
+            if (project == null) return 0;
+            return Math.Max(project.Rules.PriorityCount, project.Data.Participants.Select(participant => participant.Priorities.Count).DefaultIfEmpty(0).Max());
+        }
 
-            string[][] examples =
-            [
-                ["1", "Alex Baker", "Sales", "Week 31", "Week 32", "Week 30"],
-                ["2", "Sam Carter", "Support", "Week 32", "Week 33", "Week 28"],
-                ["3", "Jordan Ellis", "Finance", "Week 28", "Week 31", "Week 32"],
-                ["4", "Taylor Grant", "Sales", "Week 31", "Week 40", "Week 33"],
-                ["5", "Morgan Reed", "Support", "Week 33", "Week 28", "Week 31"],
-                ["6", "Casey Hill", "Sales", "Week 28", "Week 30", "Week 28"],
-                ["7", "Riley Moss", "Finance", "Week 29", "Week 31", "Week 32"],
-                ["8", "Jamie Park", "Support", "Week 30", "Week 28", "Week 31"],
-                ["9", "Drew Quinn", "Sales", "Week 32", "Week 31", "Week 30"],
-                ["10", "Avery Stone", "Finance", "Week 31", "Week 33", "Week 32"]
-            ];
-            Table.SetRows(examples.Select(cells => new TableRow(cells)));
+        public int PriorityColumnCount => Table.Columns.Count - FixedColumns - AttributeCount;
+
+        // the rows as the project keeps them: every cell as typed, the priorities without the empty ranks at the end
+        public IReadOnlyList<ParticipantEntry> Entries()
+        {
+            int first = FixedColumns + AttributeCount;
+            return Table.Rows.Select(row =>
+            {
+                List<string> priorities = [.. row.Cells.Skip(first).Select(cell => cell.Text)];
+                while (priorities.Count > 0 && priorities[^1].Trim().Length == 0) priorities.RemoveAt(priorities.Count - 1);
+                return new ParticipantEntry(row.Cells[0].Text, row.Cells[1].Value, row.Cells.Skip(FixedColumns).Take(AttributeCount).Select(cell => cell.Value).ToList(), priorities);
+            }).ToList();
         }
 
         // the Id narrow, the name wide; first cut
@@ -146,7 +153,6 @@ namespace FluentAllocation.ViewModels
         // every cell again after any edit; a first cut, a table of thousands wants only the touched row and its Id
         public void Check()
         {
-            _checking = true;
             int errors = 0, warnings = 0;
 
             Dictionary<string, int> idCounts = Table.Rows
@@ -174,12 +180,8 @@ namespace FluentAllocation.ViewModels
                 (0, _) => $"{Count(warnings, "warning")}. Warnings do not stop the allocation.",
                 _ => $"{Count(errors, "error")}, {Count(warnings, "warning")}. Errors stop the allocation; warnings do not."
             };
-            _checking = false;
             Checked?.Invoke();
         }
-
-        // after every check, so the options can count the wishes again
-        public event Action? Checked;
 
         private (CellSeverity, string?) CheckCell(TableRow row, int index, Dictionary<string, int> idCounts)
         {
@@ -250,28 +252,6 @@ namespace FluentAllocation.ViewModels
 
 
         // === private helpers ===
-
-        private void Rows_CollectionChanged(object? sender, NotifyCollectionChangedEventArgs e)
-        {
-            if (e.OldItems != null) foreach (TableRow row in e.OldItems) Unwatch(row);
-            if (e.NewItems != null) foreach (TableRow row in e.NewItems) Watch(row);
-            if (!_checking && !_loading) Check();
-        }
-
-        private void Watch(TableRow row)
-        {
-            foreach (TableCell cell in row.Cells) cell.PropertyChanged += Cell_PropertyChanged;
-        }
-
-        private void Unwatch(TableRow row)
-        {
-            foreach (TableCell cell in row.Cells) cell.PropertyChanged -= Cell_PropertyChanged;
-        }
-
-        private void Cell_PropertyChanged(object? sender, PropertyChangedEventArgs e)
-        {
-            if (!_checking && e.PropertyName == nameof(TableCell.Text)) Check();
-        }
 
         private static string Count(int count, string one) => count == 1 ? $"1 {one}" : $"{count} {one}s";
     }

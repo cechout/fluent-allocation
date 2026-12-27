@@ -9,9 +9,12 @@ namespace FluentAllocation.Persistence.Models
     //
     // every class keeps the fields it does not know in Unknown and writes them back, so a file saved by a newer
     // version survives being opened and saved by an older one
+    //
+    // format 2 keeps the tables as typed: Ids, capacities and priorities are text; format 1 had them as numbers and
+    // named a priority by the Id of its option
     public class ProjectFileData
     {
-        public const int CurrentFormatVersion = 1;
+        public const int CurrentFormatVersion = 2;
 
         public int FormatVersion { get; set; } = CurrentFormatVersion;
         public List<string> AttributeNames { get; set; } = [];
@@ -26,10 +29,10 @@ namespace FluentAllocation.Persistence.Models
 
     public class ParticipantData
     {
-        public int Id { get; set; }
+        public string Id { get; set; } = string.Empty;
         public CellData Name { get; set; } = new CellData();
         public Dictionary<string, CellData> Attributes { get; set; } = [];
-        public List<int> Priorities { get; set; } = [];
+        public List<string> Priorities { get; set; } = [];
 
         [JsonExtensionData]
         public Dictionary<string, JsonElement>? Unknown { get; set; }
@@ -37,9 +40,9 @@ namespace FluentAllocation.Persistence.Models
 
     public class OptionData
     {
-        public int Id { get; set; }
+        public string Id { get; set; } = string.Empty;
         public CellData Name { get; set; } = new CellData();
-        public int Capacity { get; set; }
+        public string Capacity { get; set; } = string.Empty;
 
         [JsonExtensionData]
         public Dictionary<string, JsonElement>? Unknown { get; set; }
@@ -81,6 +84,10 @@ namespace FluentAllocation.Persistence.Models
     {
         public Dictionary<int, List<int>> Assignments { get; set; } = [];
         public List<int> Unallocated { get; set; } = [];
+
+        // the participants or the options were edited after the run
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+        public bool DataChanged { get; set; }
 
         [JsonExtensionData]
         public Dictionary<string, JsonElement>? Unknown { get; set; }

@@ -87,8 +87,9 @@ FluentAllocation/
 ├── Engines/      the allocation, UI-free: SourceWorkbookReader (which also finds the layout of a workbook),
 │                 CsvSource (two csv files as a workbook), AllocationEngine, ResultWorkbookWriter, ResultCsvWriter
 ├── Models/       Participant, Option, SheetValue, AllocationInput, AllocationRules, SourceLayout, Project (the
-│                 data, the rules and the last result), AllocationResult, AllocationException (a message meant
-│                 for the user)
+│                 data, the rules and the last result), ProjectData (the tables as typed, read into an
+│                 AllocationInput for a run), ProjectResult (the last run by Id), AllocationResult,
+│                 AllocationException (a message meant for the user)
 ├── Persistence/  what survives a restart, as json under %LocalAppData%\FluentAllocation, or in a Persistence
 │                 folder next to the exe in the portable build:
 │   ├── Models/   the file shapes, whose initial values are the defaults: AppSettingsData, and ProjectFileData,
@@ -97,7 +98,8 @@ FluentAllocation/
 │                 recent projects), and ProjectFile, which reads and writes a project file
 ├── Properties/   PublishProfiles, launchSettings
 ├── Services/     IFileDialogService and the Windows App SDK pickers behind it, so no view model touches a
-│                 picker; ProjectSession, the project open in one tab, saved after every change
+│                 picker; ProjectSession, the project open in one tab, saved after every change, with one undo
+│                 stack for all of it
 ├── ViewModels/   StartViewModel (new, open, import, recent), ImportViewModel (the import dialog),
 │                 ProjectViewModel (the steps of a project and one run at a time, on the thread pool),
 │                 ParticipantTableViewModel, OptionTableViewModel and TableCell (the editable tables, checked on

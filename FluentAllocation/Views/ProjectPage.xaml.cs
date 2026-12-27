@@ -8,6 +8,7 @@ using FluentAllocation.ViewModels.Table;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Controls.Primitives;
+using Microsoft.UI.Xaml.Input;
 using Windows.ApplicationModel.DataTransfer;
 
 namespace FluentAllocation.Views
@@ -59,6 +60,21 @@ namespace FluentAllocation.Views
         public InfoBarSeverity ExportSeverity(bool failed) => failed ? InfoBarSeverity.Error : InfoBarSeverity.Success;
 
         public InfoBarSeverity ProblemSeverity(bool hasErrors) => hasErrors ? InfoBarSeverity.Error : InfoBarSeverity.Warning;
+
+
+        // === undo ===
+
+        private void Undo_Invoked(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs args) => Run(ViewModel.UndoCommand, args);
+
+        private void Redo_Invoked(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs args) => Run(ViewModel.RedoCommand, args);
+
+        // not while a text box has the focus, which undoes its own typing
+        private void Run(System.Windows.Input.ICommand command, KeyboardAcceleratorInvokedEventArgs args)
+        {
+            if (FocusManager.GetFocusedElement(XamlRoot) is TextBox) return;
+            args.Handled = true;
+            if (command.CanExecute(null)) command.Execute(null);
+        }
 
 
         // === steps ===

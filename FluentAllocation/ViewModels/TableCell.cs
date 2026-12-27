@@ -1,4 +1,5 @@
 using CommunityToolkit.Mvvm.ComponentModel;
+using FluentAllocation.Models;
 
 namespace FluentAllocation.ViewModels
 {
@@ -12,7 +13,16 @@ namespace FluentAllocation.ViewModels
     // one editable cell of a table: its text and, after a check, what is wrong with it
     public partial class TableCell : ObservableObject
     {
-        public TableCell(string text) => Text = text;
+        public TableCell(string text, SheetValue? source = null)
+        {
+            Text = text;
+            Source = source;
+        }
+
+        // the imported value the text came from, so a number or a date stays one while its text is not changed
+        public SheetValue? Source { get; }
+
+        public SheetValue Value => Source != null && Source.Text == Text ? Source : Text.Length == 0 ? SheetValue.Empty : new SheetValue(Text, Text);
 
         [ObservableProperty]
         public partial string Text { get; set; }

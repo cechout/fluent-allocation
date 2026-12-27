@@ -1,7 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Collections.Specialized;
-using System.ComponentModel;
 using System.Globalization;
 using System.Linq;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -13,9 +11,6 @@ namespace FluentAllocation.ViewModels
     // the options table:
     // the editable options, checked on every edit; the two counts are worked out from the priorities of the
     // participant table
-    //
-    // --- revisit: option table, not yet saved ---
-    // the edits of #38 stay in memory like the participants, until the project file takes the tables
     public partial class OptionTableViewModel : ObservableObject
     {
         // === fields ===
@@ -26,8 +21,6 @@ namespace FluentAllocation.ViewModels
         private const int FirstChoicesColumn = 3;
         private const int AllWishesColumn = 4;
 
-        private bool _checking; // a check marks cells, which must not start another one
-        private bool _loading; // the rows of a load are checked once at its end
         private IReadOnlyList<IReadOnlyList<string>> _priorities = [];
         private int _participants;
 
@@ -43,8 +36,21 @@ namespace FluentAllocation.ViewModels
                 new TableColumn("First choices", FirstChoicesColumn, 1, isReadOnly: true, alignRight: true, startsGroup: true),
                 new TableColumn("All wishes", AllWishesColumn, 1, isReadOnly: true, alignRight: true)
             });
-            Table.Rows.CollectionChanged += Rows_CollectionChanged;
+            Table.Edited += () =>
+            {
+                Check();
+                Edited?.Invoke();
+            };
         }
+
+
+        // === events ===
+
+        // the user changed the rows, once per change; the project saves them
+        public event Action? Edited;
+
+        // the options a priority may name changed
+        public event Action? OptionsChanged;
 
 
         // === state ===
@@ -64,32 +70,29 @@ namespace FluentAllocation.ViewModels
         [ObservableProperty]
         public partial string SeatsText { get; set; } = string.Empty;
 
-        // the options a priority may name, those with a whole Id or a name; raised when they change
+        // the options a priority may name, those with a whole Id
         public IReadOnlyList<(int Id, string Name)> Options { get; private set; } = [];
-
-        public event Action? OptionsChanged;
 
 
         // === loading ===
 
-        public void Load(Project? project)
+        // the rows of the project; keepView, after an undo, leaves the search, the sort and the filters as they are
+        public void Load(Project? project, bool keepView = false)
         {
-            _loading = true;
-            if (project != null && project.Input.Participants.Count > 0)
+            IEnumerable<TableRow> rows = (project?.Data ?? ProjectData.Empty).Options.Select(option => new TableRow(new[]
             {
-                Table.SetRows(project.Input.Options.Select(option => Row(option.Id.ToString(CultureInfo.CurrentCulture), option.Name.Text, option.Capacity.ToString(CultureInfo.CurrentCulture))));
-            }
-            else
-            {
-                // the options of the example participants; one capacity is not a number, so its mark shows
-                Table.SetRows(new[]
-                {
-                    Row("1", "Week 28", "3"), Row("2", "Week 29", "2"), Row("3", "Week 30", "4"),
-                    Row("4", "Week 31", "four"), Row("5", "Week 32", "3"), Row("6", "Week 33", "3")
-                });
-            }
-            _loading = false;
+                new TableCell(option.Id), new TableCell(option.Name.Text, option.Name), new TableCell(option.Capacity),
+                new TableCell(string.Empty), new TableCell(string.Empty)
+            }));
+            if (keepView) Table.ReplaceRows(rows);
+            else Table.SetRows(rows);
             Check();
+        }
+
+        // the rows as the project keeps them, every cell as typed
+        public IReadOnlyList<OptionEntry> Entries()
+        {
+            return Table.Rows.Select(row => new OptionEntry(row.Cells[IdColumn].Text, row.Cells[NameColumn].Value, row.Cells[CapacityColumn].Text)).ToList();
         }
 
         private static TableRow Row(string id, string name, string capacity) => new(new[] { id, name, capacity, string.Empty, string.Empty });
@@ -140,7 +143,6 @@ namespace FluentAllocation.ViewModels
 
         public void Check()
         {
-            _checking = true;
             int errors = 0;
 
             Dictionary<string, int> ids = Counts(IdColumn);
@@ -160,7 +162,6 @@ namespace FluentAllocation.ViewModels
             ProblemSummary = errors == 0 ? string.Empty : $"{Count(errors, "error")}. Errors stop the allocation.";
             UpdateCounts();
             UpdateSeats(_participants);
-            _checking = false;
 
             List<(int Id, string Name)> options = [];
             foreach (TableRow row in Table.Rows)
@@ -206,28 +207,6 @@ namespace FluentAllocation.ViewModels
 
 
         // === private helpers ===
-
-        private void Rows_CollectionChanged(object? sender, NotifyCollectionChangedEventArgs e)
-        {
-            if (e.OldItems != null) foreach (TableRow row in e.OldItems) Watch(row, false);
-            if (e.NewItems != null) foreach (TableRow row in e.NewItems) Watch(row, true);
-            if (!_checking && !_loading) Check();
-        }
-
-        // the counts are written by the table itself, so only the typed cells start a check
-        private void Watch(TableRow row, bool on)
-        {
-            foreach (int index in new[] { IdColumn, NameColumn, CapacityColumn })
-            {
-                if (on) row.Cells[index].PropertyChanged += Cell_PropertyChanged;
-                else row.Cells[index].PropertyChanged -= Cell_PropertyChanged;
-            }
-        }
-
-        private void Cell_PropertyChanged(object? sender, PropertyChangedEventArgs e)
-        {
-            if (!_checking && e.PropertyName == nameof(TableCell.Text)) Check();
-        }
 
         private static string Count(int count, string one) => count == 1 ? $"1 {one}" : $"{count} {one}s";
     }

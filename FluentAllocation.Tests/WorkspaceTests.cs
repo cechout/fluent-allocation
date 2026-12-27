@@ -73,8 +73,8 @@ namespace FluentAllocation.Tests
             Assert.Equal("staff", _session.Name);
             Assert.True(File.Exists(InFolder("staff.allocation")));
             Assert.Equal("save Project staff", _dialogs.Calls.Last());
-            Assert.Equal(new[] { "Ada", "Ben" }, _project.Participants.Select(row => row.Title));
-            Assert.Equal("Id 1 · North · Wishes: Art", _project.Participants[0].Detail);
+            Assert.Equal(new[] { "1", "Ada", "North", "Art" }, _project.ParticipantTable.Table.Rows[0].Cells.Select(cell => cell.Text));
+            Assert.Equal(new[] { "Ada", "Ben" }, _project.ParticipantTable.Table.Rows.Select(row => row.Cells[1].Text));
             Assert.Equal(1, _project.PriorityCount);
             Assert.Equal(new[] { "staff" }, _start.RecentProjects.Select(item => item.Name));
             Assert.Equal("Today, " + new DateTime(2026, 12, 25, 10, 0, 0).ToString("t"), _start.RecentProjects[0].OpenedLabel);
@@ -96,8 +96,10 @@ namespace FluentAllocation.Tests
             await _start.NewProjectCommand.ExecuteAsync(null);
 
             Assert.True(File.Exists(InFolder("empty.allocation")));
-            Assert.Empty(_project.Participants);
-            Assert.Equal("0 participants", _project.ParticipantsSummary);
+            Assert.Empty(_project.ParticipantTable.Table.Rows);
+            Assert.True(_project.ParticipantTable.Table.IsEmpty);
+            Assert.Equal(new[] { "Id", "Name", "Priority 1", "Priority 2", "Priority 3" }, _project.ParticipantTable.Table.Columns.Select(column => column.Header));
+            Assert.Empty(_project.OptionTable.Table.Rows);
         }
 
         [Fact]
@@ -206,6 +208,146 @@ namespace FluentAllocation.Tests
             Assert.Equal(0, _project.SelectedTabIndex);
             Assert.False(_project.HasResult);
             Assert.Equal(new[] { "empty", "staff" }, _start.RecentProjects.Select(item => item.Name));
+        }
+
+
+        // === editing and undo ===
+
+        private static Project Saved(string path) => ProjectFile.Load(path).Project;
+
+        [Fact]
+        public async Task AnEditIsSavedAsTyped()
+        {
+            await Import();
+
+            _project.OptionTable.Table.Rows[1].Cells[2].Text = "four";
+            _project.ParticipantTable.Table.Rows[1].Cells[3].Text = "Music";
+
+            Project saved = Saved(InFolder("staff.allocation"));
+            Assert.Equal("four", saved.Data.Options[1].Capacity);
+            Assert.Equal(new[] { "Music" }, saved.Data.Participants[1].Priorities);
+            Assert.True(_project.OptionTable.HasErrors);
+        }
+
+        // a number imported stays a number while its text is the same, and an edited one becomes text
+        [Fact]
+        public async Task AnUntouchedCellKeepsItsType()
+        {
+            await Import();
+
+            _project.ParticipantTable.Table.Rows[0].Cells[2].Text = "East";
+
+            Project saved = Saved(InFolder("staff.allocation"));
+            Assert.Equal("East", saved.Data.Participants[0].Attributes[0].Text);
+            Assert.Equal("Ada", saved.Data.Participants[0].Name.Text);
+        }
+
+        [Fact]
+        public async Task APasteIsOneStepToUndo()
+        {
+            await Import();
+
+            _project.OptionTable.Table.Paste(0, 1, "Drawing\t3\nSinging\t4\nDance\t5");
+
+            Assert.Equal(3, _project.OptionTable.Table.Rows.Count);
+            Assert.True(_project.CanUndo);
+            _project.UndoCommand.Execute(null);
+
+            Assert.Equal(new[] { "Art", "Music" }, _project.OptionTable.Table.Rows.Select(row => row.Cells[1].Text));
+            Assert.Equal(new[] { "Art", "Music" }, Saved(InFolder("staff.allocation")).Data.Options.Select(option => option.Name.Text));
+            Assert.False(_project.CanUndo);
+            Assert.True(_project.CanRedo);
+        }
+
+        [Fact]
+        public async Task RedoPutsTheChangeBackAndANewEditDropsIt()
+        {
+            await Import();
+            _project.OptionTable.Table.Rows[0].Cells[1].Text = "Painting";
+            _project.UndoCommand.Execute(null);
+
+            _project.RedoCommand.Execute(null);
+            Assert.Equal("Painting", _project.OptionTable.Table.Rows[0].Cells[1].Text);
+
+            _project.UndoCommand.Execute(null);
+            _project.OptionTable.Table.Rows[1].Cells[2].Text = "2";
+            Assert.False(_project.CanRedo);
+        }
+
+        // a renamed option is checked against again, so the priority naming the old name turns red and back
+        [Fact]
+        public async Task UndoChecksTheTablesAgain()
+        {
+            await Import();
+
+            _project.OptionTable.Table.Rows[0].Cells[1].Text = "Painting";
+            Assert.True(_project.ParticipantTable.HasErrors);
+
+            _project.UndoCommand.Execute(null);
+            Assert.False(_project.ParticipantTable.HasErrors);
+        }
+
+        [Fact]
+        public async Task UndoReachesTheSettingsToo()
+        {
+            await Import();
+
+            _project.FillFreeSeats = true;
+            _project.UndoCommand.Execute(null);
+
+            Assert.False(_project.FillFreeSeats);
+            Assert.False(Saved(InFolder("staff.allocation")).Rules.FillFreeSeats);
+        }
+
+        [Fact]
+        public async Task MorePrioritiesAddTheirColumns()
+        {
+            await Import();
+
+            _project.PriorityCount = 3;
+
+            Assert.Equal(3, _project.ParticipantTable.PriorityColumnCount);
+            _project.UndoCommand.Execute(null);
+            Assert.Equal(1, _project.ParticipantTable.PriorityColumnCount);
+        }
+
+        [Fact]
+        public async Task ErrorsStopTheRun()
+        {
+            await Import();
+            _project.ParticipantTable.Table.Rows[0].Cells[0].Text = "x";
+
+            await _project.AllocateCommand.ExecuteAsync(null);
+
+            Assert.True(_project.IsFailed);
+            Assert.False(_project.HasResult);
+        }
+
+        // the result stays after an edit, says the data changed, and drops a participant that is gone
+        [Fact]
+        public async Task AnEditKeepsTheResultWithANote()
+        {
+            await Import();
+            await _project.AllocateCommand.ExecuteAsync(null);
+
+            _project.ParticipantTable.Table.Rows[1].IsChecked = true;
+            _project.ParticipantTable.Table.RemoveChecked();
+
+            Assert.True(_project.HasResult);
+            Assert.Single(_project.ResultRows);
+            Assert.EndsWith("The participants or the options changed since; allocate again to include the changes.", _project.ResultSummary);
+            Assert.True(Saved(InFolder("staff.allocation")).Result!.DataChanged);
+        }
+
+        [Fact]
+        public async Task OpeningAProjectStartsANewHistory()
+        {
+            await Import();
+            _project.FillFreeSeats = true;
+
+            _session.Open(InFolder("staff.allocation"));
+
+            Assert.False(_project.CanUndo);
         }
     }
 }

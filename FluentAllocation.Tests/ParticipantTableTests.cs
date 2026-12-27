@@ -93,14 +93,25 @@ namespace FluentAllocation.Tests
         }
 
         [Fact]
-        public void AnEmptyProjectShowsExampleRowsWithOneErrorAndOneWarning()
+        public void AnEmptyProjectHasNoRows()
         {
             var table = new ParticipantTableViewModel();
             table.Load(Project.Empty);
 
-            Assert.True(table.IsExample);
-            Assert.Equal(10, table.Table.Rows.Count);
-            Assert.Equal("1 error, 1 warning. Errors stop the allocation; warnings do not.", table.ProblemSummary);
+            Assert.True(table.Table.IsEmpty);
+            Assert.False(table.HasProblems);
+        }
+
+        [Fact]
+        public void TheEntriesAreTheCellsAsTyped()
+        {
+            ParticipantTableViewModel table = Table();
+            table.Table.Rows[1].Cells[0].Text = "two";
+
+            Assert.Equal(new[] { "Art", "Music" }, table.Entries()[0].Priorities);
+            Assert.Equal(new[] { "Music" }, table.Entries()[1].Priorities);
+            Assert.Equal("two", table.Entries()[1].Id);
+            Assert.Equal("South", table.Entries()[1].Attributes[0].Text);
         }
     }
 }

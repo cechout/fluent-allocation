@@ -209,5 +209,43 @@ namespace FluentAllocation.Tests
             Assert.Equal("7", table.VisibleRows[1].Cells[0].Text);
             Assert.Equal("1", table.VisibleRows[2].Cells[0].Text);
         }
+
+        // a typed cell, a paste, a clear, an added row and a removal are one change each; a load is none
+        [Fact]
+        public void EveryChangeOfTheUserIsEditedOnce()
+        {
+            TableModel table = Table();
+            int edits = 0;
+            table.Edited += () => edits++;
+
+            table.Rows[0].Cells[1].Text = "Clea";
+            Assert.Equal(1, edits);
+
+            table.Paste(0, 0, "1\tA\n2\tB\n3\tC\n4\tD");
+            Assert.Equal(2, edits);
+            Assert.Equal(4, table.Rows.Count);
+
+            table.Clear(new TableRange(0, 0, 1, 2));
+            table.AddRow();
+            table.Rows[0].IsChecked = true;
+            table.RemoveChecked();
+            Assert.Equal(5, edits);
+
+            table.ReplaceRows(new[] { new TableRow(new[] { "1", "x", "y" }) });
+            Assert.Equal(5, edits);
+        }
+
+        // the search stays when the rows come back from an undo
+        [Fact]
+        public void ReplacedRowsKeepTheSearch()
+        {
+            TableModel table = Table();
+            table.SearchText = "north";
+
+            table.ReplaceRows(new[] { new TableRow(new[] { "1", "Ben", "North" }), new TableRow(new[] { "2", "Ada", "South" }) });
+
+            Assert.Equal("north", table.SearchText);
+            Assert.Equal(new[] { "Ben" }, Names(table));
+        }
     }
 }

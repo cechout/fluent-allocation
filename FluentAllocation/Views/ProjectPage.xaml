@@ -28,6 +28,23 @@
         </ResourceDictionary>
     </Page.Resources>
 
+    <!--  undo and redo of the whole project  -->
+    <!--  (a text box that has the focus undoes its own typing)  -->
+    <Page.KeyboardAccelerators>
+        <KeyboardAccelerator
+            Key="Z"
+            Invoked="Undo_Invoked"
+            Modifiers="Control" />
+        <KeyboardAccelerator
+            Key="Y"
+            Invoked="Redo_Invoked"
+            Modifiers="Control" />
+        <KeyboardAccelerator
+            Key="Z"
+            Invoked="Redo_Invoked"
+            Modifiers="Control,Shift" />
+    </Page.KeyboardAccelerators>
+
     <!--  a project in its tab:  -->
     <!--  its name with undo and redo, the four steps in a selector bar, and the step shown under it  -->
     <!--  the tables of the first two steps scroll between their command bar and their foot, flush with the tab  -->
@@ -39,7 +56,6 @@
         </Grid.RowDefinitions>
 
         <!--  file title, with undo and redo right of it  -->
-        <!--  (a first cut, both wait for the undo of a later step)  -->
         <StackPanel
             Padding="16,12,16,0"
             Orientation="Horizontal"
@@ -57,7 +73,7 @@
                 Padding="0"
                 AutomationProperties.AcceleratorKey="Control+Z"
                 AutomationProperties.Name="Undo"
-                IsEnabled="False"
+                Command="{x:Bind ViewModel.UndoCommand}"
                 Style="{StaticResource SubtleButtonStyle}"
                 ToolTipService.ToolTip="Undo">
                 <FontIcon FontSize="14" Glyph="&#xE7A7;" />
@@ -68,7 +84,7 @@
                 Padding="0"
                 AutomationProperties.AcceleratorKey="Control+Y"
                 AutomationProperties.Name="Redo"
-                IsEnabled="False"
+                Command="{x:Bind ViewModel.RedoCommand}"
                 Style="{StaticResource SubtleButtonStyle}"
                 ToolTipService.ToolTip="Redo">
                 <FontIcon FontSize="14" Glyph="&#xE7A6;" />
@@ -256,9 +272,9 @@
                         VerticalAlignment="Center"
                         Foreground="{ThemeResource TextFillColorTertiaryBrush}"
                         Style="{StaticResource CaptionTextBlockStyle}"
-                        Text="Example rows to try the table with; they are not part of the project."
+                        Text="No participants yet; add them, or paste rows copied from a spreadsheet."
                         TextTrimming="CharacterEllipsis"
-                        Visibility="{x:Bind ViewModel.ParticipantTable.IsExample, Mode=OneWay}" />
+                        Visibility="{x:Bind ViewModel.ParticipantTable.Table.IsEmpty, Mode=OneWay}" />
                 </Grid>
             </Border>
         </Grid>
@@ -411,6 +427,15 @@
                         Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                         Style="{StaticResource CaptionTextBlockStyle}"
                         Text="{x:Bind ViewModel.OptionTable.Table.CheckedText, Mode=OneWay}" />
+                    <TextBlock
+                        Grid.Column="2"
+                        HorizontalAlignment="Right"
+                        VerticalAlignment="Center"
+                        Foreground="{ThemeResource TextFillColorTertiaryBrush}"
+                        Style="{StaticResource CaptionTextBlockStyle}"
+                        Text="No options yet; add them, or paste rows copied from a spreadsheet."
+                        TextTrimming="CharacterEllipsis"
+                        Visibility="{x:Bind ViewModel.OptionTable.Table.IsEmpty, Mode=OneWay}" />
                 </Grid>
             </Border>
         </Grid>

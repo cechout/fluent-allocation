@@ -14,6 +14,11 @@ namespace FluentAllocation.ViewModels.Table
             Cells = cells.Select(text => new TableCell(text)).ToList();
         }
 
+        public TableRow(IEnumerable<TableCell> cells)
+        {
+            Cells = cells.ToList();
+        }
+
         public IReadOnlyList<TableCell> Cells { get; }
 
         [ObservableProperty]

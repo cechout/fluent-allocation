@@ -22,6 +22,10 @@ namespace FluentAllocation.ViewModels.Table
         private readonly Func<TableRow> _newRow;
         private List<TableColumn> _visibleColumns = [];
         private TableColumn? _groupColumn;
+        private HashSet<int> _readOnlyCells = []; // the cell indexes of the worked out columns, whose text is no edit
+        private int _batch; // the depth of the changes in progress; Edited waits for the outermost to end
+        private bool _edited; // something changed inside the batch
+        private bool _loading; // rows set from the data are no edit
 
 
         public TableModel(string one, string many, Func<TableRow> newRow)
@@ -47,6 +51,10 @@ namespace FluentAllocation.ViewModels.Table
 
         // raised when the columns, or which of them show, changed
         public event Action? ColumnsChanged;
+
+        // raised once after each change of the user to the rows: a typed cell, a paste, a clear, rows added or removed;
+        // a paste of many cells is one change, and a load is none
+        public event Action? Edited;
 
         // the column the rows are grouped by; null shows them as one block
         public TableColumn? GroupColumn
@@ -82,6 +90,9 @@ namespace FluentAllocation.ViewModels.Table
 
         public bool HasChecked => CheckedCount > 0;
 
+        [ObservableProperty]
+        public partial bool IsEmpty { get; private set; } = true;
+
         // "2 selected", empty while no row is ticked
         public string CheckedText => CheckedCount > 0 ? $"{CheckedCount} selected" : string.Empty;
 
@@ -108,6 +119,9 @@ namespace FluentAllocation.ViewModels.Table
                 Columns.Add(column);
             }
             _visibleColumns = [.. Columns.Where(column => column.IsVisible)];
+            foreach (TableRow row in Rows) Watch(row, false);
+            _readOnlyCells = [.. Columns.Where(column => column.IsReadOnly).Select(column => column.CellIndex)];
+            foreach (TableRow row in Rows) Watch(row, true);
             if (_groupColumn != null)
             {
                 _groupColumn = null; // the group column went with the old columns
@@ -121,8 +135,17 @@ namespace FluentAllocation.ViewModels.Table
         public void SetRows(IEnumerable<TableRow> rows)
         {
             SearchText = string.Empty;
+            ReplaceRows(rows);
+        }
+
+        // the rows again from the data, after an undo; the search, the sort and the filters stay
+        public void ReplaceRows(IEnumerable<TableRow> rows)
+        {
+            _loading = true;
+            foreach (TableRow row in Rows) Watch(row, false); // a clear names no old rows
             Rows.Clear();
             foreach (TableRow row in rows) Rows.Add(row);
+            _loading = false;
             Refresh();
         }
 
@@ -238,13 +261,21 @@ namespace FluentAllocation.ViewModels.Table
 
         public void RemoveChecked()
         {
-            foreach (TableRow row in Rows.Where(row => row.IsChecked).ToList())
+            BeginChange();
+            try
             {
-                Rows.Remove(row);
-                VisibleRows.Remove(row);
+                foreach (TableRow row in Rows.Where(row => row.IsChecked).ToList())
+                {
+                    Rows.Remove(row);
+                    VisibleRows.Remove(row);
+                }
+                if (_groupColumn != null) UpdateGroups();
+                UpdateStatus();
             }
-            if (_groupColumn != null) UpdateGroups();
-            UpdateStatus();
+            finally
+            {
+                EndChange();
+            }
         }
 
 
@@ -261,12 +292,20 @@ namespace FluentAllocation.ViewModels.Table
 
         public void Clear(TableRange range)
         {
-            for (int row = range.Top; row <= range.Bottom; row++)
+            BeginChange();
+            try
             {
-                for (int column = range.Left; column <= range.Right; column++)
+                for (int row = range.Top; row <= range.Bottom; row++)
                 {
-                    if (!_visibleColumns[column].IsReadOnly) CellAt(row, column).Text = string.Empty;
+                    for (int column = range.Left; column <= range.Right; column++)
+                    {
+                        if (!_visibleColumns[column].IsReadOnly) CellAt(row, column).Text = string.Empty;
+                    }
                 }
+            }
+            finally
+            {
+                EndChange();
             }
         }
 
@@ -279,14 +318,22 @@ namespace FluentAllocation.ViewModels.Table
 
             int right = column;
             if (lastRow != null) lines = [.. lines.Take(Math.Max(1, lastRow.Value - row + 1))];
-            for (int line = 0; line < lines.Count; line++)
+            BeginChange();
+            try
             {
-                if (row + line >= VisibleRows.Count) AddRow();
-                for (int part = 0; part < lines[line].Length && column + part < _visibleColumns.Count; part++)
+                for (int line = 0; line < lines.Count; line++)
                 {
-                    if (!_visibleColumns[column + part].IsReadOnly) CellAt(row + line, column + part).Text = lines[line][part];
-                    right = Math.Max(right, column + part);
+                    if (row + line >= VisibleRows.Count) AddRow();
+                    for (int part = 0; part < lines[line].Length && column + part < _visibleColumns.Count; part++)
+                    {
+                        if (!_visibleColumns[column + part].IsReadOnly) CellAt(row + line, column + part).Text = lines[line][part];
+                        right = Math.Max(right, column + part);
+                    }
                 }
+            }
+            finally
+            {
+                EndChange();
             }
             return new TableRange(row, column, row + lines.Count - 1, right);
         }
@@ -303,16 +350,24 @@ namespace FluentAllocation.ViewModels.Table
         public TableRow AddRow()
         {
             TableRow row = _newRow();
-            Rows.Add(row);
-            if (_groupColumn != null)
+            BeginChange();
+            try
             {
-                Refresh();
-                if (!VisibleRows.Contains(row)) VisibleRows.Add(row);
+                Rows.Add(row);
+                if (_groupColumn != null)
+                {
+                    Refresh();
+                    if (!VisibleRows.Contains(row)) VisibleRows.Add(row);
+                    return row;
+                }
+                VisibleRows.Add(row);
+                UpdateStatus();
                 return row;
             }
-            VisibleRows.Add(row);
-            UpdateStatus();
-            return row;
+            finally
+            {
+                EndChange();
+            }
         }
 
         private static List<string[]> Lines(string text)
@@ -349,6 +404,7 @@ namespace FluentAllocation.ViewModels.Table
             List<string> filters = [.. Columns.Where(column => column.IsFiltered).Select(column => column.Header)];
             if (SearchText.Trim().Length > 0) filters.Add("the search");
 
+            IsEmpty = Rows.Count == 0;
             StatusText = filters.Count == 0
                 ? Count(Rows.Count)
                 : $"{VisibleRows.Count} of {Count(Rows.Count)} shown, filtered by {string.Join(", ", filters)}";
@@ -366,9 +422,43 @@ namespace FluentAllocation.ViewModels.Table
 
         private void Rows_CollectionChanged(object? sender, NotifyCollectionChangedEventArgs e)
         {
-            if (e.OldItems != null) foreach (TableRow row in e.OldItems) row.PropertyChanged -= Row_PropertyChanged;
-            if (e.NewItems != null) foreach (TableRow row in e.NewItems) row.PropertyChanged += Row_PropertyChanged;
+            if (e.OldItems != null) foreach (TableRow row in e.OldItems) Watch(row, false);
+            if (e.NewItems != null) foreach (TableRow row in e.NewItems) Watch(row, true);
             if (e.Action == NotifyCollectionChangedAction.Reset) UpdateChecked();
+            if (e.Action is NotifyCollectionChangedAction.Add or NotifyCollectionChangedAction.Remove) MarkEdited();
+        }
+
+        // the tick of a row, and the text of every cell the user can type into
+        private void Watch(TableRow row, bool on)
+        {
+            row.PropertyChanged -= Row_PropertyChanged;
+            if (on) row.PropertyChanged += Row_PropertyChanged;
+            for (int index = 0; index < row.Cells.Count; index++)
+            {
+                row.Cells[index].PropertyChanged -= Cell_PropertyChanged;
+                if (on && !_readOnlyCells.Contains(index)) row.Cells[index].PropertyChanged += Cell_PropertyChanged;
+            }
+        }
+
+        private void Cell_PropertyChanged(object? sender, PropertyChangedEventArgs e)
+        {
+            if (e.PropertyName == nameof(TableCell.Text)) MarkEdited();
+        }
+
+        private void BeginChange() => _batch++;
+
+        private void EndChange()
+        {
+            if (--_batch > 0 || !_edited) return;
+            _edited = false;
+            Edited?.Invoke();
+        }
+
+        private void MarkEdited()
+        {
+            if (_loading) return;
+            if (_batch > 0) _edited = true;
+            else Edited?.Invoke();
         }
 
         private void Row_PropertyChanged(object? sender, PropertyChangedEventArgs e)
