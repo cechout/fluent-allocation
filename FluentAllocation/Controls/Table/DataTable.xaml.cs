@@ -36,6 +36,9 @@ namespace FluentAllocation.Controls
         public const double TextSize = 12; // caption
         // the text of the editor on the line of the cell text; first cut
         public static readonly Thickness EditorPadding = new(10, 8, 6, 3);
+        public static readonly Thickness ChoicePadding = new(10, 8, 0, 4); // the same for the choice editor; first cut
+
+        private const string NoChoice = "(none)"; // the first item of the choice editor, which empties the cell
 
 
         // === fields ===
@@ -69,6 +72,8 @@ namespace FluentAllocation.Controls
             TextEditor.FontSize = TextSize;
             TextEditor.Padding = EditorPadding;
             ChoiceEditor.FontSize = TextSize;
+            ChoiceEditor.Padding = ChoicePadding;
+            NumberEditor.FontSize = TextSize;
             SizeChanged += (_, _) => UpdateWidths();
             CharacterReceived += DataTable_CharacterReceived;
         }
@@ -541,7 +546,12 @@ namespace FluentAllocation.Controls
             TableColumn column = _model.VisibleColumns[_column];
             _editedCell = CellAt(_row, _column);
             string text = typed ?? _editedCell.Text;
-            Control editor = column.Kind == TableColumnKind.Choice ? ChoiceEditor : TextEditor;
+            Control editor = column.Kind switch
+            {
+                TableColumnKind.Choice => ChoiceEditor,
+                TableColumnKind.Number => NumberEditor,
+                _ => TextEditor
+            };
 
             // 1 in from the sides, so the text of the editor stands where the text of the cell stood
             Place(editor, ColumnLeft(_column) + 1, _row * RowHeight + 2, ColumnWidth(_column) - 2, RowHeight - 4);
@@ -551,34 +561,51 @@ namespace FluentAllocation.Controls
             UpdateOverlay();
             editor.UpdateLayout(); // a control that was collapsed takes no focus before its first layout
 
-            if (editor == TextEditor)
+            if (editor == ChoiceEditor)
             {
-                TextEditor.Text = text;
-                TextEditor.Focus(FocusState.Programmatic);
-                if (typed != null) TextEditor.Select(text.Length, 0);
-                else TextEditor.SelectAll();
-            }
-            else
-            {
-                ChoiceEditor.Text = text;
-                ChoiceEditor.ItemsSource = Suggestions(column, typed == null ? string.Empty : text);
+                // a cell that names no option shows its text greyed until something is picked
+                List<string> items = [NoChoice, .. column.Choices];
+                ChoiceEditor.ItemsSource = items;
+                ChoiceEditor.SelectedIndex = ChoiceIndex(items, typed, _editedCell.Text);
+                ChoiceEditor.PlaceholderText = ChoiceEditor.SelectedIndex < 0 ? _editedCell.Text : string.Empty;
                 ChoiceEditor.Focus(FocusState.Programmatic);
-                if (FindTextBox(ChoiceEditor) is TextBox box)
-                {
-                    box.Padding = EditorPadding;
-                    if (typed != null) box.Select(text.Length, 0);
-                    else box.SelectAll();
-                }
-                ChoiceEditor.IsSuggestionListOpen = true;
+                ChoiceEditor.IsDropDownOpen = true;
+                return;
             }
+
+            if (editor == NumberEditor) NumberEditor.Text = text;
+            TextBox box = editor == TextEditor ? TextEditor : FindTextBox(NumberEditor) ?? TextEditor;
+            box.Padding = EditorPadding;
+            box.Text = text;
+            box.Focus(FocusState.Programmatic);
+            if (typed != null) box.Select(text.Length, 0);
+            else box.SelectAll();
         }
 
+        // the item to start on: the first option that begins with the typed letter, else the option of the cell, none
+        // for an empty cell, and no item for a text that names no option
+        private static int ChoiceIndex(List<string> items, string? typed, string current)
+        {
+            if (typed != null)
+            {
+                int match = items.FindIndex(1, item => item.StartsWith(typed, StringComparison.CurrentCultureIgnoreCase));
+                if (match > 0) return match;
+            }
+            if (current.Trim().Length == 0) return 0;
+            return items.FindIndex(1, item => string.Equals(item, current.Trim(), StringComparison.CurrentCultureIgnoreCase));
+        }
+
+        // a choice editor with nothing picked keeps the text of the cell
         private void CommitEdit()
         {
             if (!_editing) return;
-            string text = TextEditor.Visibility == Visibility.Visible ? TextEditor.Text : ChoiceEditor.Text;
+            string? text = ChoiceEditor.Visibility == Visibility.Visible
+                ? ChoiceEditor.SelectedItem is string chosen ? (chosen == NoChoice ? string.Empty : chosen) : null
+                : NumberEditor.Visibility == Visibility.Visible
+                    ? (FindTextBox(NumberEditor)?.Text ?? NumberEditor.Text)
+                    : TextEditor.Text;
             EndEdit();
-            if (_editedCell != null) _editedCell.Text = text;
+            if (_editedCell != null && text != null) _editedCell.Text = text;
             _editedCell = null;
         }
 
@@ -592,15 +619,18 @@ namespace FluentAllocation.Controls
         private void EndEdit()
         {
             _editing = false;
-            ChoiceEditor.IsSuggestionListOpen = false;
+            ChoiceEditor.IsDropDownOpen = false;
             TextEditor.Visibility = Visibility.Collapsed;
             ChoiceEditor.Visibility = Visibility.Collapsed;
+            NumberEditor.Visibility = Visibility.Collapsed;
             Focus(FocusState.Programmatic);
             UpdateOverlay();
         }
 
+        // an open list of the choice editor takes its own keys; it commits when it closes
         private void Editor_PreviewKeyDown(object sender, KeyRoutedEventArgs e)
         {
+            if (ReferenceEquals(sender, ChoiceEditor) && ChoiceEditor.IsDropDownOpen) return;
             bool shift = IsDown(VirtualKey.Shift);
             switch (e.Key)
             {
@@ -614,10 +644,6 @@ namespace FluentAllocation.Controls
                     MoveByTab(shift);
                     e.Handled = true;
                     break;
-                case VirtualKey.Escape when ReferenceEquals(sender, ChoiceEditor) && ChoiceEditor.IsSuggestionListOpen:
-                    ChoiceEditor.IsSuggestionListOpen = false;
-                    e.Handled = true;
-                    break;
                 case VirtualKey.Escape:
                     CancelEdit();
                     e.Handled = true;
@@ -625,27 +651,28 @@ namespace FluentAllocation.Controls
             }
         }
 
-        // focus that leaves the editor for somewhere else keeps what was typed
+        // focus that leaves the editor for somewhere else keeps what was typed; its own list and its own buttons are
+        // not somewhere else
         private void Editor_LostFocus(object sender, RoutedEventArgs e)
         {
-            if (!_editing) return;
-            if (ReferenceEquals(sender, ChoiceEditor) && ChoiceEditor.FocusState != FocusState.Unfocused) return;
+            if (!_editing || ChoiceEditor.IsDropDownOpen) return;
+            if (FocusManager.GetFocusedElement(XamlRoot) is DependencyObject focused && IsWithin(focused, (DependencyObject)sender)) return;
             CommitEdit();
         }
 
-        private void ChoiceEditor_TextChanged(AutoSuggestBox sender, AutoSuggestBoxTextChangedEventArgs args)
+        // a pick, a click outside or Esc closes the list; what is picked then is taken
+        private void ChoiceEditor_DropDownClosed(object? sender, object e)
         {
-            if (args.Reason != AutoSuggestionBoxTextChangeReason.UserInput || !_editing || _model == null || !HasCurrent) return;
-            sender.ItemsSource = Suggestions(_model.VisibleColumns[_column], sender.Text);
-            sender.IsSuggestionListOpen = true;
+            if (_editing) CommitEdit();
         }
 
-        // a suggestion picked with the pointer is taken at once
-        private void ChoiceEditor_QuerySubmitted(AutoSuggestBox sender, AutoSuggestBoxQuerySubmittedEventArgs args)
+        private static bool IsWithin(DependencyObject element, DependencyObject parent)
         {
-            if (args.ChosenSuggestion is not string chosen) return;
-            sender.Text = chosen;
-            CommitEdit();
+            for (DependencyObject? current = element; current != null; current = VisualTreeHelper.GetParent(current))
+            {
+                if (ReferenceEquals(current, parent)) return true;
+            }
+            return false;
         }
 
         private static TextBox? FindTextBox(DependencyObject parent)
@@ -658,12 +685,6 @@ namespace FluentAllocation.Controls
             }
             return null;
         }
-
-        private static List<string> Suggestions(TableColumn column, string typed)
-        {
-            return [.. column.Choices.Where(choice => choice.Contains(typed.Trim(), StringComparison.CurrentCultureIgnoreCase))];
-        }
-
 
         // === clipboard ===
 

@@ -55,6 +55,7 @@ namespace FluentAllocation.ViewModels
             _session.Opened += Load;
             _session.Reverted += Revert;
             _session.Changed += UpdateHistory;
+            _session.Renamed += () => Name = _session.Name;
             Load();
         }
 
@@ -67,6 +68,20 @@ namespace FluentAllocation.ViewModels
         // the name of the project, from its file
         [ObservableProperty]
         public partial string Name { get; set; } = string.Empty;
+
+        // renames the file; the reason when that is not possible, null when it was done
+        public string? Rename(string name)
+        {
+            try
+            {
+                _session.Rename(name);
+                return null;
+            }
+            catch (AllocationException exception)
+            {
+                return exception.Message;
+            }
+        }
 
         // the editable participants; they check their priorities against the options
         public ParticipantTableViewModel ParticipantTable { get; } = new ParticipantTableViewModel();
@@ -104,7 +119,14 @@ namespace FluentAllocation.ViewModels
         [ObservableProperty]
         public partial bool FillFreeSeats { get; set; }
 
-        partial void OnPriorityCountChanged(double value) => Whole(value, whole => PriorityCount = whole);
+        partial void OnPriorityCountChanged(double value)
+        {
+            OnPropertyChanged(nameof(PrioritiesLabel));
+            Whole(value, whole => PriorityCount = whole);
+        }
+
+        // the button of the participants that sets the count: "Priorities: 3"
+        public string PrioritiesLabel => $"Priorities: {(double.IsNaN(PriorityCount) ? 0 : PriorityCount)}";
         partial void OnOptionsPerParticipantChanged(double value) => Whole(value, whole => OptionsPerParticipant = whole);
         partial void OnProcedureIndexChanged(int value) => SaveRules();
         partial void OnFillFreeSeatsChanged(bool value) => SaveRules();

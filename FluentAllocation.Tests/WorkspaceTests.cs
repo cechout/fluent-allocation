@@ -349,5 +349,61 @@ namespace FluentAllocation.Tests
 
             Assert.False(_project.CanUndo);
         }
+
+
+        // === renaming ===
+
+        [Fact]
+        public async Task ARenameMovesTheFileAndTheRecentEntry()
+        {
+            await Import();
+            _project.FillFreeSeats = true;
+
+            Assert.Null(_project.Rename("  vacation 2027 "));
+
+            Assert.Equal("vacation 2027", _project.Name);
+            Assert.True(File.Exists(InFolder("vacation 2027.allocation")));
+            Assert.False(File.Exists(InFolder("staff.allocation")));
+            Assert.Equal(new[] { InFolder("vacation 2027.allocation") }, _recent.RecentProjects.Select(item => item.Path));
+            Assert.True(_project.CanUndo);
+
+            _project.ProcedureIndex = 1;
+            Assert.Equal(AllocationProcedure.RankByRank, Saved(InFolder("vacation 2027.allocation")).Rules.Procedure);
+        }
+
+        [Fact]
+        public async Task ARenameRefusesANameThatIsTakenOrNoFileName()
+        {
+            await Import();
+            File.WriteAllText(InFolder("other.allocation"), "{}");
+
+            Assert.Equal("\"other\" is in this folder already.", _project.Rename("other"));
+            Assert.StartsWith("A file name cannot be empty", _project.Rename("a/b"));
+            Assert.StartsWith("A file name cannot be empty", _project.Rename(" "));
+            Assert.Equal("staff", _project.Name);
+            Assert.True(File.Exists(InFolder("staff.allocation")));
+        }
+
+        [Fact]
+        public async Task OnlyTheCaseOfTheNameCanChange()
+        {
+            await Import();
+
+            Assert.Null(_project.Rename("Staff"));
+
+            Assert.Equal("Staff", _project.Name);
+            Assert.Equal(new[] { "Staff.allocation" }, Directory.GetFiles(_folder, "*.allocation").Select(Path.GetFileName));
+        }
+
+        [Fact]
+        public async Task ThePrioritiesLabelFollowsTheCount()
+        {
+            await Import();
+
+            _project.PriorityCount = 4;
+
+            Assert.Equal("Priorities: 4", _project.PrioritiesLabel);
+            Assert.Equal(4, _project.ParticipantTable.PriorityColumnCount);
+        }
     }
 }

@@ -6,6 +6,7 @@ using FluentAllocation.Services;
 using FluentAllocation.ViewModels;
 using FluentAllocation.ViewModels.Table;
 using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Controls.Primitives;
 using Microsoft.UI.Xaml.Input;
@@ -22,6 +23,7 @@ namespace FluentAllocation.Views
         private const double RunAreaHeight = 72; // 16 + a 40 high button + 16, the page padding
 
         private const double SearchGap = 8; // between a command bar and its search box
+        private const double PrioritiesBoxWidth = 160; // the number box in the flyout of the priorities button; first cut
 
         private readonly CommandBarOverflow _participantOverflow;
         private readonly CommandBarOverflow _optionOverflow;
@@ -60,6 +62,53 @@ namespace FluentAllocation.Views
         public InfoBarSeverity ExportSeverity(bool failed) => failed ? InfoBarSeverity.Error : InfoBarSeverity.Success;
 
         public InfoBarSeverity ProblemSeverity(bool hasErrors) => hasErrors ? InfoBarSeverity.Error : InfoBarSeverity.Warning;
+
+        public string RenameName(string name) => $"Rename {name}";
+
+
+        // === renaming ===
+
+        // the title becomes a text box over it; Enter renames, Esc keeps the name, and leaving it renames too
+        private void TitleButton_Click(object sender, RoutedEventArgs e)
+        {
+            TitleEditor.Text = ViewModel.Name;
+            TitleEditor.Width = Math.Max(TitleEditor.MinWidth, TitleButton.ActualWidth);
+            TitleEditor.Visibility = Visibility.Visible;
+            TitleButton.Visibility = Visibility.Collapsed;
+            TitleEditor.UpdateLayout(); // a control that was collapsed takes no focus before its first layout
+            TitleEditor.Focus(FocusState.Programmatic);
+            TitleEditor.SelectAll();
+        }
+
+        private void TitleEditor_KeyDown(object sender, KeyRoutedEventArgs e)
+        {
+            if (e.Key == Windows.System.VirtualKey.Enter) EndRename(true);
+            else if (e.Key == Windows.System.VirtualKey.Escape) EndRename(false);
+            else return;
+            e.Handled = true;
+        }
+
+        private void TitleEditor_LostFocus(object sender, RoutedEventArgs e)
+        {
+            if (TitleEditor.Visibility == Visibility.Visible && !RenameProblem.IsOpen) EndRename(true);
+        }
+
+        // a name the file cannot take keeps the box open with the reason under it
+        private void EndRename(bool rename)
+        {
+            string? problem = rename ? ViewModel.Rename(TitleEditor.Text) : null;
+            if (problem != null)
+            {
+                RenameProblem.Subtitle = problem;
+                RenameProblem.IsOpen = true;
+                TitleEditor.Focus(FocusState.Programmatic);
+                return;
+            }
+            RenameProblem.IsOpen = false;
+            TitleEditor.Visibility = Visibility.Collapsed;
+            TitleButton.Visibility = Visibility.Visible;
+            TitleButton.Focus(FocusState.Programmatic);
+        }
 
 
         // === undo ===
@@ -131,6 +180,27 @@ namespace FluentAllocation.Views
         private void NextParticipantProblem_Click(object sender, RoutedEventArgs e) => GoToProblem(ViewModel.ParticipantTable.Table, ParticipantTables, backwards: false);
 
         // opens the group menu: none, or one of the attributes
+        // the count of priorities, the same setting as on the lottery step; the columns follow at once
+        private void PrioritiesButton_Click(object sender, RoutedEventArgs e)
+        {
+            var box = new NumberBox
+            {
+                Width = PrioritiesBoxWidth,
+                Minimum = 0,
+                SmallChange = 1,
+                SpinButtonPlacementMode = NumberBoxSpinButtonPlacementMode.Inline,
+                Value = ViewModel.PriorityCount
+            };
+            AutomationProperties.SetName(box, "Number of priorities");
+            box.ValueChanged += (_, args) =>
+            {
+                if (!double.IsNaN(args.NewValue)) ViewModel.PriorityCount = args.NewValue;
+            };
+            var flyout = new Flyout { Content = box };
+            flyout.Opened += (_, _) => box.Focus(FocusState.Programmatic);
+            flyout.ShowAt(PrioritiesButton, new FlyoutShowOptions { Placement = FlyoutPlacementMode.BottomEdgeAlignedLeft });
+        }
+
         private void GroupButton_Click(object sender, RoutedEventArgs e)
         {
             TableModel table = ViewModel.ParticipantTable.Table;

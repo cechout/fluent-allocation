@@ -43,6 +43,9 @@ namespace FluentAllocation.Services
         // an undo or a redo put an earlier project back; the pages show it again
         public event Action? Reverted;
 
+        // the file has a new name
+        public event Action? Renamed;
+
 
         // === state ===
 
@@ -100,6 +103,36 @@ namespace FluentAllocation.Services
             _undo.AddLast(Project);
             Project = _redo.Pop();
             Revert();
+        }
+
+        // a new name for the file, in its folder; the recent list follows, and the history stays
+        public void Rename(string name)
+        {
+            if (FilePath == null) return;
+            string trimmed = name.Trim();
+            if (trimmed == Name) return;
+            if (trimmed.Length == 0 || trimmed.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0 || trimmed.EndsWith('.'))
+            {
+                throw new AllocationException("A file name cannot be empty, end in a dot or hold any of \\ / : * ? \" < > |.");
+            }
+
+            string path = Path.Combine(Path.GetDirectoryName(FilePath)!, trimmed + ProjectFile.Extension);
+            bool sameFile = string.Equals(path, FilePath, StringComparison.OrdinalIgnoreCase); // only the case changes
+            if (!sameFile && File.Exists(path)) throw new AllocationException($"\"{trimmed}\" is in this folder already.");
+
+            try
+            {
+                File.Move(FilePath, path);
+            }
+            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+            {
+                throw new AllocationException($"The project could not be renamed: {exception.Message}", exception);
+            }
+
+            _recent.RemoveRecent(FilePath);
+            FilePath = path;
+            _recent.AddRecent(path, _now());
+            Renamed?.Invoke();
         }
 
         // the project as it is now, under a new name; the open file stays the open one

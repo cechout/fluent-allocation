@@ -98,8 +98,8 @@ FluentAllocation/
 │                 recent projects), and ProjectFile, which reads and writes a project file
 ├── Properties/   PublishProfiles, launchSettings
 ├── Services/     IFileDialogService and the Windows App SDK pickers behind it, so no view model touches a
-│                 picker; ProjectSession, the project open in one tab, saved after every change, with one undo
-│                 stack for all of it
+│                 picker; ProjectSession, the project open in one tab, saved after every change and renamed in its
+│                 folder, with one undo stack for all of it
 ├── ViewModels/   StartViewModel (new, open, import, recent), ImportViewModel (the import dialog),
 │                 ProjectViewModel (the steps of a project and one run at a time, on the thread pool),
 │                 ParticipantTableViewModel, OptionTableViewModel and TableCell (the editable tables, checked on

@@ -97,6 +97,12 @@ namespace FluentAllocation.Views
                 UseLayoutRounding = false
             };
             session.Opened += () => ShowProject(tab, session);
+            session.Renamed += () =>
+            {
+                tab.Header = session.Name;
+                ToolTipService.SetToolTip(tab, session.FilePath);
+                if (ReferenceEquals(Tabs.SelectedItem, tab)) UpdateSelectedName();
+            };
             Tabs.TabItems.Add(tab);
             Tabs.SelectedItem = tab;
         }

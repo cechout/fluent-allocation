@@ -14,7 +14,8 @@ namespace FluentAllocation.ViewModels.Table
     public enum TableColumnKind
     {
         Text,
-        Choice // edited with suggestions from Choices
+        Choice, // picked from Choices, or left empty
+        Number // a whole number from 0, typed or stepped
     }
 
     // a column of an editable table: what its header says, which cell of a row it shows, and how it is sorted,

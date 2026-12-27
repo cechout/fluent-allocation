@@ -136,13 +136,28 @@
                         Visibility="Collapsed" />
 
                     <!--  choice editor  -->
-                    <AutoSuggestBox
+                    <!--  (the options and none, nothing else to type)  -->
+                    <ComboBox
                         x:Name="ChoiceEditor"
                         MinWidth="0"
+                        MinHeight="0"
+                        DropDownClosed="ChoiceEditor_DropDownClosed"
                         LostFocus="Editor_LostFocus"
                         PreviewKeyDown="Editor_PreviewKeyDown"
-                        QuerySubmitted="ChoiceEditor_QuerySubmitted"
-                        TextChanged="ChoiceEditor_TextChanged"
+                        Visibility="Collapsed" />
+
+                    <!--  number editor  -->
+                    <!--  (typed, or stepped with its buttons and the arrow keys)  -->
+                    <NumberBox
+                        x:Name="NumberEditor"
+                        MinWidth="0"
+                        MinHeight="0"
+                        LargeChange="10"
+                        LostFocus="Editor_LostFocus"
+                        Minimum="0"
+                        PreviewKeyDown="Editor_PreviewKeyDown"
+                        SmallChange="1"
+                        SpinButtonPlacementMode="Inline"
                         Visibility="Collapsed" />
                 </Canvas>
             </Grid>

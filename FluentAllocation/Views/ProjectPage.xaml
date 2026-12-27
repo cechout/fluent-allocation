@@ -56,16 +56,40 @@
         </Grid.RowDefinitions>
 
         <!--  file title, with undo and redo right of it  -->
+        <!--  (a click on the title renames the file; its text stays 8 in, as the padding of the button)  -->
         <StackPanel
             Padding="16,12,16,0"
             Orientation="Horizontal"
             Spacing="4">
-            <TextBlock
-                Margin="8,0,8,0"
-                VerticalAlignment="Center"
-                Style="{StaticResource SubtitleTextBlockStyle}"
-                Text="{x:Bind ViewModel.Name, Mode=OneWay}"
-                TextTrimming="CharacterEllipsis" />
+            <Grid>
+                <Button
+                    x:Name="TitleButton"
+                    Height="32"
+                    Padding="8,0,8,0"
+                    AutomationProperties.Name="{x:Bind RenameName(ViewModel.Name), Mode=OneWay}"
+                    Click="TitleButton_Click"
+                    Style="{StaticResource SubtleButtonStyle}"
+                    ToolTipService.ToolTip="Rename">
+                    <TextBlock
+                        Style="{StaticResource SubtitleTextBlockStyle}"
+                        Text="{x:Bind ViewModel.Name, Mode=OneWay}"
+                        TextTrimming="CharacterEllipsis" />
+                </Button>
+                <TextBox
+                    x:Name="TitleEditor"
+                    MinWidth="240"
+                    VerticalAlignment="Center"
+                    AutomationProperties.Name="Project name"
+                    FontSize="{StaticResource SubtitleTextBlockFontSize}"
+                    KeyDown="TitleEditor_KeyDown"
+                    LostFocus="TitleEditor_LostFocus"
+                    Visibility="Collapsed" />
+                <TeachingTip
+                    x:Name="RenameProblem"
+                    Target="{x:Bind TitleEditor}"
+                    Title="The project was not renamed"
+                    PreferredPlacement="Bottom" />
+            </Grid>
 
             <Button
                 Width="32"
@@ -171,6 +195,15 @@
                             ToolTipService.ToolTip="Show or hide columns">
                             <AppBarButton.Icon>
                                 <FontIcon Glyph="&#xE8A9;" />
+                            </AppBarButton.Icon>
+                        </AppBarButton>
+                        <AppBarButton
+                            x:Name="PrioritiesButton"
+                            Click="PrioritiesButton_Click"
+                            Label="{x:Bind ViewModel.PrioritiesLabel, Mode=OneWay}"
+                            ToolTipService.ToolTip="How many priorities each participant can give">
+                            <AppBarButton.Icon>
+                                <FontIcon Glyph="&#xE762;" />
                             </AppBarButton.Icon>
                         </AppBarButton>
                         <AppBarButton
