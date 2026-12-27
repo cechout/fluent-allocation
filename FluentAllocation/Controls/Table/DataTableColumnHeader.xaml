@@ -29,7 +29,7 @@
             Click="SortButton_Click"
             IsTabStop="False"
             Style="{StaticResource SubtleButtonStyle}">
-            <local:TrailingIconPanel>
+            <local:TrailingIconPanel x:Name="SortPanel">
                 <TextBlock
                     x:Name="Title"
                     VerticalAlignment="Center"

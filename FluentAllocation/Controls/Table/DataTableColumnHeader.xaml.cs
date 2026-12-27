@@ -23,12 +23,18 @@ namespace FluentAllocation.Controls
             Grip.CurrentWidth = () => owner.ColumnWidth(index);
             Grip.Resize = width => owner.ResizeColumn(index, width);
             Grip.Visibility = owner.CanResize(index) ? Visibility.Visible : Visibility.Collapsed;
+            // the Unloaded of an old place can arrive after the Loaded of a new one (the table moving into its expander
+            // as a file opens), so subscribe at most once and drop the handler only while really not loaded
             Loaded += (_, _) =>
             {
+                column.PropertyChanged -= Column_PropertyChanged;
                 column.PropertyChanged += Column_PropertyChanged;
                 Update();
             };
-            Unloaded += (_, _) => column.PropertyChanged -= Column_PropertyChanged;
+            Unloaded += (_, _) =>
+            {
+                if (!IsLoaded) column.PropertyChanged -= Column_PropertyChanged;
+            };
             Update();
         }
 
@@ -42,6 +48,7 @@ namespace FluentAllocation.Controls
             SortIcon.Glyph = Column.SortDirection == TableSortDirection.Descending ? "\uE74B" : "\uE74A"; // down, up
             MenuIcon.Visibility = Column.IsFiltered ? Visibility.Collapsed : Visibility.Visible;
             FilterIcon.Visibility = Column.IsFiltered ? Visibility.Visible : Visibility.Collapsed;
+            SortPanel.InvalidateMeasure(); // the panel sizes the title by the arrow
         }
 
         private void SortButton_Click(object sender, RoutedEventArgs e) => _owner.SortFromHeader(Column);
