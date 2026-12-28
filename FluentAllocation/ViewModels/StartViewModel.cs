@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Globalization;
 using System.IO;
@@ -75,11 +76,20 @@ namespace FluentAllocation.ViewModels
         }
 
         [RelayCommand]
-        private async Task ImportAsync()
+        private Task ImportAsync() => ImportFromAsync(null);
+
+        // a project file dropped onto the window
+        public void OpenFile(string path) => Try(() => _session.Open(path));
+
+        // a workbook or csv files dropped onto the window, filled into the import dialog
+        public Task ImportFilesAsync(IReadOnlyList<string> paths) => ImportFromAsync(paths);
+
+        private async Task ImportFromAsync(IReadOnlyList<string>? paths)
         {
             if (ShowImport == null) return;
 
             using var import = new ImportViewModel(_fileDialogs);
+            if (paths != null) import.Fill(paths);
             if (!await ShowImport(import) || import.Input == null || import.Layout == null) return;
 
             string? path = await _fileDialogs.PickToSaveAsync(FileKind.Project, import.SuggestedName);

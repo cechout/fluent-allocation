@@ -1,13 +1,18 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
+using System.Threading.Tasks;
 using FluentAllocation.Persistence.Services;
 using FluentAllocation.Services;
+using FluentAllocation.ViewModels;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Markup;
 using Microsoft.UI.Xaml.Media;
+using Windows.ApplicationModel.DataTransfer;
+using Windows.Storage;
 
 namespace FluentAllocation.Views
 {
@@ -202,6 +207,70 @@ namespace FluentAllocation.Views
             SelectedName = Tabs.SelectedItem is TabViewItem { Tag: ProjectSession { IsOpen: true } session } ? session.Name : string.Empty;
             SelectedNameChanged?.Invoke(SelectedName);
         }
+
+
+        // === dropped files ===
+
+        // a project file opens, a workbook or csv files import; the cursor names which (a tab dragged in the strip
+        // carries no files and is left to the strip)
+        private async void Page_DragOver(object sender, DragEventArgs e)
+        {
+            if (!e.DataView.Contains(StandardDataFormats.StorageItems)) return;
+            DragOperationDeferral deferral = e.GetDeferral();
+            List<string> paths = await DroppedPaths(e.DataView);
+            if (paths.Any(IsProjectFile))
+            {
+                e.AcceptedOperation = DataPackageOperation.Copy;
+                e.DragUIOverride.Caption = "Open";
+            }
+            else if (paths.Any(IsSourceFile))
+            {
+                e.AcceptedOperation = DataPackageOperation.Copy;
+                e.DragUIOverride.Caption = "Import";
+            }
+            else e.AcceptedOperation = DataPackageOperation.None;
+            deferral.Complete();
+        }
+
+        // each project in a tab of its own, the sources into one import; the selected start tab takes the first, and
+        // a tab opened for an import that is called off closes again
+        private async void Page_Drop(object sender, DragEventArgs e)
+        {
+            if (!e.DataView.Contains(StandardDataFormats.StorageItems)) return;
+            DragOperationDeferral deferral = e.GetDeferral();
+            List<string> paths = await DroppedPaths(e.DataView);
+            deferral.Complete();
+
+            foreach (string path in paths.Where(IsProjectFile)) StartTab(out _).OpenFile(path);
+
+            List<string> sources = [.. paths.Where(IsSourceFile)];
+            if (sources.Count == 0) return;
+            StartViewModel start = StartTab(out TabViewItem tab, out bool added);
+            await start.ImportFilesAsync(sources);
+            if (added && tab.Tag is ProjectSession { IsOpen: false } && Tabs.TabItems.Contains(tab)) Close(tab);
+        }
+
+        private StartViewModel StartTab(out TabViewItem tab) => StartTab(out tab, out _);
+
+        // the selected tab if it shows the start page, otherwise a new start tab
+        private StartViewModel StartTab(out TabViewItem tab, out bool added)
+        {
+            added = !(Tabs.SelectedItem is TabViewItem { Content: Border { Child: StartPage } });
+            if (added) AddStartTab();
+            tab = (TabViewItem)Tabs.SelectedItem;
+            return ((StartPage)((Border)tab.Content).Child).ViewModel;
+        }
+
+        private static async Task<List<string>> DroppedPaths(DataPackageView data)
+        {
+            if (!data.Contains(StandardDataFormats.StorageItems)) return [];
+            IReadOnlyList<IStorageItem> items = await data.GetStorageItemsAsync();
+            return [.. items.OfType<StorageFile>().Select(file => file.Path).Where(path => path.Length > 0)];
+        }
+
+        private static bool IsProjectFile(string path) => Path.GetExtension(path).Equals(ProjectFile.Extension, StringComparison.OrdinalIgnoreCase);
+
+        private static bool IsSourceFile(string path) => ImportViewModel.IsWorkbookFile(path) || ImportViewModel.IsCsvFile(path);
 
 
         // === keyboard ===

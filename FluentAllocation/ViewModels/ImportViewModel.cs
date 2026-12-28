@@ -136,6 +136,37 @@ namespace FluentAllocation.ViewModels
         }
 
 
+        // === dropped files ===
+
+        public static bool IsWorkbookFile(string path) => Path.GetExtension(path).Equals(".xlsx", StringComparison.OrdinalIgnoreCase);
+
+        public static bool IsCsvFile(string path) => Path.GetExtension(path).Equals(".csv", StringComparison.OrdinalIgnoreCase);
+
+        // files dropped onto the window: a workbook, or one or two csv files, where the one named for options holds
+        // the options and otherwise the second does
+        public void Fill(IReadOnlyList<string> paths)
+        {
+            string? workbook = paths.FirstOrDefault(IsWorkbookFile);
+            if (workbook != null)
+            {
+                WorkbookPath = workbook;
+                SourceIndex = 0;
+            }
+            else
+            {
+                List<string> csv = paths.Where(IsCsvFile).Take(2).ToList();
+                if (csv.Count == 0) return;
+                string? options = csv.FirstOrDefault(path => Path.GetFileName(path).Contains("option", StringComparison.OrdinalIgnoreCase))
+                    ?? (csv.Count == 2 ? csv[1] : null);
+                ParticipantsCsvPath = csv.FirstOrDefault(path => path != options);
+                OptionsCsvPath = options;
+                SourceIndex = 1;
+            }
+
+            Load(guessAttributes: true);
+        }
+
+
         // === reading ===
 
         // opens the chosen source anew; the attribute count is guessed from the headers once per new participants file
