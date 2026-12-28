@@ -78,7 +78,7 @@ The WPF version 1 predates these conventions and is left as it was written.
 ```text
 FluentAllocation/
 ├── Assets/       the app icon
-├── Controls/     SheetPreview, a few rows of a worksheet drawn in XAML for the help pages, laid out by SheetGrid;
+├── Controls/     SheetPreview, a few rows of a worksheet drawn in XAML for the import dialog, laid out by SheetGrid;
 │                 CommandBarOverflow, which moves the commands of a bar into its "more" menu as the room shrinks;
 │                 SettingsExpanderRepaintFix, which redraws the items of an expander a quick collapse left blank;
 │   ├── ChoiceBar/ ChoiceBar, the places of a result split by the wish they were granted for, drawn like a graph
@@ -112,10 +112,9 @@ FluentAllocation/
 │                 and under Table/ the TableModel behind a DataTable (columns, rows, sort, filter, search, the
 │                 clipboard and the problems to walk), free of WinUI so the tests cover it,
 │                 ResultViewModel (the value tiles, the choice bar and the participants or the options of the
-│                 last run, in tables only looked at), HelpViewModel (the step of a help section), SettingsViewModel
-└── Views/        ProjectsPage (the tabs in the title bar), StartPage (the start of a new tab), ImportDialog,
-                  ProjectPage (Participants, Options, Lottery and Result in a selector bar), SourceHelpPage,
-                  InputHelpPage, SettingsPage, and HelpSteps, which shows the current step of a help page
+│                 last run, in tables only looked at), SettingsViewModel
+└── Views/        ProjectsPage (the tabs in the title bar), StartPage (the start of a new tab, its sections folding),
+                  ImportDialog, ProjectPage (Participants, Options, Lottery and Result in a selector bar), SettingsPage
 
 Kurszuteilung/
 ├── Classes/      the allocation pipeline and its helpers: EvaluateC runs it, Functions1 reads the workbook
@@ -142,7 +141,7 @@ where it closed (its bounds and whether it was maximized, through `Get` and `Set
 the drag area by hand (the whole strip, but for the tabs and its buttons) rather than through `SetTitleBar`. Every tab
 sits on a `ProjectSession` of its own: a new tab (the plus button, Ctrl+T) starts on the start page and becomes the
 project opened, created or imported there; a project that is open in another tab already moves there instead. The
-help and the settings open from the two buttons at the right end of the strip as tabs of their own, once each.
+settings open from the button right after the plus button, behind a separator, as a tab of their own, once.
 Ctrl+W closes a tab, Ctrl+Tab moves on, and closing the last one leaves a start tab. A project file dropped onto the
 window opens in a tab of its own, and a dropped workbook or csv files open the import dialog filled in. The window
 title, seen in the taskbar, names the project of the selected tab. The tabs are saved on every change and open
@@ -214,7 +213,7 @@ silently never run.
 
 `FluentAllocation.Tests/` covers the reader, the allocation, the writer and whole runs against files on disk,
 both workbooks in `Samples/` under many seeds, the csv import and export, the project file, the session and
-the start, import and project view models together with the pickers faked, and `HelpViewModel`. It targets
+the start, import and project view models together with the pickers faked, and the view state. It targets
 plain `net10.0` and links the sources it tests rather than referencing the app, which is a `WinExe` on a
 Windows target framework and cannot be referenced from a plain library, so the suite runs on any dotnet
 runner. The lottery takes a `Random`, so a test seeds it.

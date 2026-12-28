@@ -8,6 +8,19 @@
     <!--  start:  -->
     <!--  error bar, the three ways in and the recent projects  -->
     <!--  (no page margin, so the scroll bar sits on the edge of the page; the stack carries the margin itself)  -->
+    <Page.Resources>
+        <!--  section title: a subtle button that folds its section, its box in line with the hover boxes of the rows  -->
+        <!--  (the text 12 inside it, as in the rows; the chevron points up while the section is open)  -->
+        <Style
+            x:Key="SectionTitleStyle"
+            BasedOn="{StaticResource SubtleButtonStyle}"
+            TargetType="Button">
+            <Setter Property="Padding" Value="12,6,12,6" />
+            <Setter Property="HorizontalAlignment" Value="Left" />
+        </Style>
+        <x:Double x:Key="SectionTitleGap">2</x:Double>
+    </Page.Resources>
+
     <Grid>
         <ScrollViewer>
             <StackPanel Padding="20" Spacing="16">
@@ -115,12 +128,23 @@
 
                 <!--  templates: title and list  -->
                 <!--  (a click saves a copy under a name of its own and opens it; the list looks like the recent one)  -->
-                <StackPanel Spacing="6" Visibility="{x:Bind ViewModel.HasTemplates}">
-                    <TextBlock
-                        Margin="4,0,0,0"
-                        Style="{StaticResource BodyStrongTextBlockStyle}"
-                        Text="Templates" />
+                <StackPanel Spacing="{StaticResource SectionTitleGap}" Visibility="{x:Bind ViewModel.HasTemplates}">
+                    <Button
+                        x:Name="TemplatesTitle"
+                        AutomationProperties.Name="Templates"
+                        Click="TemplatesTitle_Click"
+                        Style="{StaticResource SectionTitleStyle}">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <TextBlock Style="{StaticResource BodyStrongTextBlockStyle}" Text="Templates" />
+                            <FontIcon
+                                x:Name="TemplatesChevron"
+                                VerticalAlignment="Center"
+                                FontSize="12"
+                                Glyph="&#xE70E;" />
+                        </StackPanel>
+                    </Button>
                     <ListView
+                        x:Name="TemplateList"
                         Margin="-4,0,-4,0"
                         IsItemClickEnabled="True"
                         ItemClick="TemplateList_ItemClick"
@@ -160,69 +184,82 @@
 
 
                 <!--  recent projects: title, empty hint and list  -->
-                <StackPanel Spacing="6">
-                    <TextBlock
-                        Margin="4,0,0,0"
-                        Style="{StaticResource BodyStrongTextBlockStyle}"
-                        Text="Recent" />
-                    <TextBlock
-                        Margin="4,0,0,0"
-                        Foreground="{ThemeResource TextFillColorTertiaryBrush}"
-                        Text="Projects you open show up here."
-                        Visibility="{x:Bind ViewModel.HasNoRecent, Mode=OneWay}" />
+                <StackPanel Spacing="{StaticResource SectionTitleGap}">
+                    <Button
+                        x:Name="RecentTitle"
+                        AutomationProperties.Name="Recent"
+                        Click="RecentTitle_Click"
+                        Style="{StaticResource SectionTitleStyle}">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <TextBlock Style="{StaticResource BodyStrongTextBlockStyle}" Text="Recent" />
+                            <FontIcon
+                                x:Name="RecentChevron"
+                                VerticalAlignment="Center"
+                                FontSize="12"
+                                Glyph="&#xE70E;" />
+                        </StackPanel>
+                    </Button>
+                    <StackPanel x:Name="RecentBody" Spacing="{StaticResource SectionTitleGap}">
+                        <TextBlock
+                            x:Name="RecentHint"
+                            Margin="12,0,0,0"
+                            Foreground="{ThemeResource TextFillColorTertiaryBrush}"
+                            Text="Projects you open show up here."
+                            Visibility="{x:Bind ViewModel.HasNoRecent, Mode=OneWay}" />
 
-                    <!--  recent list  -->
-                    <!--
-                        (flat, the way a list to pick from is: no card and no lines; the hover is one box over the whole
-                        row with the platform radius, its edge in line with the tiles, and the text 12 inside it; the
-                        platform draws the fill 4 in)
-                    -->
-                    <ListView
-                        x:Name="RecentList"
-                        Margin="-4,0,-4,0"
-                        IsItemClickEnabled="True"
-                        ItemClick="RecentList_ItemClick"
-                        ItemsSource="{x:Bind ViewModel.RecentProjects}"
-                        ScrollViewer.VerticalScrollMode="Disabled"
-                        SelectionMode="None"
-                        Visibility="{x:Bind ViewModel.HasRecent, Mode=OneWay}">
-                        <ListView.ItemContainerStyle>
-                            <Style BasedOn="{StaticResource DefaultListViewItemStyle}" TargetType="ListViewItem">
-                                <Setter Property="Padding" Value="16,0,16,0" />
-                                <Setter Property="MinHeight" Value="0" />
-                            </Style>
-                        </ListView.ItemContainerStyle>
-                        <ListView.ItemTemplate>
-                            <DataTemplate x:DataType="viewmodels:RecentProjectItem">
-                                <Grid
-                                    Padding="0,8"
-                                    AutomationProperties.Name="{x:Bind Name}"
-                                    ColumnSpacing="12"
-                                    ToolTipService.ToolTip="{x:Bind Path}">
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="Auto" />
-                                        <ColumnDefinition Width="*" />
-                                        <ColumnDefinition Width="Auto" />
-                                    </Grid.ColumnDefinitions>
-                                    <FontIcon FontSize="16" Glyph="&#xE8A5;" />
-                                    <StackPanel Grid.Column="1">
-                                        <TextBlock Text="{x:Bind Name}" TextTrimming="CharacterEllipsis" />
+                        <!--  recent list  -->
+                        <!--
+                            (flat, the way a list to pick from is: no card and no lines; the hover is one box over
+                            the whole row with the platform radius, its edge in line with the tiles, and the text 12
+                            inside it; the platform draws the fill 4 in)
+                        -->
+                        <ListView
+                            x:Name="RecentList"
+                            Margin="-4,0,-4,0"
+                            IsItemClickEnabled="True"
+                            ItemClick="RecentList_ItemClick"
+                            ItemsSource="{x:Bind ViewModel.RecentProjects}"
+                            ScrollViewer.VerticalScrollMode="Disabled"
+                            SelectionMode="None"
+                            Visibility="{x:Bind ViewModel.HasRecent, Mode=OneWay}">
+                            <ListView.ItemContainerStyle>
+                                <Style BasedOn="{StaticResource DefaultListViewItemStyle}" TargetType="ListViewItem">
+                                    <Setter Property="Padding" Value="16,0,16,0" />
+                                    <Setter Property="MinHeight" Value="0" />
+                                </Style>
+                            </ListView.ItemContainerStyle>
+                            <ListView.ItemTemplate>
+                                <DataTemplate x:DataType="viewmodels:RecentProjectItem">
+                                    <Grid
+                                        Padding="0,8"
+                                        AutomationProperties.Name="{x:Bind Name}"
+                                        ColumnSpacing="12"
+                                        ToolTipService.ToolTip="{x:Bind Path}">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <FontIcon FontSize="16" Glyph="&#xE8A5;" />
+                                        <StackPanel Grid.Column="1">
+                                            <TextBlock Text="{x:Bind Name}" TextTrimming="CharacterEllipsis" />
+                                            <TextBlock
+                                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                                Style="{StaticResource CaptionTextBlockStyle}"
+                                                Text="{x:Bind Folder}"
+                                                TextTrimming="CharacterEllipsis" />
+                                        </StackPanel>
                                         <TextBlock
+                                            Grid.Column="2"
+                                            VerticalAlignment="Center"
                                             Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                                             Style="{StaticResource CaptionTextBlockStyle}"
-                                            Text="{x:Bind Folder}"
-                                            TextTrimming="CharacterEllipsis" />
-                                    </StackPanel>
-                                    <TextBlock
-                                        Grid.Column="2"
-                                        VerticalAlignment="Center"
-                                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                        Style="{StaticResource CaptionTextBlockStyle}"
-                                        Text="{x:Bind OpenedLabel}" />
-                                </Grid>
-                            </DataTemplate>
-                        </ListView.ItemTemplate>
-                    </ListView>
+                                            Text="{x:Bind OpenedLabel}" />
+                                    </Grid>
+                                </DataTemplate>
+                            </ListView.ItemTemplate>
+                        </ListView>
+                    </StackPanel>
                 </StackPanel>
             </StackPanel>
         </ScrollViewer>

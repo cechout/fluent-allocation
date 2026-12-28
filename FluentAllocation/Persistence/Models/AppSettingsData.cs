@@ -24,6 +24,10 @@ namespace FluentAllocation.Persistence.Models
 
         public NumberAlignment NumberAlignment { get; set; } = NumberAlignment.Right;
 
+        // the sections of the start page folded away
+        public bool TemplatesCollapsed { get; set; }
+        public bool RecentCollapsed { get; set; }
+
         // the most recent first
         public List<RecentProjectData> RecentProjects { get; set; } = [];
 
@@ -53,8 +57,6 @@ namespace FluentAllocation.Persistence.Models
     {
         Start,
         Project,
-        SourceHelp,
-        InputHelp,
         Settings
     }
 
