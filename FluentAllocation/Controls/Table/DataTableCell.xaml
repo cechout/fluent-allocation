@@ -48,16 +48,22 @@
             TextWrapping="NoWrap" />
 
         <!--  a bar cell: the parts on a small track like the choice bar over the result, its text beside it  -->
+        <!--
+            (the track as long as its share of the longest bar of the column, from the left; the text in the room the
+            widest text of the column takes, on the right, so every bar starts and ends in the same place)
+        -->
         <Grid
             x:Name="BarArea"
             ColumnSpacing="10"
+            SizeChanged="BarArea_SizeChanged"
             Visibility="Collapsed">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*" />
-                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition x:Name="BarLabelColumn" Width="Auto" />
             </Grid.ColumnDefinitions>
             <Border
                 x:Name="BarTrack"
+                HorizontalAlignment="Left"
                 VerticalAlignment="Center"
                 Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
                 BorderBrush="{ThemeResource ControlStrokeColorSecondaryBrush}"
@@ -69,6 +75,7 @@
             <TextBlock
                 x:Name="BarLabel"
                 Grid.Column="1"
+                HorizontalAlignment="Right"
                 VerticalAlignment="Center"
                 TextWrapping="NoWrap" />
         </Grid>

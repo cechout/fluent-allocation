@@ -46,11 +46,19 @@ namespace FluentAllocation.ViewModels
     // text ("2 / 2") is what it sorts, filters and copies by
     public sealed class BarCell : TableCell
     {
-        public BarCell(string text, IReadOnlyList<ChoicePart> parts) : base(text)
+        public BarCell(string text, IReadOnlyList<ChoicePart> parts, double share = 1, string? widestText = null) : base(text)
         {
             Parts = parts;
+            Share = share;
+            WidestText = widestText ?? text;
         }
 
         public IReadOnlyList<ChoicePart> Parts { get; }
+
+        // the length of the bar against the longest of its column (its capacity against the largest), 0 to 1
+        public double Share { get; }
+
+        // the widest text of the column, so every bar starts and ends in the same place whatever its text
+        public string WidestText { get; }
     }
 }

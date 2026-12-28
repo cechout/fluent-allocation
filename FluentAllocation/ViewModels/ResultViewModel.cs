@@ -193,16 +193,21 @@ namespace FluentAllocation.ViewModels
                 foreach (Option option in given) seats[option].Add(kindOf(participant, option));
             }
 
+            // every bar as long as its capacity against the largest one, so the bars compare
+            string Filled(Option option) => $"{seats[option].Count.ToString(CultureInfo.CurrentCulture)} / {option.Capacity.ToString(CultureInfo.CurrentCulture)}";
+            int largest = input.Options.Select(option => option.Capacity).DefaultIfEmpty(0).Max();
+            string widest = input.Options.Select(Filled).OrderByDescending(text => text.Length).FirstOrDefault() ?? string.Empty;
+
             IEnumerable<TableRow> rows = input.Options.Select(option =>
             {
                 List<int> kinds = seats[option];
-                string filled = $"{kinds.Count.ToString(CultureInfo.CurrentCulture)} / {option.Capacity.ToString(CultureInfo.CurrentCulture)}";
+                double share = largest > 0 ? (double)option.Capacity / largest : 0;
                 return new TableRow(new TableCell[]
                 {
                     new(option.Id.ToString(CultureInfo.CurrentCulture)),
                     new(option.Name.Text, option.Name),
                     new(option.Capacity.ToString(CultureInfo.CurrentCulture)),
-                    new BarCell(filled, Parts(kinds, Math.Max(0, option.Capacity - kinds.Count), "Empty")),
+                    new BarCell(Filled(option), Parts(kinds, Math.Max(0, option.Capacity - kinds.Count), "Empty"), share, widest),
                     new(Math.Max(0, option.Capacity - kinds.Count).ToString(CultureInfo.CurrentCulture))
                 });
             });
