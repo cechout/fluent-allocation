@@ -207,6 +207,22 @@ namespace FluentAllocation.Tests
             Assert.Equal(new[] { 1, 2 }, saved.LotteryNumbers!.Values.Order());
         }
 
+        // the example projects open and allocate as they ship
+        [Theory]
+        [InlineData("Vacation weeks")]
+        [InlineData("Team day workshops")]
+        public async Task TheExamplesOpenAndAllocate(string name)
+        {
+            string path = InFolder(name + ".allocation");
+            File.Copy(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "Samples", name + ".allocation"), path);
+            _dialogs.Answers.Enqueue(path);
+
+            await _start.OpenProjectCommand.ExecuteAsync(null);
+            await _project.AllocateCommand.ExecuteAsync(null);
+
+            Assert.True(_project.HasResult);
+        }
+
         // Ada and Ben both wished for Art; one gets it, the other the free seat in Music
         [Fact]
         public async Task TheResultCountsTheChoicesAndTheSeats()

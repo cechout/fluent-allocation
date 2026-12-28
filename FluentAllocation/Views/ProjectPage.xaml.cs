@@ -300,18 +300,18 @@ namespace FluentAllocation.Views
         private void ShowTiles()
         {
             ResultTiles.Children.Clear();
-            var caption = (Style)Application.Current.Resources["CaptionTextBlockStyle"];
             var bodyLarge = (Style)Application.Current.Resources["BodyLargeTextBlockStyle"];
-            var secondary = (Microsoft.UI.Xaml.Media.Brush)Application.Current.Resources["TextFillColorSecondaryBrush"];
+            var label = (Style)Resources["TileLabelStyle"];
+            var unit = (Style)Resources["TileUnitStyle"];
 
             foreach (ResultTile tile in ViewModel.Result.Tiles)
             {
-                var value = new TextBlock { Style = bodyLarge };
-                value.Inlines.Add(new Microsoft.UI.Xaml.Documents.Run { Text = tile.Value });
-                if (tile.Unit.Length > 0) value.Inlines.Add(new Microsoft.UI.Xaml.Documents.Run { Text = $" {tile.Unit}", Foreground = secondary });
+                var value = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 4 };
+                value.Children.Add(new TextBlock { Style = bodyLarge, Text = tile.Value });
+                if (tile.Unit.Length > 0) value.Children.Add(new TextBlock { Style = unit, Text = tile.Unit });
 
                 var panel = new StackPanel { Spacing = 2 };
-                panel.Children.Add(new TextBlock { Style = caption, Foreground = secondary, Text = tile.Label });
+                panel.Children.Add(new TextBlock { Style = label, Text = tile.Label });
                 panel.Children.Add(value);
                 ResultTiles.Children.Add(panel);
             }

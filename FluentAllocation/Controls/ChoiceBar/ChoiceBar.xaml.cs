@@ -5,7 +5,6 @@ using FluentAllocation.ViewModels;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
-using Microsoft.UI.Xaml.Media;
 using Windows.Foundation;
 
 namespace FluentAllocation.Controls
@@ -125,7 +124,7 @@ namespace FluentAllocation.Controls
         {
             LegendPanel.Children.Clear();
             var caption = (Style)Application.Current.Resources["CaptionTextBlockStyle"];
-            var secondary = (Brush)Application.Current.Resources["TextFillColorSecondaryBrush"];
+            var label = (Style)Resources["LegendLabelStyle"];
 
             foreach (ChoicePart part in parts)
             {
@@ -140,8 +139,7 @@ namespace FluentAllocation.Controls
                 };
                 if (part.Kind == ChoicePart.NotAllocated)
                 {
-                    swatch.Background = (Brush)Application.Current.Resources["CardBackgroundFillColorDefaultBrush"];
-                    swatch.BorderBrush = (Brush)Application.Current.Resources["ControlStrokeColorSecondaryBrush"];
+                    swatch.Style = (Style)Resources["EmptySwatchStyle"];
                 }
                 else
                 {
@@ -152,7 +150,7 @@ namespace FluentAllocation.Controls
 
                 var entry = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 4 };
                 entry.Children.Add(swatch);
-                entry.Children.Add(new TextBlock { Style = caption, Foreground = secondary, Text = part.Label });
+                entry.Children.Add(new TextBlock { Style = label, Text = part.Label });
                 entry.Children.Add(new TextBlock { Style = caption, Text = part.Count.ToString(CultureInfo.CurrentCulture) });
                 LegendPanel.Children.Add(entry);
             }

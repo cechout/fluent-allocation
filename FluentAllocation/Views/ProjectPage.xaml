@@ -7,6 +7,21 @@
 
     <Page.Resources>
         <ResourceDictionary>
+            <!--  the value tiles over the result, built in code: the name, the value and its unit  -->
+            <!--  (the brushes as theme resources in styles, so they follow the theme of the page)  -->
+            <Style
+                x:Key="TileLabelStyle"
+                BasedOn="{StaticResource CaptionTextBlockStyle}"
+                TargetType="TextBlock">
+                <Setter Property="Foreground" Value="{ThemeResource TextFillColorSecondaryBrush}" />
+            </Style>
+            <Style
+                x:Key="TileUnitStyle"
+                BasedOn="{StaticResource BodyLargeTextBlockStyle}"
+                TargetType="TextBlock">
+                <Setter Property="Foreground" Value="{ThemeResource TextFillColorSecondaryBrush}" />
+            </Style>
+
             <!--  command bars of the tables: no fill and no frame, also while open  -->
             <StaticResource x:Key="CommandBarBackground" ResourceKey="SubtleFillColorTransparentBrush" />
             <StaticResource x:Key="CommandBarBackgroundOpen" ResourceKey="SubtleFillColorTransparentBrush" />
@@ -761,12 +776,14 @@
                         IsClosable="False"
                         IsOpen="{x:Bind ViewModel.Result.DataChanged, Mode=OneWay}"
                         Message="The participants or the options changed since the run; allocate again to include the changes."
-                        Severity="Warning" />
+                        Severity="Warning"
+                        Visibility="{x:Bind ViewModel.Result.DataChanged, Mode=OneWay}" />
                     <InfoBar
                         Margin="0,16,0,0"
                         IsOpen="{x:Bind ViewModel.HasExportMessage, Mode=OneWay}"
                         Message="{x:Bind ViewModel.ExportMessage, Mode=OneWay}"
-                        Severity="{x:Bind ExportSeverity(ViewModel.ExportFailed), Mode=OneWay}" />
+                        Severity="{x:Bind ExportSeverity(ViewModel.ExportFailed), Mode=OneWay}"
+                        Visibility="{x:Bind ViewModel.HasExportMessage, Mode=OneWay}" />
 
                     <!--  facts: the value tiles, and the choices granted as a bar  -->
                     <StackPanel Visibility="{x:Bind ViewModel.HasResult, Mode=OneWay}">
