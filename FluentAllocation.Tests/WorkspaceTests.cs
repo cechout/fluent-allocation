@@ -199,8 +199,45 @@ namespace FluentAllocation.Tests
             Assert.True(_project.IsIdle);
             Assert.Equal(ProjectViewModel.ResultTab, _project.SelectedTabIndex);
             Assert.True(_project.HasResult);
-            Assert.Equal("1 of 2 participants got all their options; 1 is short.", _project.ResultSummary);
-            Assert.NotNull(ProjectFile.Load(InFolder("staff.allocation")).Project.Result);
+            Assert.Equal(new ResultTile("Allocated", "1", "of 2"), _project.Result.Tiles[0]);
+            Assert.Equal(new ResultTile("Left without", "1", string.Empty), _project.Result.Tiles[2]);
+            Assert.Equal("Lottery number, seed 1", _project.Result.RunText);
+            ProjectResult saved = ProjectFile.Load(InFolder("staff.allocation")).Project.Result!;
+            Assert.Equal(1, saved.Seed);
+            Assert.Equal(new[] { 1, 2 }, saved.LotteryNumbers!.Values.Order());
+        }
+
+        // Ada and Ben both wished for Art; one gets it, the other the free seat in Music
+        [Fact]
+        public async Task TheResultCountsTheChoicesAndTheSeats()
+        {
+            await Import();
+            _project.FillFreeSeats = true;
+
+            await _project.AllocateCommand.ExecuteAsync(null);
+
+            Assert.Equal(new[] { new ChoicePart("1st choice", 1, 0), new ChoicePart("Free seat", 1, ChoicePart.FreeSeat), new ChoicePart("Not allocated", 0, ChoicePart.NotAllocated) }, _project.Result.Choices);
+            Assert.Equal("2 participants", _project.Result.ChoicesTotalText);
+            Assert.Equal(new[] { "1st", "Free seat" }, _project.Result.ParticipantTable.Rows.Select(row => row.Cells[4].Text).Order());
+            Assert.Equal(new[] { "1", "2" }, _project.Result.ParticipantTable.Rows.Select(row => row.Cells[5].Text).Order());
+
+            BarCell art = Assert.IsType<BarCell>(_project.Result.OptionTable.Rows[0].Cells[3]);
+            Assert.Equal("1 / 1", art.Text);
+            Assert.Equal(new ChoicePart("1st choice", 1, 0), art.Parts[0]);
+            Assert.Equal(new ResultTile("Free seats", "0", "of 2"), _project.Result.Tiles[3]);
+        }
+
+        // the result grouped by an attribute groups the export the same way, and the file keeps it
+        [Fact]
+        public async Task GroupingTheResultIsSaved()
+        {
+            await Import();
+            await _project.AllocateCommand.ExecuteAsync(null);
+
+            _project.Result.ParticipantTable.GroupColumn = _project.Result.GroupColumns.Single();
+
+            Assert.Equal("Team", ProjectFile.Load(InFolder("staff.allocation")).Project.GroupAttribute);
+            Assert.Equal(2, _project.Result.ParticipantTable.Groups.Count);
         }
 
         [Fact]
@@ -209,7 +246,7 @@ namespace FluentAllocation.Tests
             await Import();
             _project.FillFreeSeats = true;
             await _project.AllocateCommand.ExecuteAsync(null);
-            _project.GroupIndex = 1;
+            _project.Result.ParticipantTable.GroupColumn = _project.Result.GroupColumns.Single();
 
             _dialogs.Answers.Enqueue(InFolder("result.xlsx"));
             await _project.ExportWorkbookCommand.ExecuteAsync(null);
@@ -361,8 +398,8 @@ namespace FluentAllocation.Tests
             _project.ParticipantTable.Table.RemoveChecked();
 
             Assert.True(_project.HasResult);
-            Assert.Single(_project.ResultRows);
-            Assert.EndsWith("The participants or the options changed since; allocate again to include the changes.", _project.ResultSummary);
+            Assert.Single(_project.Result.ParticipantTable.Rows);
+            Assert.True(_project.Result.DataChanged);
             Assert.True(Saved(InFolder("staff.allocation")).Result!.DataChanged);
         }
 

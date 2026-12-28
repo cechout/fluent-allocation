@@ -23,9 +23,11 @@ namespace FluentAllocation.Views
         private const double RunAreaHeight = 72; // 16 + a 40 high button + 16, the page padding
 
         private const double SearchGap = 8; // between a command bar and its search box
+        private const double FactInset = 7.4; // the value tiles over the result, on the title of the choice bar
 
         private readonly CommandBarOverflow _participantOverflow;
         private readonly CommandBarOverflow _optionOverflow;
+        private readonly CommandBarOverflow _resultOverflow;
 
         public ProjectViewModel ViewModel { get; }
 
@@ -41,19 +43,34 @@ namespace FluentAllocation.Views
             // the room of a bar is its column, the tools row without the search box and the gap before it
             _participantOverflow = new CommandBarOverflow(ParticipantCommands, () => ParticipantToolsGrid.ActualWidth - ParticipantSearch.ActualWidth - SearchGap);
             _optionOverflow = new CommandBarOverflow(OptionCommands, () => OptionToolsGrid.ActualWidth - OptionSearch.ActualWidth - SearchGap);
+            _resultOverflow = new CommandBarOverflow(ResultCommands, () => ResultToolsGrid.ActualWidth - ResultParticipantSearch.ActualWidth - SearchGap);
 
-            foreach (AppBarButton button in new[] { ParticipantColumnsButton, GroupButton, OptionColumnsButton }) ShowChevron(button);
+            foreach (AppBarButton button in new[] { ParticipantColumnsButton, GroupButton, OptionColumnsButton, ResultViewButton, ResultGroupButton, ExportButton }) ShowChevron(button);
 
             ParticipantTables.CountText = count => count == 1 ? "1 participant" : $"{count} participants";
             ParticipantTables.Model = ViewModel.ParticipantTable.Table;
             OptionTables.CountText = count => count == 1 ? "1 option" : $"{count} options";
             OptionTables.Model = ViewModel.OptionTable.Table;
+            ResultParticipantTables.CountText = ParticipantTables.CountText;
+            ResultParticipantTables.Model = ViewModel.Result.ParticipantTable;
+            ResultOptionTables.CountText = OptionTables.CountText;
+            ResultOptionTables.Model = ViewModel.Result.OptionTable;
 
             ViewModel.PropertyChanged += ViewModel_PropertyChanged;
             ViewModel.ParticipantTable.Table.PropertyChanged += (_, e) =>
             {
                 if (e.PropertyName == nameof(TableModel.GroupColumn)) UpdateGroupLabel();
             };
+            ViewModel.Result.ParticipantTable.PropertyChanged += (_, e) =>
+            {
+                if (e.PropertyName == nameof(TableModel.GroupColumn)) UpdateResultGroupLabel();
+            };
+            ViewModel.Result.PropertyChanged += (_, e) =>
+            {
+                if (e.PropertyName == nameof(ResultViewModel.Tiles)) ShowTiles();
+            };
+            ShowTiles();
+            UpdateResultGroupLabel();
             ShowStep(ViewModel.SelectedTabIndex);
         }
 
@@ -65,6 +82,12 @@ namespace FluentAllocation.Views
         public InfoBarSeverity ProblemSeverity(bool hasErrors) => hasErrors ? InfoBarSeverity.Error : InfoBarSeverity.Warning;
 
         public string RenameName(string name) => $"Rename {name}";
+
+        public Thickness GetFactInset(double top) => new(FactInset, top, 0, 0);
+
+        public Visibility ResultTableVisibility(bool hasResult, bool isView) => hasResult && isView ? Visibility.Visible : Visibility.Collapsed;
+
+        public string ResultStatus(bool participants, string participantStatus, string optionStatus) => participants ? participantStatus : optionStatus;
 
 
         // === renaming ===
@@ -160,6 +183,8 @@ namespace FluentAllocation.Views
 
         private void OptionTools_SizeChanged(object sender, SizeChangedEventArgs e) => _optionOverflow.Update();
 
+        private void ResultTools_SizeChanged(object sender, SizeChangedEventArgs e) => _resultOverflow.Update();
+
 
         // === participants ===
 
@@ -230,6 +255,67 @@ namespace FluentAllocation.Views
         private void PreviousOptionProblem_Click(object sender, RoutedEventArgs e) => GoToProblem(ViewModel.OptionTable.Table, OptionTables, backwards: true);
 
         private void NextOptionProblem_Click(object sender, RoutedEventArgs e) => GoToProblem(ViewModel.OptionTable.Table, OptionTables, backwards: false);
+
+
+        // === result ===
+
+        // opens the view menu: the participants or the options
+        private void ResultView_Click(object sender, RoutedEventArgs e)
+        {
+            MenuFlyout menu = NewMenu();
+            foreach ((ResultView view, string text) in new[] { (ResultView.Participants, "Participants"), (ResultView.Options, "Options") })
+            {
+                var item = new RadioMenuFlyoutItem { Text = text, GroupName = "ResultView", IsChecked = ViewModel.Result.View == view };
+                item.Click += (_, _) => ViewModel.Result.View = view;
+                menu.Items.Add(item);
+            }
+            ShowMenu(menu, ResultViewButton);
+        }
+
+        // opens the group menu of the result: none, or one of the attributes
+        private void ResultGroup_Click(object sender, RoutedEventArgs e)
+        {
+            TableModel table = ViewModel.Result.ParticipantTable;
+            MenuFlyout menu = NewMenu();
+            menu.Items.Add(GroupItem("None", null, table));
+            foreach (TableColumn column in ViewModel.Result.GroupColumns) menu.Items.Add(GroupItem(column.Header, column, table));
+            ShowMenu(menu, ResultGroupButton);
+        }
+
+        private void UpdateResultGroupLabel()
+        {
+            ResultGroupButton.Label = $"Group by: {ViewModel.Result.ParticipantTable.GroupColumn?.Header ?? "None"}";
+        }
+
+        // opens the export menu: a workbook, or csv files
+        private void Export_Click(object sender, RoutedEventArgs e)
+        {
+            MenuFlyout menu = NewMenu();
+            menu.Items.Add(new MenuFlyoutItem { Text = "Workbook", Command = ViewModel.ExportWorkbookCommand, Icon = new FontIcon { Glyph = "\uE9F9" } });
+            menu.Items.Add(new MenuFlyoutItem { Text = "CSV files", Command = ViewModel.ExportCsvCommand, Icon = new FontIcon { Glyph = "\uE8A5" } });
+            ShowMenu(menu, ExportButton);
+        }
+
+        // the value tiles: the name secondary in caption, the value in body large with its unit secondary
+        private void ShowTiles()
+        {
+            ResultTiles.Children.Clear();
+            var caption = (Style)Application.Current.Resources["CaptionTextBlockStyle"];
+            var bodyLarge = (Style)Application.Current.Resources["BodyLargeTextBlockStyle"];
+            var secondary = (Microsoft.UI.Xaml.Media.Brush)Application.Current.Resources["TextFillColorSecondaryBrush"];
+
+            foreach (ResultTile tile in ViewModel.Result.Tiles)
+            {
+                var value = new TextBlock { Style = bodyLarge };
+                value.Inlines.Add(new Microsoft.UI.Xaml.Documents.Run { Text = tile.Value });
+                if (tile.Unit.Length > 0) value.Inlines.Add(new Microsoft.UI.Xaml.Documents.Run { Text = $" {tile.Unit}", Foreground = secondary });
+
+                var panel = new StackPanel { Spacing = 2 };
+                panel.Children.Add(new TextBlock { Style = caption, Foreground = secondary, Text = tile.Label });
+                panel.Children.Add(value);
+                ResultTiles.Children.Add(panel);
+            }
+        }
 
 
         // === both tables ===

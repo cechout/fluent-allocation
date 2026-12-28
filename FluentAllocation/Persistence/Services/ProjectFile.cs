@@ -112,7 +112,9 @@ namespace FluentAllocation.Persistence.Services
                 Result = data.Result == null ? null : new ProjectResult(
                     data.Result.Assignments.ToDictionary(pair => pair.Key, pair => (IReadOnlyList<int>)pair.Value),
                     data.Result.Unallocated,
-                    data.Result.DataChanged)
+                    data.Result.DataChanged,
+                    data.Result.Seed,
+                    data.Result.LotteryNumbers)
             };
         }
 
@@ -172,6 +174,8 @@ namespace FluentAllocation.Persistence.Services
                     Assignments = project.Result.Assignments.ToDictionary(pair => pair.Key, pair => pair.Value.ToList()),
                     Unallocated = project.Result.Unallocated.ToList(),
                     DataChanged = project.Result.DataChanged,
+                    Seed = project.Result.Seed,
+                    LotteryNumbers = project.Result.LotteryNumbers?.ToDictionary(pair => pair.Key, pair => pair.Value),
                     Unknown = previous?.Result?.Unknown
                 },
                 Unknown = previous?.Unknown

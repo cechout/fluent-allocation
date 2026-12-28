@@ -80,6 +80,8 @@ FluentAllocation/
 ├── Assets/       the app icon
 ├── Controls/     SheetPreview, a few rows of a worksheet drawn in XAML for the help pages, laid out by SheetGrid;
 │                 CommandBarOverflow, which moves the commands of a bar into its "more" menu as the room shrinks;
+│   ├── ChoiceBar/ ChoiceBar, the places of a result split by the wish they were granted for, drawn like a graph
+│   │             card with a colored legend under it; ChoiceBarParts draws the parts, also into a bar cell of a table
 │   └── Table/    DataTable, the editable table of the app: its rows, cells and column headers, the filter flyout
 │                 of a column, and TrailingIconPanel, which keeps the sort arrow by the title; DataTableGroups
 │                 puts a table into one expander, or one per value while it is grouped
@@ -88,8 +90,8 @@ FluentAllocation/
 │                 CsvSource (two csv files as a workbook), AllocationEngine, ResultWorkbookWriter, ResultCsvWriter
 ├── Models/       Participant, Option, SheetValue, AllocationInput, AllocationRules, SourceLayout, Project (the
 │                 data, the rules and the last result), ProjectData (the tables as typed, read into an
-│                 AllocationInput for a run), ProjectResult (the last run by Id), AllocationResult,
-│                 AllocationException (a message meant for the user)
+│                 AllocationInput for a run), ProjectResult (the last run by Id, with its seed and lottery
+│                 numbers), AllocationResult, AllocationException (a message meant for the user)
 ├── Persistence/  what survives a restart, as json under %LocalAppData%\FluentAllocation, or in a Persistence
 │                 folder next to the exe in the portable build:
 │   ├── Models/   the file shapes, whose initial values are the defaults: AppSettingsData, and ProjectFileData,
@@ -106,7 +108,8 @@ FluentAllocation/
 │                 every edit; the options count the wishes of the participants),
 │                 and under Table/ the TableModel behind a DataTable (columns, rows, sort, filter, search, the
 │                 clipboard and the problems to walk), free of WinUI so the tests cover it,
-│                 HelpViewModel (the step of a help section), SettingsViewModel
+│                 ResultViewModel (the value tiles, the choice bar and the participants or the options of the
+│                 last run, in tables only looked at), HelpViewModel (the step of a help section), SettingsViewModel
 └── Views/        ProjectsPage (the tabs in the title bar), StartPage (the start of a new tab), ImportDialog,
                   ProjectPage (Participants, Options, Lottery and Result in a selector bar), SourceHelpPage,
                   InputHelpPage, SettingsPage, and HelpSteps, which shows the current step of a help page

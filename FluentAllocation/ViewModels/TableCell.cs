@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using CommunityToolkit.Mvvm.ComponentModel;
 using FluentAllocation.Models;
 
@@ -39,5 +40,17 @@ namespace FluentAllocation.ViewModels
             Severity = severity;
             Problem = problem;
         }
+    }
+
+    // a cell drawn as a small bar of parts against a whole (the seats of an option by the choice they went to); its
+    // text ("2 / 2") is what it sorts, filters and copies by
+    public sealed class BarCell : TableCell
+    {
+        public BarCell(string text, IReadOnlyList<ChoicePart> parts) : base(text)
+        {
+            Parts = parts;
+        }
+
+        public IReadOnlyList<ChoicePart> Parts { get; }
     }
 }

@@ -556,7 +556,7 @@ namespace FluentAllocation.Controls
         // typing on a cell replaces its text, the way a spreadsheet does
         private void DataTable_CharacterReceived(UIElement sender, CharacterReceivedRoutedEventArgs args)
         {
-            if (_editing || !HasCurrent || _model!.VisibleColumns[_column].IsReadOnly || char.IsControl(args.Character) || args.Character == ' ' || IsDown(VirtualKey.Control)) return;
+            if (_editing || !HasCurrent || _model!.IsReadOnly || _model.VisibleColumns[_column].IsReadOnly || char.IsControl(args.Character) || args.Character == ' ' || IsDown(VirtualKey.Control)) return;
             BeginEdit(args.Character.ToString());
             args.Handled = true;
         }
@@ -689,7 +689,7 @@ namespace FluentAllocation.Controls
         // typed starts it with that text instead of the text of the cell
         private void BeginEdit(string? typed)
         {
-            if (!HasCurrent || _model == null || _model.VisibleColumns[_column].IsReadOnly) return;
+            if (!HasCurrent || _model == null || _model.IsReadOnly || _model.VisibleColumns[_column].IsReadOnly) return;
             CommitEdit();
             MoveTo(_row, _column);
 

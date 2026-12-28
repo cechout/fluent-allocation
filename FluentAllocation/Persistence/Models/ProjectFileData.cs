@@ -89,6 +89,13 @@ namespace FluentAllocation.Persistence.Models
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
         public bool DataChanged { get; set; }
 
+        // the seed the run drew with, and the drawn order by participant Id (none for rank by rank)
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public int? Seed { get; set; }
+
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public Dictionary<int, int>? LotteryNumbers { get; set; }
+
         [JsonExtensionData]
         public Dictionary<string, JsonElement>? Unknown { get; set; }
     }

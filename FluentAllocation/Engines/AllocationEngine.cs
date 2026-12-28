@@ -16,10 +16,12 @@ namespace FluentAllocation.Engines
         {
             var run = new Run(input, rules);
             IReadOnlyList<Participant> order;
+            Dictionary<Participant, int>? lotteryNumbers = null;
 
             if (rules.Procedure == AllocationProcedure.LotteryNumber)
             {
                 order = Shuffled(input.Participants, random);
+                lotteryNumbers = order.Select((participant, index) => (participant, index)).ToDictionary(pair => pair.participant, pair => pair.index + 1);
                 run.ByLotteryNumber(order);
             }
             else
@@ -34,7 +36,8 @@ namespace FluentAllocation.Engines
 
             return new AllocationResult(
                 run.Assignments.ToDictionary(pair => pair.Key, pair => (IReadOnlyList<Option>)pair.Value),
-                unallocated);
+                unallocated,
+                lotteryNumbers);
         }
 
 
