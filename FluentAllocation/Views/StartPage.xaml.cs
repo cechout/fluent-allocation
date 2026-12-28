@@ -8,7 +8,7 @@ using Microsoft.UI.Xaml.Controls;
 
 namespace FluentAllocation.Views
 {
-    // the start of a new tab: new, open, import and the recent projects, on the session of that tab;
+    // the start of a new tab: new, open, import, the templates and the recent projects, on the session of that tab;
     // the recent list is read again whenever the tab shows it
     public sealed partial class StartPage : Page
     {
@@ -16,10 +16,15 @@ namespace FluentAllocation.Views
 
         public StartPage(ProjectSession session)
         {
-            ViewModel = new StartViewModel(session, App.FileDialogs, SettingsService.Instance);
+            ViewModel = new StartViewModel(session, App.FileDialogs, SettingsService.Instance, templates: ProjectTemplates.All);
             this.InitializeComponent();
             ViewModel.ShowImport = ShowImportAsync;
             Loaded += (_, _) => ViewModel.RefreshRecent();
+        }
+
+        private async void TemplateList_ItemClick(object sender, ItemClickEventArgs e)
+        {
+            await ViewModel.CreateFromTemplateCommand.ExecuteAsync((TemplateItem)e.ClickedItem);
         }
 
         private void RecentList_ItemClick(object sender, ItemClickEventArgs e)

@@ -113,6 +113,52 @@
                 </Grid>
 
 
+                <!--  templates: title and list  -->
+                <!--  (a click saves a copy under a name of its own and opens it; the list looks like the recent one)  -->
+                <StackPanel Spacing="6" Visibility="{x:Bind ViewModel.HasTemplates}">
+                    <TextBlock
+                        Margin="4,0,0,0"
+                        Style="{StaticResource BodyStrongTextBlockStyle}"
+                        Text="Templates" />
+                    <ListView
+                        Margin="-4,0,-4,0"
+                        IsItemClickEnabled="True"
+                        ItemClick="TemplateList_ItemClick"
+                        ItemsSource="{x:Bind ViewModel.Templates}"
+                        ScrollViewer.VerticalScrollMode="Disabled"
+                        SelectionMode="None">
+                        <ListView.ItemContainerStyle>
+                            <Style BasedOn="{StaticResource DefaultListViewItemStyle}" TargetType="ListViewItem">
+                                <Setter Property="Padding" Value="16,0,16,0" />
+                                <Setter Property="MinHeight" Value="0" />
+                            </Style>
+                        </ListView.ItemContainerStyle>
+                        <ListView.ItemTemplate>
+                            <DataTemplate x:DataType="viewmodels:TemplateItem">
+                                <Grid
+                                    Padding="0,8"
+                                    AutomationProperties.Name="{x:Bind Name}"
+                                    ColumnSpacing="12">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <FontIcon FontSize="16" Glyph="&#xE7C3;" />
+                                    <StackPanel Grid.Column="1">
+                                        <TextBlock Text="{x:Bind Name}" TextTrimming="CharacterEllipsis" />
+                                        <TextBlock
+                                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                            Style="{StaticResource CaptionTextBlockStyle}"
+                                            Text="{x:Bind Detail}"
+                                            TextTrimming="CharacterEllipsis" />
+                                    </StackPanel>
+                                </Grid>
+                            </DataTemplate>
+                        </ListView.ItemTemplate>
+                    </ListView>
+                </StackPanel>
+
+
                 <!--  recent projects: title, empty hint and list  -->
                 <StackPanel Spacing="6">
                     <TextBlock

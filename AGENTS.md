@@ -103,8 +103,9 @@ FluentAllocation/
 ├── Properties/   PublishProfiles, launchSettings
 ├── Services/     IFileDialogService and the Windows App SDK pickers behind it, so no view model touches a
 │                 picker; ProjectSession, the project open in one tab, saved after every change and renamed in its
-│                 folder, with one undo stack for all of it
-├── ViewModels/   StartViewModel (new, open, import, recent), ImportViewModel (the import dialog),
+│                 folder, with one undo stack for all of it; ProjectTemplates, the sample projects built into the
+│                 app and offered on the start page
+├── ViewModels/   StartViewModel (new, open, import, templates, recent), ImportViewModel (the import dialog),
 │                 ProjectViewModel (the steps of a project and one run at a time, on the thread pool),
 │                 ParticipantTableViewModel, OptionTableViewModel and TableCell (the editable tables, checked on
 │                 every edit; the options count the wishes of the participants),
@@ -129,7 +130,8 @@ Kurszuteilung/
 FluentAllocation.Tests/   the engine tests, plain net10.0, no reference to the app
 
 Samples/          examples with made-up people: for the WinUI version an employees and vacation weeks workbook and
-                  two project files (vacation weeks, team day workshops); students and courses for the WPF version 1
+                  two project files (vacation weeks, team day workshops), which the app also embeds as the templates
+                  of its start page; students and courses for the WPF version 1
 Setup/            the Inno Setup scripts of both versions, the marker of the portable zip, and the script that
                   builds the installer of the WPF version 1
 ```
