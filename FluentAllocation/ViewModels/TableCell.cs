@@ -46,12 +46,11 @@ namespace FluentAllocation.ViewModels
     // text ("2 / 2") is what it sorts, filters and copies by
     public sealed partial class BarCell : TableCell
     {
-        public BarCell(string text, IReadOnlyList<ChoicePart> parts, double share = 1, string? widestText = null, double? marker = null) : base(text)
+        public BarCell(string text, IReadOnlyList<ChoicePart> parts, double share = 1, string? widestText = null) : base(text)
         {
             Parts = parts;
             Share = share;
             WidestText = widestText ?? text;
-            Marker = marker;
         }
 
         [ObservableProperty]
@@ -65,8 +64,8 @@ namespace FluentAllocation.ViewModels
         [ObservableProperty]
         public partial string WidestText { get; set; }
 
-        // where a line crosses the bar, 0 to 1 of its length (the capacity among more wishes); null for none
+        // what goes past the whole (the wishes past the capacity), drawn as a second bar after a gap; empty for none
         [ObservableProperty]
-        public partial double? Marker { get; set; }
+        public partial IReadOnlyList<ChoicePart> Overflow { get; set; } = [];
     }
 }

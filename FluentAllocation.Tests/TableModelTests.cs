@@ -26,6 +26,25 @@ namespace FluentAllocation.Tests
         private static string[] Names(TableModel table) => [.. table.VisibleRows.Select(row => row.Cells[1].Text)];
 
         [Fact]
+        public void AGroupLineMovesOnToTheNextColumnWhenItsColumnIsHidden()
+        {
+            var table = new TableModel("person", "people", () => new TableRow(new[] { "", "", "", "" }));
+            table.SetColumns(new[] { new TableColumn("A", 0, 1), new TableColumn("B", 1, 1), new TableColumn("C", 2, 1, startsGroup: true), new TableColumn("D", 3, 1) });
+
+            Assert.True(table.StartsShownGroup(table.Columns[2]));
+            Assert.False(table.StartsShownGroup(table.Columns[3]));
+
+            // the line between B and C stays between B and D
+            table.Columns[2].IsVisible = false;
+            Assert.True(table.StartsShownGroup(table.Columns[3]));
+
+            // a line is never drawn before the first shown column
+            table.Columns[0].IsVisible = false;
+            table.Columns[1].IsVisible = false;
+            Assert.False(table.StartsShownGroup(table.Columns[3]));
+        }
+
+        [Fact]
         public void NumbersSortByTheirValueAndTextsWithoutCase()
         {
             TableModel table = Table();

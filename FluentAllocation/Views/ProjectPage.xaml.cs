@@ -349,21 +349,27 @@ namespace FluentAllocation.Views
 
             foreach (ResultTile tile in tiles)
             {
-                var value = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 4 };
+                // the value, and its unit beside it wrapping in the room left when the tile is narrow
+                var value = new Grid { ColumnSpacing = 4 };
+                value.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+                value.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
                 value.Children.Add(new TextBlock { Style = subtitle, Text = tile.Value, VerticalAlignment = VerticalAlignment.Bottom });
                 if (tile.Unit.Length > 0)
                 {
-                    value.Children.Add(new TextBlock
+                    var unitText = new TextBlock
                     {
                         Style = unit,
                         Text = tile.Unit,
+                        TextWrapping = TextWrapping.Wrap,
                         VerticalAlignment = VerticalAlignment.Bottom,
                         Margin = new Thickness(0, 0, 0, UnitBaselineShift)
-                    });
+                    };
+                    Grid.SetColumn(unitText, 1);
+                    value.Children.Add(unitText);
                 }
 
                 var panel = new StackPanel { Spacing = TileValueGap };
-                panel.Children.Add(new TextBlock { Style = label, Text = tile.Label, TextTrimming = TextTrimming.CharacterEllipsis });
+                panel.Children.Add(new TextBlock { Style = label, Text = tile.Label, TextWrapping = TextWrapping.Wrap });
                 panel.Children.Add(value);
 
                 var box = new Border { Style = card, Padding = TilePadding, Child = panel };

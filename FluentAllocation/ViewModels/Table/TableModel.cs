@@ -53,6 +53,20 @@ namespace FluentAllocation.ViewModels.Table
 
         public IReadOnlyList<TableColumn> VisibleColumns => _visibleColumns;
 
+        // whether a line goes before a shown column: it or a hidden column since the shown one before it starts a
+        // group, so hiding the column a line belonged to moves the line on to the next one; never before the first
+        public bool StartsShownGroup(TableColumn column)
+        {
+            int at = Columns.IndexOf(column);
+            if (at < 0 || !Columns.Take(at).Any(before => before.IsVisible)) return false;
+            for (int index = at; index >= 0; index--)
+            {
+                if (index < at && Columns[index].IsVisible) return false;
+                if (Columns[index].StartsGroup) return true;
+            }
+            return false;
+        }
+
         // a table to look at (a result): sorted, filtered, searched and copied, never typed into, pasted over or cleared
         public bool IsReadOnly { get; init; }
 

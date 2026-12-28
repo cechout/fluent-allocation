@@ -48,16 +48,17 @@ namespace FluentAllocation.Tests
             Assert.Equal(0.5, art.Share);
             Assert.Equal(1, music.Share);
             Assert.Equal(new[] { 1, 1 }, music.Parts.Where(part => part.Kind >= 0).Select(part => part.Count));
-            Assert.Null(music.Marker);
+            Assert.Empty(music.Overflow);
             Assert.Equal(new[] { "3", "2", "1", "0" }, options.DemandTiles.Select(tile => tile.Value));
             Assert.Equal("Spare", options.DemandTiles[2].Label);
             Assert.False(options.HasCrowdedText);
 
-            // with no seat left in Art its one first wish is too many; the line marks the capacity at the start
+            // with no seat left in Art its one first wish is too many and goes into the bar past the capacity
             options.Table.Rows[0].Cells[2].Text = "0";
 
             Assert.Equal("1 / 0", art.Text);
-            Assert.Equal(0, art.Marker);
+            Assert.Equal(0, art.Parts.Sum(part => part.Count));
+            Assert.Equal(new[] { 1 }, art.Overflow.Select(part => part.Count));
             Assert.Equal("Art: 1 first wish for 0 seats", options.CrowdedText);
 
             // two options each make 4 needed for 2 seats

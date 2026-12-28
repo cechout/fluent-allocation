@@ -441,11 +441,12 @@ namespace FluentAllocation.Controls
             return Measurer.DesiredSize.Width;
         }
 
-        // a line on the left edge of every column that starts a group, the first column left out
+        // a line on the left edge of every shown column that starts a group, or follows a hidden one that did; the
+        // first column left out
         private void PlaceGroupLines(IReadOnlyList<TableColumn> columns)
         {
             List<double> lefts = [.. Enumerable.Range(1, Math.Max(0, columns.Count - 1))
-                .Where(index => columns[index].StartsGroup).Select(ColumnLeft)];
+                .Where(index => _model?.StartsShownGroup(columns[index]) ?? columns[index].StartsGroup).Select(ColumnLeft)];
             foreach (Grid lines in new[] { HeaderGroupLines, BodyGroupLines })
             {
                 var template = (DataTemplate)Resources["GroupLineTemplate"];

@@ -44,6 +44,7 @@ namespace FluentAllocation.ViewModels
                 Check();
                 Edited?.Invoke();
             };
+            Table.ColumnsChanged += () => OnPropertyChanged(nameof(ShowsDemand));
         }
 
 
@@ -86,6 +87,19 @@ namespace FluentAllocation.ViewModels
         public partial string CrowdedText { get; set; } = string.Empty;
 
         public bool HasCrowdedText => CrowdedText.Length > 0;
+
+        // whether the columns worked out from the wishes of the participants show, as one toggle over all three
+        public bool ShowsDemand
+        {
+            get => DemandColumns.Any(column => column.IsVisible);
+            set
+            {
+                if (value == ShowsDemand) return;
+                foreach (TableColumn column in DemandColumns) column.IsVisible = value;
+            }
+        }
+
+        private IEnumerable<TableColumn> DemandColumns => Table.Columns.Where(column => column.CellIndex is FirstChoicesColumn or AllWishesColumn or DemandColumn);
 
 
         // === loading ===
@@ -143,8 +157,9 @@ namespace FluentAllocation.ViewModels
             UpdateSeats(_participants);
         }
 
-        // the two counts, and the demand bar: the wishes per rank against the capacity, as long as the larger of the
-        // two against the largest of the column, a line at the capacity where more wish for it than it holds
+        // the two counts, and the demand bar: the wishes per rank filling the capacity from the first rank on, the
+        // wishes past it as a second bar; both together as long as the larger of the two against the largest of the
+        // column
         private void UpdateCounts()
         {
             int ranks = _priorities.Select(list => list.Count).DefaultIfEmpty(0).Max();
@@ -175,13 +190,23 @@ namespace FluentAllocation.ViewModels
             {
                 int total = item.Wishes.Sum();
                 int whole = Math.Max(total, item.Capacity);
-                List<ChoicePart> parts = [.. item.Wishes.Select((count, rank) => new ChoicePart($"{ResultViewModel.Ordinal(rank + 1)} choice", count, rank))];
-                parts.Add(new ChoicePart("Seats nobody wished for", Math.Max(0, item.Capacity - total), ChoicePart.NotAllocated));
+                List<ChoicePart> inside = [];
+                List<ChoicePart> past = [];
+                int room = item.Capacity;
+                for (int rank = 0; rank < item.Wishes.Length; rank++)
+                {
+                    string label = $"{ResultViewModel.Ordinal(rank + 1)} choice";
+                    int fits = Math.Min(item.Wishes[rank], room);
+                    room -= fits;
+                    inside.Add(new ChoicePart(label, fits, rank));
+                    if (item.Wishes[rank] > fits) past.Add(new ChoicePart($"{label} past the capacity", item.Wishes[rank] - fits, rank));
+                }
+                inside.Add(new ChoicePart("Seats nobody wished for", room, ChoicePart.NotAllocated));
 
                 item.Cell.WidestText = widest;
                 item.Cell.Share = largest > 0 ? (double)whole / largest : 0;
-                item.Cell.Marker = total > item.Capacity && whole > 0 ? (double)item.Capacity / whole : null;
-                item.Cell.Parts = parts;
+                item.Cell.Overflow = past;
+                item.Cell.Parts = inside;
                 item.Cell.Text = Text(item);
             }
         }

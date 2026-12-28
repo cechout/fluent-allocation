@@ -394,6 +394,16 @@
                                 <FontIcon Glyph="&#xE8A9;" />
                             </AppBarButton.Icon>
                         </AppBarButton>
+                        <AppBarSeparator />
+                        <!--  (the columns worked out from the wishes of the participants, all three at once)  -->
+                        <AppBarToggleButton
+                            IsChecked="{x:Bind ViewModel.OptionTable.ShowsDemand, Mode=TwoWay}"
+                            Label="Wishes"
+                            ToolTipService.ToolTip="Show the wishes of the participants: first choices, all wishes and the demand">
+                            <AppBarToggleButton.Icon>
+                                <FontIcon Glyph="&#xE9D2;" />
+                            </AppBarToggleButton.Icon>
+                        </AppBarToggleButton>
                     </CommandBar>
                     <AutoSuggestBox
                         x:Name="OptionSearch"

@@ -21,6 +21,9 @@ namespace FluentAllocation.Controls
         public DataTableColumnHeader(DataTable owner, TableColumn column, int index)
         {
             InitializeComponent();
+            // the whole title while it is cut short
+            Title.IsTextTrimmedChanged += (_, _) => UpdateTitleTip();
+            Title.RegisterPropertyChangedCallback(TextBlock.TextProperty, (_, _) => UpdateTitleTip());
             _owner = owner;
             Column = column;
             Title.FontSize = DataTable.TextSize;
@@ -133,5 +136,7 @@ namespace FluentAllocation.Controls
         }
 
         private void MenuButton_Click(object sender, RoutedEventArgs e) => _owner.ShowColumnMenu(Column, MenuButton, this);
+
+        private void UpdateTitleTip() => ToolTipService.SetToolTip(SortButton, Title.IsTextTrimmed ? Title.Text : null);
     }
 }
