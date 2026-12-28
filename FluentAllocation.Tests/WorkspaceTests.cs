@@ -133,6 +133,32 @@ namespace FluentAllocation.Tests
             Assert.Equal("1|Ada|North|1; 2|Ben|South|1", import.PreviewCells);
         }
 
+        [Fact]
+        public async Task ADroppedWorkbookIsFilledIntoTheImport()
+        {
+            _start.ShowImport = import => Task.FromResult(import.CanImport);
+            _dialogs.Answers.Enqueue(InFolder("staff.allocation"));
+
+            await _start.ImportFilesAsync([WriteSource()]);
+
+            Assert.True(_session.IsOpen);
+            Assert.Equal("staff", _session.Name);
+            Assert.Equal("save Project staff", _dialogs.Calls.Single());
+        }
+
+        // the csv named for options holds the options, whichever comes first
+        [Fact]
+        public void DroppedCsvFilesFindTheirPlaces()
+        {
+            using var import = new ImportViewModel(_dialogs);
+
+            import.Fill([InFolder("options.csv"), InFolder("people.csv")]);
+
+            Assert.True(import.IsCsv);
+            Assert.Equal(InFolder("people.csv"), import.ParticipantsCsvPath);
+            Assert.Equal(InFolder("options.csv"), import.OptionsCsvPath);
+        }
+
         // with no attribute column, Team is read as a priority, and a name is no option Id
         [Fact]
         public async Task AWrongAttributeCountShowsTheProblem()

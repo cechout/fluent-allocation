@@ -3,6 +3,7 @@ using System.Threading.Tasks;
 using FluentAllocation.Persistence.Services;
 using FluentAllocation.Services;
 using FluentAllocation.ViewModels;
+using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 
 namespace FluentAllocation.Views
@@ -26,8 +27,21 @@ namespace FluentAllocation.Views
             ViewModel.OpenRecentCommand.Execute((RecentProjectItem)e.ClickedItem);
         }
 
+        // a file dropped onto the window can start an import in a tab that is not laid out yet; the dialog needs its root
         private async Task<bool> ShowImportAsync(ImportViewModel import)
         {
+            if (XamlRoot == null)
+            {
+                var loaded = new TaskCompletionSource();
+                void OnLoaded(object sender, RoutedEventArgs e)
+                {
+                    Loaded -= OnLoaded;
+                    loaded.TrySetResult();
+                }
+                Loaded += OnLoaded;
+                await loaded.Task;
+            }
+
             var dialog = new ImportDialog(import) { XamlRoot = this.XamlRoot };
             return await dialog.ShowAsync() == ContentDialogResult.Primary;
         }

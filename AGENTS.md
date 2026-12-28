@@ -135,9 +135,10 @@ the drag area by hand (the whole strip, but for the tabs and its buttons) rather
 sits on a `ProjectSession` of its own: a new tab (the plus button, Ctrl+T) starts on the start page and becomes the
 project opened, created or imported there; a project that is open in another tab already moves there instead. The
 help and the settings open from the two buttons at the right end of the strip as tabs of their own, once each.
-Ctrl+W closes a tab, Ctrl+Tab moves on, and closing the last one leaves a start tab. The window title, seen in the
-taskbar, names the project of the selected tab. The page under the tabs takes the fill of the selected tab and starts
-at the foot of the strip, so tab and page are one surface.
+Ctrl+W closes a tab, Ctrl+Tab moves on, and closing the last one leaves a start tab. A project file dropped onto the
+window opens in a tab of its own, and a dropped workbook or csv files open the import dialog filled in. The window
+title, seen in the taskbar, names the project of the selected tab. The page under the tabs takes the fill of the
+selected tab and starts at the foot of the strip, so tab and page are one surface.
 
 `.github/` holds the workflows, the issue and pull request templates and the public README.
 
