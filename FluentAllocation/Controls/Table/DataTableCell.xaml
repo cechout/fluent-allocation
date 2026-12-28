@@ -70,7 +70,16 @@
                 BorderThickness="1"
                 CornerRadius="4"
                 SizeChanged="BarTrack_SizeChanged">
-                <StackPanel x:Name="BarParts" Orientation="Horizontal" />
+                <Grid>
+                    <StackPanel x:Name="BarParts" Orientation="Horizontal" />
+                    <!--  the line where a whole ends among more parts (the capacity among more wishes)  -->
+                    <Rectangle
+                        x:Name="BarMarker"
+                        HorizontalAlignment="Left"
+                        Fill="{ThemeResource TextFillColorPrimaryBrush}"
+                        IsHitTestVisible="False"
+                        Visibility="Collapsed" />
+                </Grid>
             </Border>
             <TextBlock
                 x:Name="BarLabel"

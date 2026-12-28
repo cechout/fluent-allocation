@@ -31,6 +31,7 @@ namespace FluentAllocation.Controls
         }
 
         private const double BarHeight = 20; // the track of a bar cell; first cut
+        private const double BarMarkerWidth = 2; // the line at the capacity of a demand bar; first cut
         private static readonly TextBlock BarMeasurer = new() { FontSize = DataTable.TextSize };
 
         public void Show(TableCell? cell, TableColumn? column)
@@ -132,8 +133,17 @@ namespace FluentAllocation.Controls
 
         private void DrawBar()
         {
-            if (_cell is BarCell bar) ChoiceBarParts.Fill(BarParts, bar.Parts, Math.Max(0, BarTrack.ActualWidth - 2), ActualTheme == ElementTheme.Dark);
+            double inner = Math.Max(0, BarTrack.ActualWidth - 2);
+            if (_cell is BarCell bar) ChoiceBarParts.Fill(BarParts, bar.Parts, inner, ActualTheme == ElementTheme.Dark);
             else BarParts.Children.Clear();
+
+            if (_cell is BarCell { Marker: double marker } && inner > 0)
+            {
+                BarMarker.Width = BarMarkerWidth;
+                BarMarker.Margin = new Thickness(Math.Clamp(Math.Round(inner * marker - BarMarkerWidth / 2), 0, inner - BarMarkerWidth), 0, 0, 0);
+                BarMarker.Visibility = Visibility.Visible;
+            }
+            else BarMarker.Visibility = Visibility.Collapsed;
         }
 
         // every part with a value, one per line ("1st choice: 2")

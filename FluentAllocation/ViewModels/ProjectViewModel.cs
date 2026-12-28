@@ -227,7 +227,11 @@ namespace FluentAllocation.ViewModels
             Save(project => project.WithData(data) with { Rules = project.Rules with { PriorityCount = count } });
             Revert();
         }
-        partial void OnOptionsPerParticipantChanged(double value) => Whole(value, whole => OptionsPerParticipant = whole);
+        partial void OnOptionsPerParticipantChanged(double value)
+        {
+            OptionTable.SetNeededEach((int)Math.Max(0, Math.Round(double.IsNaN(value) ? 0 : value)));
+            Whole(value, whole => OptionsPerParticipant = whole);
+        }
         partial void OnProcedureIndexChanged(int value) => SaveRules();
         partial void OnFillFreeSeatsChanged(bool value) => SaveRules();
 

@@ -560,6 +560,8 @@
                         <RowDefinition Height="Auto" />
                         <RowDefinition Height="Auto" />
                         <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
                     </Grid.RowDefinitions>
 
                     <!--  counts: priorities and options per participant  -->
@@ -617,6 +619,29 @@
                         Content="Give free seats to participants left without an option"
                         IsChecked="{x:Bind ViewModel.FillFreeSeats, Mode=TwoWay}"
                         IsEnabled="{x:Bind ViewModel.IsFormEnabled, Mode=OneWay}" />
+
+                    <!--  demand: the seats against what the participants need, before the lottery  -->
+                    <!--  (set apart from the settings by a full width line; the tiles as over the result)  -->
+                    <Rectangle
+                        Grid.Row="5"
+                        Grid.ColumnSpan="2"
+                        Height="1"
+                        Margin="-16,16,-16,0"
+                        Fill="{ThemeResource DividerStrokeColorDefaultBrush}"
+                        IsHitTestVisible="False" />
+                    <StackPanel Grid.Row="6" Grid.ColumnSpan="2">
+                        <TextBlock
+                            Margin="4,16,0,6"
+                            Style="{StaticResource BodyStrongTextBlockStyle}"
+                            Text="Demand" />
+                        <Grid x:Name="LotteryTiles" />
+                        <TextBlock
+                            Margin="4,12,4,0"
+                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                            Text="{x:Bind ViewModel.OptionTable.CrowdedText, Mode=OneWay}"
+                            TextWrapping="Wrap"
+                            Visibility="{x:Bind ViewModel.OptionTable.HasCrowdedText, Mode=OneWay}" />
+                    </StackPanel>
                 </Grid>
             </ScrollViewer>
 

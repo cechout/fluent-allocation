@@ -99,7 +99,12 @@ namespace FluentAllocation.Views
             {
                 if (e.PropertyName == nameof(ResultViewModel.Tiles)) ShowTiles();
             };
+            ViewModel.OptionTable.PropertyChanged += (_, e) =>
+            {
+                if (e.PropertyName == nameof(OptionTableViewModel.DemandTiles)) ShowTiles(LotteryTiles, ViewModel.OptionTable.DemandTiles);
+            };
             ShowTiles();
+            ShowTiles(LotteryTiles, ViewModel.OptionTable.DemandTiles);
             UpdateResultGroupLabel();
             ShowStep(ViewModel.SelectedTabIndex);
         }
@@ -330,17 +335,19 @@ namespace FluentAllocation.Views
 
         // the value tiles: the name secondary in caption, the value in body large with its unit secondary
         // one card per tile, all as wide as each other and as tall as the tallest
-        private void ShowTiles()
+        private void ShowTiles() => ShowTiles(ResultTiles, ViewModel.Result.Tiles);
+
+        private void ShowTiles(Grid target, IReadOnlyList<ResultTile> tiles)
         {
-            ResultTiles.Children.Clear();
-            ResultTiles.ColumnDefinitions.Clear();
-            ResultTiles.ColumnSpacing = TileGap;
+            target.Children.Clear();
+            target.ColumnDefinitions.Clear();
+            target.ColumnSpacing = TileGap;
             var subtitle = (Style)Application.Current.Resources["SubtitleTextBlockStyle"];
             var card = (Style)Resources["TileStyle"];
             var label = (Style)Resources["TileLabelStyle"];
             var unit = (Style)Resources["TileUnitStyle"];
 
-            foreach (ResultTile tile in ViewModel.Result.Tiles)
+            foreach (ResultTile tile in tiles)
             {
                 var value = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 4 };
                 value.Children.Add(new TextBlock { Style = subtitle, Text = tile.Value, VerticalAlignment = VerticalAlignment.Bottom });
@@ -360,9 +367,9 @@ namespace FluentAllocation.Views
                 panel.Children.Add(value);
 
                 var box = new Border { Style = card, Padding = TilePadding, Child = panel };
-                Grid.SetColumn(box, ResultTiles.ColumnDefinitions.Count);
-                ResultTiles.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-                ResultTiles.Children.Add(box);
+                Grid.SetColumn(box, target.ColumnDefinitions.Count);
+                target.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+                target.Children.Add(box);
             }
         }
 
