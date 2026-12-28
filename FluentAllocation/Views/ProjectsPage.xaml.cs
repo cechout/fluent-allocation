@@ -148,7 +148,8 @@ namespace FluentAllocation.Views
             for (int index = 0; index < saved.Count; index++)
             {
                 TabViewItem? tab = RestoreTab(saved[index]);
-                if (index == SettingsService.Instance.SelectedTab) selected = tab;
+                // a selected tab that is gone hands the selection to the next one that came back
+                if (index >= SettingsService.Instance.SelectedTab && selected == null) selected = tab;
             }
             if (Tabs.TabItems.Count == 0) AddStartTab();
             Tabs.SelectedItem = selected != null && Tabs.TabItems.Contains(selected) ? selected : Tabs.TabItems[^1];
