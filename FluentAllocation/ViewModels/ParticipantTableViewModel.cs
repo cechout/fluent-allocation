@@ -60,6 +60,9 @@ namespace FluentAllocation.ViewModels
 
         public bool IsPriorityColumn(int index) => index >= FixedColumns + AttributeCount;
 
+        // the rank of a priority column, from 0
+        public int RankOf(TableColumn column) => column.CellIndex - FixedColumns - AttributeCount;
+
 
         // === loading ===
 
@@ -113,6 +116,13 @@ namespace FluentAllocation.ViewModels
 
         public int PriorityColumnCount => Table.Columns.Count - FixedColumns - AttributeCount;
 
+        // an attribute renamed in place, so the table keeps its view; the project saved the new name already
+        public void RenameAttribute(TableColumn column, string name)
+        {
+            AttributeNames = AttributeNames.Select(old => old == column.Header ? name : old).ToList();
+            Table.RenameColumn(column, name);
+        }
+
         // the rows as the project keeps them: every cell as typed, the priorities without the empty ranks at the end
         public IReadOnlyList<ParticipantEntry> Entries()
         {
@@ -128,10 +138,10 @@ namespace FluentAllocation.ViewModels
         // the Id narrow, the name wide; first cut
         private static List<TableColumn> Columns(IReadOnlyList<string> attributeNames, int priorityColumns, IReadOnlyList<string> optionNames)
         {
-            List<TableColumn> columns = [new TableColumn("Id", 0, 0.6), new TableColumn("Name", 1, 2)];
-            columns.AddRange(attributeNames.Select((name, index) => new TableColumn(name, FixedColumns + index, 1)));
+            List<TableColumn> columns = [new TableColumn("Id", 0, 0.6, fitsContent: true), new TableColumn("Name", 1, 2)];
+            columns.AddRange(attributeNames.Select((name, index) => new TableColumn(name, FixedColumns + index, 1, canRename: true, canRemove: true)));
             columns.AddRange(Enumerable.Range(0, priorityColumns).Select(rank =>
-                new TableColumn($"Priority {rank + 1}", FixedColumns + attributeNames.Count + rank, 1, TableColumnKind.Choice, optionNames, startsGroup: rank == 0)));
+                new TableColumn($"Priority {rank + 1}", FixedColumns + attributeNames.Count + rank, 1, TableColumnKind.Choice, optionNames, startsGroup: rank == 0, canRemove: true)));
             return columns;
         }
 

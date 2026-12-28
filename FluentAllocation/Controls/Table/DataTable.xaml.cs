@@ -34,6 +34,10 @@ namespace FluentAllocation.Controls
         public const double MinColumnWidth = 64;
         public const double TextInset = 12; // the text of a cell from its left edge, as in the headers
         public const double TextSize = 12; // caption
+        // what a header needs beside its title, so a column that fits its content still shows title, arrow and menu:
+        // 4 margin, 8 padding, 6 and 12 for the sort arrow, 4 padding, 2 for the border, 28 menu, 4 margin, and 7 of room
+        // behind the arrow (first cut)
+        public const double HeaderChrome = 75;
         // the text of the editor on the line of the cell text; first cut
         public static readonly Thickness EditorPadding = new(10, 8, 6, 3);
         public static readonly Thickness ChoicePadding = new(10, 8, 0, 4); // the same for the choice editor; first cut
@@ -46,6 +50,9 @@ namespace FluentAllocation.Controls
         private TableModel? _model;
         private TableGroup? _group;
         private double[] _widths = [];
+        private double[] _fits = []; // the width of each column that fits its content, NaN for a share
+        private bool _resizing; // a column edge is dragged; the widths are pixels until it ends
+        private static readonly TextBlock Measurer = new() { FontSize = TextSize };
         private readonly HashSet<DataTableRow> _shownRows = [];
 
         // the current cell and the other corner of the selected block, as places on screen; -1 while there is none
@@ -94,6 +101,8 @@ namespace FluentAllocation.Controls
                 if (_model != null)
                 {
                     _model.ColumnsChanged -= Rebuild;
+                    _model.WidthsChanged -= UpdateWidths;
+                    _model.Edited -= Refit;
                     _model.VisibleRows.CollectionChanged -= VisibleRows_CollectionChanged;
                     _model.RowsReplaced -= Model_RowsReplaced;
                     _model.PropertyChanged -= Model_PropertyChanged;
@@ -102,6 +111,8 @@ namespace FluentAllocation.Controls
                 if (_model != null)
                 {
                     _model.ColumnsChanged += Rebuild;
+                    _model.WidthsChanged += UpdateWidths;
+                    _model.Edited += Refit;
                     _model.VisibleRows.CollectionChanged += VisibleRows_CollectionChanged;
                     _model.RowsReplaced += Model_RowsReplaced;
                     _model.PropertyChanged += Model_PropertyChanged;
@@ -116,8 +127,11 @@ namespace FluentAllocation.Controls
             get => _group;
             set
             {
+                // the next rows of the same group, after a sort or an edit, keep the headers as they are
+                bool same = _group != null && value != null && _group.Key == value.Key;
                 _group = value;
-                Rebuild();
+                if (same) ShowRows();
+                else Rebuild();
             }
         }
 
@@ -126,6 +140,8 @@ namespace FluentAllocation.Controls
         public int CurrentRow => _row < 0 ? -1 : Base + _row;
 
         public int CurrentColumn => _column;
+
+        public bool IsEditing => _editing;
 
         // whether a place in the visible rows of the model is one of the rows of this table
         public bool Holds(int row) => _model != null && row >= Base && row < Base + RowCount;
@@ -156,11 +172,18 @@ namespace FluentAllocation.Controls
                     HeaderCells.Children.Add(new DataTableColumnHeader(this, _model.VisibleColumns[index], index));
                 }
             }
+            ShowRows();
+            UpdateWidths();
+        }
+
+        private void ShowRows()
+        {
+            CancelEdit();
             RowsRepeater.ItemsSource = null;
             RowsRepeater.ItemsSource = _group != null ? _group.Rows : _model?.VisibleRows;
             UpdateAllCheck();
             _row = _column = _anchorRow = _anchorColumn = -1;
-            UpdateWidths();
+            UpdateOverlay();
         }
 
         private void VisibleRows_CollectionChanged(object? sender, NotifyCollectionChangedEventArgs e)
@@ -169,6 +192,7 @@ namespace FluentAllocation.Controls
             // where they were, so it comes back once they are all there
             if (e.Action == NotifyCollectionChangedAction.Reset)
             {
+                Refit();
                 CancelEdit();
                 _kept = _model!.IsReplacing && _row >= 0 ? (_row, _column) : null;
                 _row = _column = _anchorRow = _anchorColumn = -1;
@@ -231,45 +255,112 @@ namespace FluentAllocation.Controls
             return x;
         }
 
-        // a drag on the edge between a column and the next moves width from one to the other, so the table keeps its
-        // width; every shown column then takes the share it has on screen, on the scale of the weights it had, so
-        // they all keep growing and shrinking with the window
+        // a drag on the edge between a column and the next moves width from one to the other in pixels, so only that
+        // edge moves while the pointer is down; the shares are worked out once the drag ends
         public void ResizeColumn(int index, double width)
         {
-            if (_model == null || index + 1 >= _model.VisibleColumns.Count || index >= _widths.Length - 1) return;
+            if (!CanResize(index) || index >= _widths.Length - 1) return;
+            _resizing = true;
             double pair = _widths[index] + _widths[index + 1];
             double left = Math.Clamp(width, MinColumnWidth, Math.Max(MinColumnWidth, pair - MinColumnWidth));
             _widths[index] = left;
             _widths[index + 1] = pair - left;
-
-            IReadOnlyList<TableColumn> columns = _model.VisibleColumns;
-            double scale = columns.Sum(column => column.Weight) / _widths.Sum();
-            for (int column = 0; column < columns.Count; column++) columns[column].Weight = _widths[column] * scale;
-            UpdateWidths(); // the drag follows the pointer, not the next size change
+            ApplyWidths(); // the drag follows the pointer, not the next size change
         }
 
-        // the last column has no next one to take width from
-        public bool CanResize(int index) => _model != null && index + 1 < _model.VisibleColumns.Count;
+        // every column that takes a share takes the one it has on screen, on the scale of the weights it had, so they
+        // all keep growing and shrinking with the window; set at once for every table of the model
+        public void EndResize()
+        {
+            if (!_resizing || _model == null) return;
+            _resizing = false;
+            IReadOnlyList<TableColumn> columns = _model.VisibleColumns;
+            List<int> shares = [.. Enumerable.Range(0, Math.Min(columns.Count, _widths.Length)).Where(index => !columns[index].FitsContent)];
+            double pixels = shares.Sum(index => _widths[index]);
+            if (pixels <= 0) return;
+            double scale = shares.Sum(index => columns[index].Weight) / pixels;
+            _model.SetWeights(shares.ToDictionary(index => columns[index], index => _widths[index] * scale));
+        }
 
-        // the columns share the width of the table by their weight, never below the floor; once the floors do not
-        // fit the table scrolls sideways
+        // an edge between two columns that take a share; the last column has no next one to take width from
+        public bool CanResize(int index) =>
+            _model != null && index + 1 < _model.VisibleColumns.Count
+            && !_model.VisibleColumns[index].FitsContent && !_model.VisibleColumns[index + 1].FitsContent;
+
+        // a column that fits its content gets its width, the others share the rest by their weight, never below the
+        // floor; once the floors do not fit the table scrolls sideways
         private void UpdateWidths()
         {
+            if (_resizing) return;
             IReadOnlyList<TableColumn> columns = _model?.VisibleColumns ?? [];
+            _fits = [.. columns.Select(FitWidth)];
             double available = Math.Max(0, ActualWidth - CheckColumnWidth);
-            double weights = columns.Sum(column => column.Weight);
+            double shared = Math.Max(0, available - _fits.Where(fit => !double.IsNaN(fit)).Sum());
+            double weights = columns.Where(column => !column.FitsContent).Sum(column => column.Weight);
 
-            _widths = [.. columns.Select(column => Math.Max(MinColumnWidth, Math.Floor(weights > 0 ? available * column.Weight / weights : MinColumnWidth)))];
+            double[] exact = [.. columns.Select((column, index) => column.FitsContent ? _fits[index]
+                : Math.Max(MinColumnWidth, weights > 0 ? shared * column.Weight / weights : MinColumnWidth))];
 
-            // the floors leave a few pixels over; the last column takes them, so the rows end on the edge
+            // whole pixels by rounding the edges, not each width, so every edge lands where its shares put it and a
+            // drag that ends leaves the edges it did not touch where they were
+            _widths = new double[exact.Length];
+            double edge = 0, placed = 0;
+            for (int index = 0; index < exact.Length; index++)
+            {
+                edge += exact[index];
+                double rounded = Math.Round(edge);
+                _widths[index] = rounded - placed;
+                placed = rounded;
+            }
+
+            // a fraction of the table is left over; the last column takes it, so the rows end on the edge
             double left = available - _widths.Sum();
             if (_widths.Length > 0 && left > 0) _widths[^1] += left;
+            ApplyWidths();
+        }
 
+        private void ApplyWidths()
+        {
+            IReadOnlyList<TableColumn> columns = _model?.VisibleColumns ?? [];
             Sheet.Width = Math.Max(ActualWidth, CheckColumnWidth + _widths.Sum());
             PlaceGroupLines(columns);
             HeaderCells.Relayout();
             foreach (DataTableRow row in _shownRows) row.Relayout();
             UpdateOverlay();
+        }
+
+        // lays the columns out again when a text changed what a column that fits its content needs
+        private void Refit()
+        {
+            IReadOnlyList<TableColumn> columns = _model?.VisibleColumns ?? [];
+            if (columns.Count != _fits.Length) return; // a rebuild lays them out anyway
+            for (int index = 0; index < columns.Count; index++)
+            {
+                if (columns[index].FitsContent && FitWidth(columns[index], index) != _fits[index])
+                {
+                    UpdateWidths();
+                    return;
+                }
+            }
+        }
+
+        // the title with its chrome, or the widest text of every row (filtered or not, so the width holds still) with
+        // its inset on both sides; NaN for a column that takes a share
+        private double FitWidth(TableColumn column, int index)
+        {
+            if (!column.FitsContent || _model == null) return double.NaN;
+            double header = HeaderChrome + TextWidth(column.Header);
+            int longest = _model.Rows.Count == 0 ? 0 : _model.Rows.Max(row => row.Cells[column.CellIndex].Text.Length);
+            double content = _model.Rows.Select(row => row.Cells[column.CellIndex].Text).Where(text => text.Length == longest)
+                .Distinct().Take(50).Select(TextWidth).DefaultIfEmpty(0).Max() + 2 * TextInset;
+            return Math.Ceiling(Math.Max(header, content));
+        }
+
+        private static double TextWidth(string text)
+        {
+            Measurer.Text = text;
+            Measurer.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+            return Measurer.DesiredSize.Width;
         }
 
         // a line on the left edge of every column that starts a group, the first column left out
@@ -778,6 +869,39 @@ namespace FluentAllocation.Controls
             _model?.CycleSort(column);
         }
 
+        public (TableColumn? Column, TableSortDirection Direction) SortState()
+        {
+            TableColumn? sorted = _model?.Columns.FirstOrDefault(column => column.SortDirection != TableSortDirection.None);
+            return (sorted, sorted?.SortDirection ?? TableSortDirection.None);
+        }
+
+        public void RestoreSort((TableColumn? Column, TableSortDirection Direction) state)
+        {
+            if (_model == null) return;
+            TableColumn? column = state.Column ?? _model.Columns.FirstOrDefault();
+            if (column != null) _model.Sort(column, state.Column == null ? TableSortDirection.None : state.Direction);
+        }
+
+
+        // === renaming columns ===
+
+        public bool CanRename(TableColumn column) => column.CanRename && _model?.Rename != null;
+
+        // the reason the name cannot be taken, or null once the column has it
+        public string? RenameColumn(TableColumn column, string name) => _model?.Rename?.Invoke(column, name);
+
+        // opens the title of a column for renaming, once its header is there
+        public void BeginRename(TableColumn column)
+        {
+            CommitEdit();
+            if (HeaderCells.Children.OfType<DataTableColumnHeader>().FirstOrDefault(header => header.Column == column) is not { } found) return;
+            if (found.IsLoaded) found.BeginRename();
+            else DispatcherQueue.TryEnqueue(found.BeginRename);
+        }
+
+        // the focus back on the table after the title of a column was renamed
+        public void FocusTable() => Focus(FocusState.Programmatic);
+
         // opens the column menu: sort, filter and hide, from the button at the right of a header;
         // constrained to the window, since a menu in a popup window of its own shows the busy cursor until the pointer
         // moves
@@ -796,6 +920,10 @@ namespace FluentAllocation.Controls
             menu.Items.Add(Item("Clear filter", null, () => model.SetFilter(column, null), column.IsFiltered));
             menu.Items.Add(new MenuFlyoutSeparator());
             menu.Items.Add(Item("Hide column", null, () => column.IsVisible = false, model.VisibleColumns.Count > 1));
+            bool rename = CanRename(column) && header is DataTableColumnHeader, remove = column.CanRemove && model.Remove != null;
+            if (rename || remove) menu.Items.Add(new MenuFlyoutSeparator());
+            if (rename) menu.Items.Add(Item("Rename", "\uE8AC", ((DataTableColumnHeader)header).BeginRename));
+            if (remove) menu.Items.Add(Item("Remove column", "\uE74D", () => model.Remove?.Invoke(column)));
             menu.ShowAt(button, new FlyoutShowOptions { Placement = FlyoutPlacementMode.BottomEdgeAlignedRight });
         }
 

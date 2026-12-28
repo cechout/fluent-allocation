@@ -7,6 +7,7 @@ using FluentAllocation.Models;
 using FluentAllocation.Persistence.Services;
 using FluentAllocation.Services;
 using FluentAllocation.ViewModels;
+using FluentAllocation.ViewModels.Table;
 using Xunit;
 using static FluentAllocation.Tests.Workbooks;
 
@@ -172,7 +173,7 @@ namespace FluentAllocation.Tests
             Assert.True(_project.IsIdle);
             Assert.Equal(ProjectViewModel.ResultTab, _project.SelectedTabIndex);
             Assert.True(_project.HasResult);
-            Assert.Equal("1 of 2 participants got all their options; 1 are short.", _project.ResultSummary);
+            Assert.Equal("1 of 2 participants got all their options; 1 is short.", _project.ResultSummary);
             Assert.NotNull(ProjectFile.Load(InFolder("staff.allocation")).Project.Result);
         }
 
@@ -404,7 +405,7 @@ namespace FluentAllocation.Tests
             _project.ParticipantTable.Table.Rows[0].Cells[4].Text = "Music";
             Assert.Equal(2, _project.ParticipantTable.PriorityColumnCount);
 
-            _project.RemovePriority();
+            _project.RemoveColumn(_project.ParticipantTable.Table.Columns.Single(column => column.Header == "Priority 2"));
 
             Assert.Equal(1, _project.ParticipantTable.PriorityColumnCount);
             Project saved = Saved(InFolder("staff.allocation"));
@@ -417,13 +418,69 @@ namespace FluentAllocation.Tests
         }
 
         [Fact]
+        public async Task AnAttributeIsAddedRenamedAndRemovedWithItsValues()
+        {
+            await Import();
+
+            string name = _project.AddAttribute();
+            Assert.Equal("Attribute 1", name);
+            TableColumn added = _project.ParticipantTable.Table.Columns.Single(column => column.Header == name);
+            _project.ParticipantTable.Table.Rows[0].Cells[added.CellIndex].Text = "Blue";
+
+            Assert.Null(_project.RenameAttribute(added, " Colour "));
+            Project saved = Saved(InFolder("staff.allocation"));
+            Assert.Equal(new[] { "Team", "Colour" }, saved.Data.AttributeNames);
+            Assert.Equal("Blue", saved.Data.Participants[0].Attributes[1].Text);
+            Assert.Equal("Colour", added.Header);
+
+            TableColumn team = _project.ParticipantTable.Table.Columns.Single(column => column.Header == "Team");
+            _project.RemoveAttribute(team);
+            saved = Saved(InFolder("staff.allocation"));
+            Assert.Equal(new[] { "Colour" }, saved.Data.AttributeNames);
+            Assert.Equal("Blue", saved.Data.Participants[0].Attributes[0].Text);
+            Assert.Equal("Art", saved.Data.Participants[0].Priorities[0]);
+
+            _project.UndoCommand.Execute(null);
+            Assert.Equal(new[] { "Team", "Colour" }, _project.ParticipantTable.AttributeNames);
+            Assert.Equal("North", _project.ParticipantTable.Table.Rows[0].Cells[2].Text);
+        }
+
+        [Fact]
+        public async Task AnAttributeTakesNoNameThatIsTakenOrEmpty()
+        {
+            await Import();
+            TableColumn team = _project.ParticipantTable.Table.Columns.Single(column => column.Header == "Team");
+
+            Assert.NotNull(_project.RenameAttribute(team, "  "));
+            Assert.NotNull(_project.RenameAttribute(team, "name"));
+            Assert.NotNull(_project.RenameAttribute(team, "Priority 1"));
+            Assert.Null(_project.RenameAttribute(team, "TEAM"));
+            Assert.Equal("TEAM", Saved(InFolder("staff.allocation")).Data.AttributeNames[0]);
+        }
+
+        [Fact]
+        public async Task AFirstPriorityColumnGoesAndTheLaterRanksMoveUp()
+        {
+            await Import();
+            _project.AddPriority();
+            _project.ParticipantTable.Table.Rows[0].Cells[3].Text = "Art";
+            _project.ParticipantTable.Table.Rows[0].Cells[4].Text = "Music";
+
+            _project.RemoveColumn(_project.ParticipantTable.Table.Columns.Single(column => column.Header == "Priority 1"));
+
+            Project saved = Saved(InFolder("staff.allocation"));
+            Assert.Equal(1, saved.Rules.PriorityCount);
+            Assert.Equal(new[] { "Music" }, saved.Data.Participants[0].Priorities);
+            Assert.Equal("Priority 1", _project.ParticipantTable.Table.Columns[^1].Header);
+        }
+
+        [Fact]
         public async Task TheLastPriorityColumnCanGoAndNoMore()
         {
             await Import();
 
-            _project.RemovePriority();
-            Assert.False(_project.HasPriorityColumns);
-            _project.RemovePriority();
+            _project.RemovePriority(0);
+            _project.RemovePriority(0);
 
             Assert.Equal(0, _project.ParticipantTable.PriorityColumnCount);
             Assert.Equal(0, Saved(InFolder("staff.allocation")).Rules.PriorityCount);

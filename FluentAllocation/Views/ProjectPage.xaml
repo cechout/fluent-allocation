@@ -183,7 +183,7 @@
                         <AppBarButton
                             Click="AddParticipant_Click"
                             Icon="Add"
-                            Label="Add" />
+                            Label="Add row" />
                         <AppBarSeparator />
                         <AppBarButton
                             Click="AddPriority_Click"
@@ -191,14 +191,10 @@
                             Label="Add priority"
                             ToolTipService.ToolTip="One more priority column" />
                         <AppBarButton
-                            Click="RemovePriority_Click"
-                            IsEnabled="{x:Bind ViewModel.HasPriorityColumns, Mode=OneWay}"
-                            Label="Remove priority"
-                            ToolTipService.ToolTip="Remove the last priority column and what was picked in it">
-                            <AppBarButton.Icon>
-                                <FontIcon Glyph="&#xE738;" />
-                            </AppBarButton.Icon>
-                        </AppBarButton>
+                            Click="AddAttribute_Click"
+                            Icon="Add"
+                            Label="Add attribute"
+                            ToolTipService.ToolTip="A new attribute column, such as a team" />
                         <AppBarSeparator />
                         <!--  columns and group by open a menu: the icon on the left, the flyout chevron on the right (set from code)  -->
                         <AppBarButton
@@ -369,7 +365,7 @@
                         <AppBarButton
                             Click="AddOption_Click"
                             Icon="Add"
-                            Label="Add" />
+                            Label="Add row" />
                         <AppBarSeparator />
                         <!--  (the flyout chevron set from code, as on the participants)  -->
                         <AppBarButton

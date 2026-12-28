@@ -2,12 +2,14 @@ using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
+using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using FluentAllocation.Engines;
 using FluentAllocation.Models;
 using FluentAllocation.Services;
+using FluentAllocation.ViewModels.Table;
 
 namespace FluentAllocation.ViewModels
 {
@@ -51,6 +53,8 @@ namespace FluentAllocation.ViewModels
             ParticipantTable.Checked += () => OptionTable.CountWishes(ParticipantTable.Priorities(), ParticipantTable.Table.Rows.Count);
             ParticipantTable.Edited += SaveTables;
             OptionTable.Edited += SaveTables;
+            ParticipantTable.Table.Rename = RenameAttribute;
+            ParticipantTable.Table.Remove = RemoveColumn;
 
             _session.Opened += Load;
             _session.Reverted += Revert;
@@ -121,20 +125,85 @@ namespace FluentAllocation.ViewModels
 
         partial void OnPriorityCountChanged(double value) => Whole(value, whole => PriorityCount = whole);
 
-        // whether the participants have a priority column to remove
-        [ObservableProperty]
-        public partial bool HasPriorityColumns { get; private set; }
+        // === attributes ===
+
+        // a new empty attribute after the others, named "Attribute n"; its name, so the page can open it for renaming
+        public string AddAttribute()
+        {
+            IReadOnlyList<string> names = ParticipantTable.AttributeNames;
+            string name = Enumerable.Range(1, names.Count + 1).Select(number => $"Attribute {number}").First(candidate => Problem(candidate, null) == null);
+            List<ParticipantEntry> participants = [.. ParticipantTable.Entries().Select(entry =>
+                entry with { Attributes = entry.Attributes.Append(SheetValue.Empty).ToList() })];
+            Save(project => project.WithData(new ProjectData(names.Append(name).ToList(), participants, OptionTable.Entries())));
+            Revert();
+            return name;
+        }
+
+        // the reason a name cannot be taken, or null; the column keeps its view, so nothing is loaded again
+        public string? RenameAttribute(TableColumn column, string name)
+        {
+            string trimmed = name.Trim();
+            if (trimmed == column.Header) return null;
+            if (Problem(trimmed, column.Header) is string problem) return problem;
+
+            string old = column.Header;
+            List<string> names = [.. ParticipantTable.AttributeNames.Select(attribute => attribute == old ? trimmed : attribute)];
+            Save(project => project.WithData(new ProjectData(names, ParticipantTable.Entries(), OptionTable.Entries())) with
+            {
+                GroupAttribute = project.GroupAttribute == old ? trimmed : project.GroupAttribute
+            });
+            ParticipantTable.RenameAttribute(column, trimmed);
+            _loading = true;
+            LoadRules(_session.Project); // the group choices of the lottery carry the new name
+            _loading = false;
+            return null;
+        }
+
+        // an attribute or a priority column, from its column menu
+        public void RemoveColumn(TableColumn column)
+        {
+            if (ParticipantTable.IsPriorityColumn(column.CellIndex)) RemovePriority(ParticipantTable.RankOf(column));
+            else RemoveAttribute(column);
+        }
+
+        // an attribute goes with every value in it, as one step to undo
+        public void RemoveAttribute(TableColumn column)
+        {
+            int index = ParticipantTable.AttributeNames.ToList().IndexOf(column.Header);
+            if (index < 0) return;
+            List<string> names = [.. ParticipantTable.AttributeNames.Where((_, at) => at != index)];
+            List<ParticipantEntry> participants = [.. ParticipantTable.Entries().Select(entry =>
+                entry with { Attributes = entry.Attributes.Where((_, at) => at != index).ToList() })];
+            string removed = column.Header;
+            Save(project => project.WithData(new ProjectData(names, participants, OptionTable.Entries())) with
+            {
+                GroupAttribute = project.GroupAttribute == removed ? null : project.GroupAttribute
+            });
+            Revert();
+        }
+
+        // a column title is taken once: no other attribute, Id, Name or a priority, whatever the case
+        private string? Problem(string name, string? renamed)
+        {
+            if (name.Length == 0) return "An attribute needs a name.";
+            bool taken = ParticipantTable.Table.Columns.Any(column => column.Header != renamed && string.Equals(column.Header, name, StringComparison.CurrentCultureIgnoreCase))
+                || Regex.IsMatch(name, @"^priority\s*\d+$", RegexOptions.IgnoreCase);
+            return taken ? $"There is a column called \"{name}\" already." : null;
+        }
+
+
+        // === priorities ===
 
         // one more priority column, from the participants
         public void AddPriority() => PriorityCount = ParticipantTable.PriorityColumnCount + 1;
 
-        // the last priority column goes, with what was picked in it, as one step to undo
-        public void RemovePriority()
+        // a priority column goes, with what was picked in it, as one step to undo; the ranks after it move up
+        public void RemovePriority(int rank)
         {
             int count = ParticipantTable.PriorityColumnCount - 1;
-            if (count < 0) return;
+            if (count < 0 || rank < 0 || rank > count) return;
             List<ParticipantEntry> participants = [.. ParticipantTable.Entries().Select(entry =>
-                entry with { Priorities = entry.Priorities.Take(count).ToList() })];
+                entry with { Priorities = entry.Priorities.Where((_, at) => at != rank).ToList() })];
             var data = new ProjectData(ParticipantTable.AttributeNames, participants, OptionTable.Entries());
             Save(project => project.WithData(data) with { Rules = project.Rules with { PriorityCount = count } });
             Revert();
@@ -268,7 +337,6 @@ namespace FluentAllocation.ViewModels
             OptionTable.Load(project);
             ParticipantTable.Load(project);
             ParticipantTable.SetOptions(OptionTable.Options);
-            HasPriorityColumns = ParticipantTable.PriorityColumnCount > 0;
             State = RunState.Idle;
             ErrorMessage = string.Empty;
             ExportMessage = string.Empty;
@@ -287,7 +355,6 @@ namespace FluentAllocation.ViewModels
             OptionTable.Load(project, keepView: true);
             ParticipantTable.Load(project, keepView: true);
             ParticipantTable.SetOptions(OptionTable.Options);
-            HasPriorityColumns = ParticipantTable.PriorityColumnCount > 0;
             ShowResult();
             _loading = false;
         }
@@ -338,7 +405,7 @@ namespace FluentAllocation.ViewModels
             int all = saved.Assignments.Count;
             string summary = saved.Unallocated.Count == 0
                 ? $"Every participant got all their options ({saved.Complete} of {all})."
-                : $"{saved.Complete} of {all} participants got all their options; {saved.Unallocated.Count} are short.";
+                : $"{saved.Complete} of {all} participants got all their options; {(saved.Unallocated.Count == 1 ? "1 is" : $"{saved.Unallocated.Count} are")} short.";
             ResultSummary = saved.DataChanged ? $"{summary} The participants or the options changed since; allocate again to include the changes." : summary;
         }
 
@@ -368,7 +435,6 @@ namespace FluentAllocation.ViewModels
             // the participants show as many priority columns as the count asks for
             Project? saved = _session.Project;
             if (saved != null && ParticipantTable.PriorityColumnCount != ParticipantTableViewModel.PriorityColumnsFor(saved)) ParticipantTable.Load(saved, keepView: true);
-            HasPriorityColumns = ParticipantTable.PriorityColumnCount > 0;
         }
 
         // the tables as they are now, after every edit of the user

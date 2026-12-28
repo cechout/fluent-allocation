@@ -21,13 +21,16 @@ namespace FluentAllocation.Controls
             PointerPressed += OnPointerPressed;
             PointerMoved += OnPointerMoved;
             PointerReleased += OnPointerReleased;
-            PointerCaptureLost += (_, _) => _dragging = false;
+            PointerCaptureLost += (_, _) => End();
         }
 
         // the width the drag starts from, and where a new width goes
         public Func<double>? CurrentWidth { get; set; }
 
         public Action<double>? Resize { get; set; }
+
+        // the drag is over, by a release or a lost capture
+        public Action? Ended { get; set; }
 
         private void OnPointerPressed(object sender, PointerRoutedEventArgs e)
         {
@@ -48,9 +51,16 @@ namespace FluentAllocation.Controls
         private void OnPointerReleased(object sender, PointerRoutedEventArgs e)
         {
             if (!_dragging) return;
-            _dragging = false;
+            End();
             ReleasePointerCapture(e.Pointer);
             e.Handled = true;
+        }
+
+        private void End()
+        {
+            if (!_dragging) return;
+            _dragging = false;
+            Ended?.Invoke();
         }
     }
 }

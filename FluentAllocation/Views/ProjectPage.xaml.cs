@@ -176,13 +176,19 @@ namespace FluentAllocation.Views
 
         private void ParticipantColumns_Click(object sender, RoutedEventArgs e) => ShowColumns(ViewModel.ParticipantTable.Table, ParticipantColumnsButton);
 
+        // a new attribute column, its title open for a name
+        private void AddAttribute_Click(object sender, RoutedEventArgs e)
+        {
+            string name = ViewModel.AddAttribute();
+            if (ViewModel.ParticipantTable.Table.Columns.FirstOrDefault(column => column.Header == name) is TableColumn column) ParticipantTables.BeginRename(column);
+        }
+
         private void PreviousParticipantProblem_Click(object sender, RoutedEventArgs e) => GoToProblem(ViewModel.ParticipantTable.Table, ParticipantTables, backwards: true);
 
         private void NextParticipantProblem_Click(object sender, RoutedEventArgs e) => GoToProblem(ViewModel.ParticipantTable.Table, ParticipantTables, backwards: false);
 
         private void AddPriority_Click(object sender, RoutedEventArgs e) => ViewModel.AddPriority();
 
-        private void RemovePriority_Click(object sender, RoutedEventArgs e) => ViewModel.RemovePriority();
 
         // opens the group menu: none, or one of the attributes
         private void Group_Click(object sender, RoutedEventArgs e)
@@ -254,6 +260,7 @@ namespace FluentAllocation.Views
         }
 
         // opens the column menu: a check box per column; the last one shown cannot be hidden
+        // a check per column to show or hide it
         private static void ShowColumns(TableModel table, AppBarButton button)
         {
             MenuFlyout menu = NewMenu();

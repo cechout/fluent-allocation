@@ -30,7 +30,7 @@ namespace FluentAllocation.ViewModels
             Table = new TableModel("option", "options", NewRow);
             Table.SetColumns(new TableColumn[]
             {
-                new TableColumn("Id", IdColumn, 0.6),
+                new TableColumn("Id", IdColumn, 0.6, fitsContent: true),
                 new TableColumn("Name", NameColumn, 2),
                 new TableColumn("Capacity", CapacityColumn, 1, TableColumnKind.Number),
                 new TableColumn("First choices", FirstChoicesColumn, 1, isReadOnly: true, alignRight: true, startsGroup: true),
