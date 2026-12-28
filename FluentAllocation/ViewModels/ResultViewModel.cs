@@ -227,7 +227,7 @@ namespace FluentAllocation.ViewModels
             Tiles = new ResultTile[]
             {
                 new ResultTile("Allocated", Number(complete), $"of {Number(participants)}"),
-                new ResultTile("First choice", Number(firstChoices), wanted > 0 ? $"{Number((int)Math.Round(100.0 * firstChoices / wanted))} %" : string.Empty),
+                new ResultTile("First choice", Number(firstChoices), wanted > 0 ? $"\u2259 {Number((int)Math.Round(100.0 * firstChoices / wanted))} %" : string.Empty), // "corresponds to"
                 new ResultTile(needed > 1 ? "Short" : "Left without", Number(result.Unallocated.Count), string.Empty),
                 new ResultTile("Free seats", Number(Math.Max(0, capacity - kinds.Count)), $"of {Number(capacity)}")
             };

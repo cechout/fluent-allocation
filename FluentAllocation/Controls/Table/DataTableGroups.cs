@@ -234,6 +234,7 @@ namespace FluentAllocation.Controls
             expander.Resources["SettingsCardWrapThreshold"] = 0.0;
 
             expander.Items.Add(card);
+            SettingsExpanderRepaintFix.Attach(expander);
             expander.Expanded += (_, _) => _collapsed.Remove(title);
             expander.Collapsed += (_, _) => _collapsed.Add(title);
 

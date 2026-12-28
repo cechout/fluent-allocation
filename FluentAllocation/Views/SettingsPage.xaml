@@ -55,6 +55,7 @@
 
                 <!--  app info  -->
                 <controls:SettingsExpander
+                    x:Name="AppInfoExpander"
                     Description="© 2026 Daniel Čech · MIT License"
                     Header="Fluent Allocation"
                     HeaderIcon="{ui:FontIcon Glyph=&#xE946;}">
@@ -80,6 +81,7 @@
 
                 <!--  third-party libraries  -->
                 <controls:SettingsExpander
+                    x:Name="LibrariesExpander"
                     Description="Open source projects used in this app"
                     Header="Third-Party Libraries"
                     HeaderIcon="{ui:FontIcon Glyph=&#xE8F1;}">

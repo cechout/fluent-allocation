@@ -207,7 +207,6 @@
                         <!--  columns and group by open a menu: the icon on the left, the flyout chevron on the right (set from code)  -->
                         <AppBarButton
                             x:Name="ParticipantColumnsButton"
-                            Click="ParticipantColumns_Click"
                             Label="Columns"
                             ToolTipService.ToolTip="Show or hide columns">
                             <AppBarButton.Icon>
@@ -216,7 +215,6 @@
                         </AppBarButton>
                         <AppBarButton
                             x:Name="GroupButton"
-                            Click="Group_Click"
                             Label="Group by: None"
                             ToolTipService.ToolTip="Show the participants in a group for each value of an attribute">
                             <AppBarButton.Icon>
@@ -378,7 +376,6 @@
                         <!--  (the flyout chevron set from code, as on the participants)  -->
                         <AppBarButton
                             x:Name="OptionColumnsButton"
-                            Click="OptionColumns_Click"
                             Label="Columns"
                             ToolTipService.ToolTip="Show or hide columns">
                             <AppBarButton.Icon>
@@ -713,7 +710,6 @@
                         <!--  (every button opens a menu; the flyout chevron set from code, as on the participants)  -->
                         <AppBarButton
                             x:Name="ResultViewButton"
-                            Click="ResultView_Click"
                             Label="{x:Bind ViewModel.Result.ViewLabel, Mode=OneWay}"
                             ToolTipService.ToolTip="Show where every participant landed, or how every option filled">
                             <AppBarButton.Icon>
@@ -722,7 +718,6 @@
                         </AppBarButton>
                         <AppBarButton
                             x:Name="ResultGroupButton"
-                            Click="ResultGroup_Click"
                             Label="Group by: None"
                             ToolTipService.ToolTip="Show the participants in a group for each value of an attribute; the export groups the same way"
                             Visibility="{x:Bind ViewModel.Result.IsParticipantView, Mode=OneWay}">
@@ -733,7 +728,6 @@
                         <AppBarSeparator />
                         <AppBarButton
                             x:Name="ExportButton"
-                            Click="Export_Click"
                             IsEnabled="{x:Bind ViewModel.HasResult, Mode=OneWay}"
                             Label="Export"
                             ToolTipService.ToolTip="Save the result as a workbook or as csv files">

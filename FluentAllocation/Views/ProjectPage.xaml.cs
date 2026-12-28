@@ -51,7 +51,12 @@ namespace FluentAllocation.Views
             _optionOverflow = new CommandBarOverflow(OptionCommands, () => OptionToolsGrid.ActualWidth - OptionSearch.ActualWidth - SearchGap);
             _resultOverflow = new CommandBarOverflow(ResultCommands, () => ResultToolsGrid.ActualWidth - ResultParticipantSearch.ActualWidth - SearchGap);
 
-            foreach (AppBarButton button in new[] { ParticipantColumnsButton, GroupButton, OptionColumnsButton, ResultViewButton, ResultGroupButton, ExportButton }) ShowChevron(button);
+            MenuButton(ParticipantColumnsButton, menu => FillColumns(menu, ViewModel.ParticipantTable.Table));
+            MenuButton(GroupButton, FillGroup);
+            MenuButton(OptionColumnsButton, menu => FillColumns(menu, ViewModel.OptionTable.Table));
+            MenuButton(ResultViewButton, FillResultView);
+            MenuButton(ResultGroupButton, FillResultGroup);
+            MenuButton(ExportButton, FillExport);
 
             ParticipantTables.CountText = count => count == 1 ? "1 participant" : $"{count} participants";
             ParticipantTables.Model = ViewModel.ParticipantTable.Table;
@@ -205,8 +210,6 @@ namespace FluentAllocation.Views
 
         private void DuplicateParticipants_Click(object sender, RoutedEventArgs e) => ViewModel.ParticipantTable.Table.DuplicateChecked();
 
-        private void ParticipantColumns_Click(object sender, RoutedEventArgs e) => ShowColumns(ViewModel.ParticipantTable.Table, ParticipantColumnsButton);
-
         // a new attribute column, its title open for a name
         private void AddAttribute_Click(object sender, RoutedEventArgs e)
         {
@@ -221,14 +224,12 @@ namespace FluentAllocation.Views
         private void AddPriority_Click(object sender, RoutedEventArgs e) => ViewModel.AddPriority();
 
 
-        // opens the group menu: none, or one of the attributes
-        private void Group_Click(object sender, RoutedEventArgs e)
+        // the group menu: none, or one of the attributes
+        private void FillGroup(MenuFlyout menu)
         {
             TableModel table = ViewModel.ParticipantTable.Table;
-            MenuFlyout menu = NewMenu();
             menu.Items.Add(GroupItem("None", null, table));
             foreach (TableColumn column in ViewModel.ParticipantTable.GroupColumns) menu.Items.Add(GroupItem(column.Header, column, table));
-            ShowMenu(menu, GroupButton);
         }
 
         private static RadioMenuFlyoutItem GroupItem(string text, TableColumn? column, TableModel table)
@@ -256,8 +257,6 @@ namespace FluentAllocation.Views
 
         private void DuplicateOptions_Click(object sender, RoutedEventArgs e) => ViewModel.OptionTable.Table.DuplicateChecked();
 
-        private void OptionColumns_Click(object sender, RoutedEventArgs e) => ShowColumns(ViewModel.OptionTable.Table, OptionColumnsButton);
-
         private void PreviousOptionProblem_Click(object sender, RoutedEventArgs e) => GoToProblem(ViewModel.OptionTable.Table, OptionTables, backwards: true);
 
         private void NextOptionProblem_Click(object sender, RoutedEventArgs e) => GoToProblem(ViewModel.OptionTable.Table, OptionTables, backwards: false);
@@ -265,27 +264,23 @@ namespace FluentAllocation.Views
 
         // === result ===
 
-        // opens the view menu: the participants or the options
-        private void ResultView_Click(object sender, RoutedEventArgs e)
+        // the view menu: the participants or the options
+        private void FillResultView(MenuFlyout menu)
         {
-            MenuFlyout menu = NewMenu();
             foreach ((ResultView view, string text) in new[] { (ResultView.Participants, "Participants"), (ResultView.Options, "Options") })
             {
                 var item = new RadioMenuFlyoutItem { Text = text, GroupName = "ResultView", IsChecked = ViewModel.Result.View == view };
                 item.Click += (_, _) => ViewModel.Result.View = view;
                 menu.Items.Add(item);
             }
-            ShowMenu(menu, ResultViewButton);
         }
 
-        // opens the group menu of the result: none, or one of the attributes
-        private void ResultGroup_Click(object sender, RoutedEventArgs e)
+        // the group menu of the result: none, or one of the attributes
+        private void FillResultGroup(MenuFlyout menu)
         {
             TableModel table = ViewModel.Result.ParticipantTable;
-            MenuFlyout menu = NewMenu();
             menu.Items.Add(GroupItem("None", null, table));
             foreach (TableColumn column in ViewModel.Result.GroupColumns) menu.Items.Add(GroupItem(column.Header, column, table));
-            ShowMenu(menu, ResultGroupButton);
         }
 
         private void UpdateResultGroupLabel()
@@ -293,13 +288,11 @@ namespace FluentAllocation.Views
             ResultGroupButton.Label = $"Group by: {ViewModel.Result.ParticipantTable.GroupColumn?.Header ?? "None"}";
         }
 
-        // opens the export menu: a workbook, or csv files
-        private void Export_Click(object sender, RoutedEventArgs e)
+        // the export menu: a workbook, or csv files
+        private void FillExport(MenuFlyout menu)
         {
-            MenuFlyout menu = NewMenu();
             menu.Items.Add(new MenuFlyoutItem { Text = "Workbook", Command = ViewModel.ExportWorkbookCommand, Icon = new FontIcon { Glyph = "\uE9F9" } });
             menu.Items.Add(new MenuFlyoutItem { Text = "CSV files", Command = ViewModel.ExportCsvCommand, Icon = new FontIcon { Glyph = "\uE8A5" } });
-            ShowMenu(menu, ExportButton);
         }
 
         // the value tiles: the name secondary in caption, the value in body large with its unit secondary
@@ -368,11 +361,9 @@ namespace FluentAllocation.Views
             return false;
         }
 
-        // opens the column menu: a check box per column; the last one shown cannot be hidden
-        // a check per column to show or hide it
-        private static void ShowColumns(TableModel table, AppBarButton button)
+        // the column menu: a check per column to show or hide it; the last one shown cannot be hidden
+        private static void FillColumns(MenuFlyout menu, TableModel table)
         {
-            MenuFlyout menu = NewMenu();
             foreach (TableColumn column in table.Columns)
             {
                 var item = new ToggleMenuFlyoutItem { Text = column.Header, IsChecked = column.IsVisible };
@@ -380,27 +371,34 @@ namespace FluentAllocation.Views
                 item.Click += (_, _) => column.IsVisible = item.IsChecked;
                 menu.Items.Add(item);
             }
-            ShowMenu(menu, button);
         }
 
-        private static MenuFlyout NewMenu() => new() { ShouldConstrainToRootBounds = true };
-
-        private static void ShowMenu(MenuFlyout menu, AppBarButton button)
+        // a bar button that opens a menu, filled fresh each time it opens; in the "more" menu of its bar it opens
+        // as a sub menu on hover, as a menu item with a sub menu does
+        private static void MenuButton(AppBarButton button, Action<MenuFlyout> fill)
         {
-            menu.ShowAt(button, new FlyoutShowOptions { Placement = FlyoutPlacementMode.BottomEdgeAlignedLeft });
-        }
+            var menu = new MenuFlyout { ShouldConstrainToRootBounds = true };
+            menu.Opening += (_, _) =>
+            {
+                menu.Items.Clear();
+                fill(menu);
+            };
 
-        // --- workaround: a menu opened by an AppBarButton in a CommandBar has no background ---
-        // problem: set as the Flyout of a bar button, the menu opens with its presenter transparent and the acrylic
-        // backdrop of its popup never drawn, so the table shows through; the same menu opened with ShowAt is whole
-        // seen here (both popups carry a DesktopAcrylicBackdrop), no public issue found
-        // fix: the menu opens from the Click of the button, and the chevron a button with a flyout shows (the
-        // SubItemChevronPanel of its template) is made visible by hand each time the template is loaded
-        private static void ShowChevron(AppBarButton button)
-        {
+            // --- workaround: a menu opened by an AppBarButton in a CommandBar has no background ---
+            // problem: set as the Flyout of a bar button, the menu opens with its presenter transparent and the
+            // acrylic backdrop of its popup never drawn, so the table shows through; the same menu opened with ShowAt
+            // is whole; seen here (both popups carry a DesktopAcrylicBackdrop), no public issue found
+            // fix: in the bar the menu opens from the Click of the button, and the chevron a button with a flyout
+            // shows (the SubItemChevronPanel of its template) is made visible by hand each time the template is
+            // loaded; only in the "more" menu is it the Flyout of the button, which opens it on hover
+            button.Click += (_, _) =>
+            {
+                if (!button.IsInOverflow) menu.ShowAt(button, new FlyoutShowOptions { Placement = FlyoutPlacementMode.BottomEdgeAlignedLeft });
+            };
+            button.RegisterPropertyChangedCallback(AppBarButton.IsInOverflowProperty, (_, _) => button.Flyout = button.IsInOverflow ? menu : null);
             button.Loaded += (_, _) =>
             {
-                if (FindNamed(button, "SubItemChevronPanel") is UIElement chevron) chevron.Visibility = Visibility.Visible;
+                if (!button.IsInOverflow && FindNamed(button, "SubItemChevronPanel") is UIElement chevron) chevron.Visibility = Visibility.Visible;
             };
         }
 

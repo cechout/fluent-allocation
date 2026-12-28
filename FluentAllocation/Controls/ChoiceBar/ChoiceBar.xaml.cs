@@ -22,7 +22,7 @@ namespace FluentAllocation.Controls
         private const double TitleInset = 7.4; // the title of a graph card
         private const double ValueInset = 7.4;
         private const double TextGap = 4; // the text box above and below the bar, as from a graph card title to its graph
-        private const double SwatchSize = 8; // the color of a part in the legend
+        private const double SwatchSize = 10; // the color of a part in the legend, as tall as its caption text; a first cut
 
         private readonly BarHoverLabel _hoverLabel;
         private List<(double Start, double End, ChoicePart Part, Windows.UI.Color Color)> _drawn = [];
