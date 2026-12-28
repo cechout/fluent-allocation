@@ -70,6 +70,10 @@ namespace FluentAllocation.Persistence.Models
     public class SettingsData
     {
         public int PriorityCount { get; set; }
+
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public int? CountedWishes { get; set; } // null: every priority counts
+
         public int OptionsPerParticipant { get; set; } = 1;
         public AllocationProcedure Procedure { get; set; } = AllocationProcedure.LotteryNumber;
         public bool FillFreeSeats { get; set; }

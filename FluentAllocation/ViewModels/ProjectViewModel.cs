@@ -36,6 +36,7 @@ namespace FluentAllocation.ViewModels
         private readonly ProjectSession _session;
         private readonly IFileDialogService _fileDialogs;
         private readonly Func<int> _newSeed;
+        private bool _followingCount; // the counted wishes follow a new priority count, saved with it
         private bool _loading; // while the properties are filled from the project, they write nothing back
         private readonly IProjectViews? _views;
         private string? _viewPath; // the file the view is kept for; follows a rename
@@ -135,6 +136,16 @@ namespace FluentAllocation.ViewModels
         [ObservableProperty]
         public partial double OptionsPerParticipant { get; set; }
 
+        // how many of the priorities count, from the first, on a slider up to all of them; all is kept as all, so a
+        // priority added later counts too
+        [ObservableProperty]
+        [NotifyPropertyChangedFor(nameof(CountedWishesText))]
+        public partial double CountedWishes { get; set; }
+
+        public string CountedWishesText => PriorityCount <= 0 ? "None" : CountedWishes >= PriorityCount ? $"All {PriorityCount:0}" : $"{CountedWishes:0} of {PriorityCount:0}";
+
+        public bool HasPriorities => PriorityCount > 0;
+
         // the index of the combo box item, in the order of AllocationProcedure
         [ObservableProperty]
         public partial int ProcedureIndex { get; set; }
@@ -142,7 +153,24 @@ namespace FluentAllocation.ViewModels
         [ObservableProperty]
         public partial bool FillFreeSeats { get; set; }
 
-        partial void OnPriorityCountChanged(double value) => Whole(value, whole => PriorityCount = whole);
+        partial void OnPriorityCountChanged(double oldValue, double newValue)
+        {
+            // all counted stays all; fewer stay fewer, but never more than there are; saved with the count below
+            if (CountedWishes >= oldValue || CountedWishes > newValue)
+            {
+                _followingCount = true;
+                CountedWishes = newValue;
+                _followingCount = false;
+            }
+            OnPropertyChanged(nameof(CountedWishesText));
+            OnPropertyChanged(nameof(HasPriorities));
+            Whole(newValue, whole => PriorityCount = whole);
+        }
+
+        partial void OnCountedWishesChanged(double value)
+        {
+            if (!_followingCount) Whole(value, whole => CountedWishes = whole);
+        }
 
         // === attributes ===
 
@@ -374,6 +402,7 @@ namespace FluentAllocation.ViewModels
             if (project == null) return;
 
             PriorityCount = project.Rules.PriorityCount;
+            CountedWishes = project.Rules.WishesThatCount;
             OptionsPerParticipant = project.Rules.OptionsPerParticipant;
             ProcedureIndex = project.Rules.Procedure == AllocationProcedure.RankByRank ? 1 : 0;
             FillFreeSeats = project.Rules.FillFreeSeats;
@@ -471,6 +500,7 @@ namespace FluentAllocation.ViewModels
             var rules = new AllocationRules
             {
                 PriorityCount = (int)PriorityCount,
+                CountedWishes = CountedWishes >= PriorityCount ? null : (int)CountedWishes,
                 OptionsPerParticipant = (int)OptionsPerParticipant,
                 Procedure = Procedure,
                 FillFreeSeats = FillFreeSeats

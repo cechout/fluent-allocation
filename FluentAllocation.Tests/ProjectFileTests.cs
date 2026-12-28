@@ -38,7 +38,7 @@ namespace FluentAllocation.Tests
             Project project = Imported();
             project = project with
             {
-                Rules = project.Rules with { Procedure = AllocationProcedure.RankByRank, FillFreeSeats = true, OptionsPerParticipant = 1 },
+                Rules = project.Rules with { Procedure = AllocationProcedure.RankByRank, FillFreeSeats = true, OptionsPerParticipant = 1, CountedWishes = 1 },
                 GroupAttribute = "Group",
                 Result = ProjectResult.From(AllocationEngine.Allocate(project.Data.ToInput(), project.Rules, new Random(3)))
             };

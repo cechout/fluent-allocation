@@ -104,6 +104,7 @@ namespace FluentAllocation.Persistence.Services
                 Rules = new AllocationRules
                 {
                     PriorityCount = data.Settings.PriorityCount,
+                    CountedWishes = data.Settings.CountedWishes,
                     OptionsPerParticipant = data.Settings.OptionsPerParticipant,
                     Procedure = Enum.IsDefined(data.Settings.Procedure) ? data.Settings.Procedure : AllocationProcedure.LotteryNumber,
                     FillFreeSeats = data.Settings.FillFreeSeats
@@ -163,6 +164,7 @@ namespace FluentAllocation.Persistence.Services
                 Settings = new SettingsData
                 {
                     PriorityCount = project.Rules.PriorityCount,
+                    CountedWishes = project.Rules.CountedWishes,
                     OptionsPerParticipant = project.Rules.OptionsPerParticipant,
                     Procedure = project.Rules.Procedure,
                     FillFreeSeats = project.Rules.FillFreeSeats,

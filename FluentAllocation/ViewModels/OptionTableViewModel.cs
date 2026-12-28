@@ -226,12 +226,14 @@ namespace FluentAllocation.ViewModels
 
             DemandTiles = new ResultTile[]
             {
-                new("Seats", Number(seats), $"in {Count(Table.Rows.Count, "option")}"),
-                new("Needed", Number(needed), _neededEach == 1 ? $"for {Count(participants, "participant")}" : $"{Number(_neededEach)} each for {Count(participants, "participant")}"),
-                seats >= needed ? new("Spare", Number(seats - needed), "seats") : new("Missing", Number(needed - seats), "seats"),
-                new("Wished first too often", Number(crowded.Count), $"of {Count(Table.Rows.Count, "option")}")
+                new("Seats in total", Number(seats), $"in {Count(Table.Rows.Count, "option")}"),
+                new("Seats needed", Number(needed), _neededEach == 1 ? $"for {Count(participants, "participant")}" : $"{Count(participants, "participant")} \u00D7 {Number(_neededEach)}"),
+                seats >= needed ? new("Seats to spare", Number(seats - needed), string.Empty) : new("Seats missing", Number(needed - seats), string.Empty)
             };
-            CrowdedText = string.Join("\n", crowded.Select(option => $"{option.Name}: {Count(option.First, "first wish")} for {Count(option.Capacity, "seat")}"));
+
+            // the options wished first by more than they hold, the most crowded first, under one line that counts them
+            string head = crowded.Count == 1 ? $"1 of {Count(Table.Rows.Count, "option")} is wished first by more than it holds:" : $"{Number(crowded.Count)} of {Count(Table.Rows.Count, "option")} are wished first by more than they hold:";
+            CrowdedText = crowded.Count == 0 ? string.Empty : string.Join("\n", crowded.Select(option => $"{option.Name}: {Count(option.First, "first wish")} for {Count(option.Capacity, "seat")}").Prepend(head));
         }
 
         private static int CapacityOf(TableRow row) => int.TryParse(row.Cells[CapacityColumn].Text.Trim(), NumberStyles.Integer, CultureInfo.CurrentCulture, out int capacity) && capacity > 0 ? capacity : 0;
