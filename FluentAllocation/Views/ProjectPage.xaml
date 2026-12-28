@@ -168,6 +168,7 @@
         <Grid x:Name="ParticipantsPanel" Grid.Row="2">
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
                 <RowDefinition Height="*" />
                 <RowDefinition Height="Auto" />
             </Grid.RowDefinitions>
@@ -234,8 +235,18 @@
                 </Grid>
             </Border>
 
+            <!--  column titles: one header over every group, where the columns are sorted, filtered and sized  -->
+            <!--  (in line with the columns below: the page padding and the border of the expander; first cut)  -->
+            <Border
+                Grid.Row="1"
+                Padding="17,0,17,0"
+                BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}"
+                BorderThickness="0,0,0,1">
+                <controls:DataTable x:Name="ParticipantHeader" ShowsRows="False" />
+            </Border>
+
             <!--  problems and table  -->
-            <ScrollViewer Grid.Row="1" Padding="16,0,16,0">
+            <ScrollViewer Grid.Row="2" Padding="16,0,16,0">
                 <StackPanel Margin="0,0,0,16">
                     <!--  problem bar, with previous and next problem on its right  -->
                     <Grid Margin="0,16,0,0" Visibility="{x:Bind ViewModel.ParticipantTable.HasProblems, Mode=OneWay}">
@@ -283,7 +294,7 @@
 
             <!--  foot: the counts on the left, what to do with the ticked rows on the right  -->
             <Border
-                Grid.Row="2"
+                Grid.Row="3"
                 Padding="16,1,16,1"
                 BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}"
                 BorderThickness="0,1,0,0">
@@ -348,6 +359,7 @@
             Visibility="Collapsed">
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
                 <RowDefinition Height="*" />
                 <RowDefinition Height="Auto" />
             </Grid.RowDefinitions>
@@ -395,8 +407,18 @@
                 </Grid>
             </Border>
 
+            <!--  column titles: one header over every group, where the columns are sorted, filtered and sized  -->
+            <!--  (in line with the columns below: the page padding and the border of the expander; first cut)  -->
+            <Border
+                Grid.Row="1"
+                Padding="17,0,17,0"
+                BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}"
+                BorderThickness="0,0,0,1">
+                <controls:DataTable x:Name="OptionHeader" ShowsRows="False" />
+            </Border>
+
             <!--  problems and table  -->
-            <ScrollViewer Grid.Row="1" Padding="16,0,16,0">
+            <ScrollViewer Grid.Row="2" Padding="16,0,16,0">
                 <StackPanel Margin="0,0,0,16">
                     <!--  problem bar, with previous and next problem on its right  -->
                     <Grid Margin="0,16,0,0" Visibility="{x:Bind ViewModel.OptionTable.HasProblems, Mode=OneWay}">
@@ -444,7 +466,7 @@
 
             <!--  foot: the counts on the left, what to do with the ticked rows on the right  -->
             <Border
-                Grid.Row="2"
+                Grid.Row="3"
                 Padding="16,1,16,1"
                 BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}"
                 BorderThickness="0,1,0,0">
@@ -688,6 +710,7 @@
             Visibility="Collapsed">
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
                 <RowDefinition Height="*" />
                 <RowDefinition Height="Auto" />
             </Grid.RowDefinitions>
@@ -759,8 +782,28 @@
                 </Grid>
             </Border>
 
+            <!--  column titles: one header over every group, where the columns are sorted, filtered and sized  -->
+            <!--  (in line with the columns below: the page padding and the border of the expander; first cut)  -->
+            <Border
+                Grid.Row="1"
+                Padding="17,0,17,0"
+                BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}"
+                BorderThickness="0,0,0,1"
+                Visibility="{x:Bind ViewModel.HasResult, Mode=OneWay}">
+                <Grid>
+                    <controls:DataTable
+                        x:Name="ResultParticipantHeader"
+                        ShowsRows="False"
+                        Visibility="{x:Bind ResultTableVisibility(ViewModel.HasResult, ViewModel.Result.IsParticipantView), Mode=OneWay}" />
+                    <controls:DataTable
+                        x:Name="ResultOptionHeader"
+                        ShowsRows="False"
+                        Visibility="{x:Bind ResultTableVisibility(ViewModel.HasResult, ViewModel.Result.IsOptionView), Mode=OneWay}" />
+                </Grid>
+            </Border>
+
             <!--  facts and table  -->
-            <ScrollViewer Grid.Row="1" Padding="16,0,16,0">
+            <ScrollViewer Grid.Row="2" Padding="16,0,16,0">
                 <StackPanel Margin="0,0,0,16">
                     <!--  hint before the first run  -->
                     <TextBlock
@@ -811,7 +854,7 @@
 
             <!--  foot: the count of the view and how the run drew  -->
             <Border
-                Grid.Row="2"
+                Grid.Row="3"
                 Padding="16,1,16,1"
                 BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}"
                 BorderThickness="0,1,0,0"

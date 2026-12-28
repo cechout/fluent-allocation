@@ -60,6 +60,8 @@ namespace FluentAllocation.Controls
         private double[] _widths = [];
         private double[] _fits = []; // the width of each column that fits its content, NaN for a share
         private bool _resizing; // a column edge is dragged; the widths are pixels until it ends
+        private bool _showsRows = true;
+        private bool _labelsOnly;
         private static readonly TextBlock Measurer = new() { FontSize = TextSize };
         private readonly HashSet<DataTableRow> _shownRows = [];
 
@@ -70,8 +72,19 @@ namespace FluentAllocation.Controls
         private int _anchorColumn = -1;
         private (int Row, int Column)? _kept; // the current cell over the reset of an undo
 
-        private bool _selecting; // the pointer drags a block
-        private bool _dragged; // the pointer moved on to another cell since the press
+        // the rows ticked with the pointer, the way File Explorer selects: a press marks its cell and drops the ticks,
+        // a drag ticks the rows passed over, Shift reaches from the anchor row, Ctrl adds or (in a drag) turns over
+        private bool _selecting; // the pointer is down on the rows
+        private bool _rowDrag; // the press ticks rows; it ends with no cell marked
+        private bool _clickClears; // a press on the marked cell takes its mark away, if it stays a click
+        private int _pressRow = -1;
+        private int _pressColumn = -1;
+        private int _dragFrom = -1; // the row the ticked block reaches from
+        private int _dragTop = -1; // the block ticked last, so a move only touches what changed
+        private int _dragBottom = -1;
+        private bool _dragInverts; // Ctrl: the rows passed over change their tick
+        private HashSet<TableRow> _dragBefore = []; // the ticks before the press
+        private TableRow? _rowAnchor; // where a Shift click reaches from
         private Point _dragPoint; // the pointer while it drags, in the scroll area around the rows
         private ScrollViewer? _scroller; // the scroll area around the rows, found on the first drag
         private Microsoft.UI.Dispatching.DispatcherQueueTimer? _autoScroll;
@@ -105,6 +118,38 @@ namespace FluentAllocation.Controls
 
 
 
+        // === kind ===
+
+        // false for the header over every group of a table: the column titles alone, on no fill, where the columns
+        // are sorted, filtered and sized for all the tables of the model
+        public bool ShowsRows
+        {
+            get => _showsRows;
+            set
+            {
+                _showsRows = value;
+                Body.Visibility = value ? Visibility.Visible : Visibility.Collapsed;
+                HeaderRow.Background = value ? (Brush)Application.Current.Resources["CardBackgroundFillColorDefaultBrush"] : null;
+                IsTabStop = value;
+                ShowRows();
+            }
+        }
+
+        // true for a table under such a header: its column titles are labels, with no buttons, menus or edges
+        public bool LabelsOnly
+        {
+            get => _labelsOnly;
+            set
+            {
+                _labelsOnly = value;
+                AllCheck.Opacity = value ? 0 : 1; // keeps its room, so the titles stay where the header has them
+                AllCheck.IsHitTestVisible = !value;
+                AutomationProperties.SetAccessibilityView(AllCheck, value ? Microsoft.UI.Xaml.Automation.Peers.AccessibilityView.Raw : Microsoft.UI.Xaml.Automation.Peers.AccessibilityView.Content);
+                Rebuild();
+            }
+        }
+
+
         // === model ===
 
         public TableModel? Model
@@ -116,6 +161,7 @@ namespace FluentAllocation.Controls
                 {
                     _model.ColumnsChanged -= Rebuild;
                     _model.WidthsChanged -= UpdateWidths;
+                    _model.ColumnsDragged -= Model_ColumnsDragged;
                     _model.Edited -= Refit;
                     _model.VisibleRows.CollectionChanged -= VisibleRows_CollectionChanged;
                     _model.RowsReplaced -= Model_RowsReplaced;
@@ -126,6 +172,7 @@ namespace FluentAllocation.Controls
                 {
                     _model.ColumnsChanged += Rebuild;
                     _model.WidthsChanged += UpdateWidths;
+                    _model.ColumnsDragged += Model_ColumnsDragged;
                     _model.Edited += Refit;
                     _model.VisibleRows.CollectionChanged += VisibleRows_CollectionChanged;
                     _model.RowsReplaced += Model_RowsReplaced;
@@ -194,7 +241,7 @@ namespace FluentAllocation.Controls
         {
             CancelEdit();
             RowsRepeater.ItemsSource = null;
-            RowsRepeater.ItemsSource = _group != null ? _group.Rows : _model?.VisibleRows;
+            RowsRepeater.ItemsSource = !_showsRows ? null : _group != null ? _group.Rows : _model?.VisibleRows;
             UpdateAllCheck();
             _row = _column = _anchorRow = _anchorColumn = -1;
             UpdateOverlay();
@@ -286,6 +333,16 @@ namespace FluentAllocation.Controls
             _widths[index] = left;
             _widths[index + 1] = pair - left;
             ApplyWidths(); // the drag follows the pointer, not the next size change
+            _model?.DragColumns(this, _widths);
+        }
+
+        // the other tables of the model follow a dragged edge as it moves, where they are as wide as the one dragged
+        private void Model_ColumnsDragged(object source, IReadOnlyList<double> widths)
+        {
+            if (ReferenceEquals(source, this) || widths.Count != _widths.Length || source is not DataTable dragged
+                || Math.Abs(dragged.ActualWidth - ActualWidth) > 0.5) return;
+            _widths = [.. widths];
+            ApplyWidths();
         }
 
         // every column that takes a share takes the one it has on screen, on the scale of the weights it had, so they
@@ -333,9 +390,10 @@ namespace FluentAllocation.Controls
                 placed = rounded;
             }
 
-            // a fraction of the table is left over; the last column takes it, so the rows end on the edge
+            // a fraction of the table is left over, or the rounding went past it by less than a pixel; the last
+            // column takes the difference, so the rows end on the edge and nothing scrolls sideways for it
             double left = available - _widths.Sum();
-            if (_widths.Length > 0 && left > 0) _widths[^1] += left;
+            if (_widths.Length > 0 && left > -1) _widths[^1] += left;
             ApplyWidths();
         }
 
@@ -423,13 +481,18 @@ namespace FluentAllocation.Controls
             _root = null;
         }
 
+        // a press beside the rows takes the mark away; a plain one that hits no control drops the ticks too, as a
+        // click on empty space does in File Explorer (a button keeps them, so Delete still has its rows)
         private void Root_PointerPressed(object sender, PointerRoutedEventArgs e)
         {
-            if (!_editing && !HasCurrent) return;
+            bool onControl = false;
             for (DependencyObject? element = e.OriginalSource as DependencyObject; element != null; element = VisualTreeHelper.GetParent(element))
             {
                 if (ReferenceEquals(element, Body)) return;
+                onControl |= element is ButtonBase or TextBox or ComboBox or AutoSuggestBox or ScrollBar or Thumb or ColumnResizeGrip or DataTable;
             }
+            if (!onControl && !IsDown(VirtualKey.Shift) && !IsDown(VirtualKey.Control)) ClearTicks();
+            if (!_editing && !HasCurrent) return;
             CommitEdit(refocus: false); // the press gave the focus to what it hit
             ClearCurrent();
         }
@@ -462,22 +525,104 @@ namespace FluentAllocation.Controls
             // the check column ticks the row, as its box does
             if (column < 0)
             {
-                RowAt(row).IsChecked = !RowAt(row).IsChecked;
+                BoxClicked(RowAt(row), !RowAt(row).IsChecked);
                 return;
             }
 
-            // a click on the current cell takes its mark away again; rows are ticked in the check column only
             bool shift = IsDown(VirtualKey.Shift);
-            if (!shift && !wasEditing && HasCurrent && Range.IsSingleCell && _row == row && _column == column)
+            bool control = IsDown(VirtualKey.Control);
+            _pressRow = row;
+            _pressColumn = column;
+            _selecting = Body.CapturePointer(e.Pointer);
+
+            // Shift ticks from the anchor row to this one, instead of the ticks (with Ctrl on top of them); Ctrl turns
+            // this row over and makes it the anchor; neither marks a cell
+            if (shift || control)
             {
                 ClearCurrent();
+                if (shift && !control) ClearTicks();
+                int from = shift ? AnchorIndex(row) : row;
+                if (!shift) _rowAnchor = RowAt(row);
+                BeginRowDrag(from, inverts: control && !shift);
+                TickRows(row);
                 return;
             }
 
-            MoveTo(row, column, extend: shift);
-            _selecting = Body.CapturePointer(e.Pointer);
-            _dragged = false;
+            // a plain press drops the ticks and marks the cell; it becomes a drag over rows once it leaves the cell
+            ClearTicks();
+            _rowAnchor = RowAt(row);
+            _clickClears = !wasEditing && HasCurrent && Range.IsSingleCell && _row == row && _column == column;
+            MoveTo(row, column);
+            BeginRowDrag(row, inverts: false);
+            _rowDrag = false;
         }
+
+        // the box of a row ticks it alone and makes it the anchor; with Shift it ticks from the anchor, as a click does
+        public void BoxClicked(TableRow row, bool value)
+        {
+            if (_model == null) return;
+            int index = IndexOf(row);
+            if (IsDown(VirtualKey.Shift) && index >= 0)
+            {
+                ClearCurrent();
+                if (!IsDown(VirtualKey.Control)) ClearTicks();
+                BeginRowDrag(AnchorIndex(index), inverts: false);
+                TickRows(index);
+                return;
+            }
+            ClearCurrent();
+            row.IsChecked = value;
+            _rowAnchor = row;
+        }
+
+        private void BeginRowDrag(int from, bool inverts)
+        {
+            _rowDrag = true;
+            _dragFrom = from;
+            _dragTop = _dragBottom = -1;
+            _dragInverts = inverts;
+            _dragBefore = _model == null ? [] : [.. _model.Rows.Where(row => row.IsChecked)];
+        }
+
+        // ticks the block from the row the drag reaches from to this one, on top of the ticks before it or turning
+        // them over; only the rows the block covers now or covered before are looked at, and the counts follow once
+        private void TickRows(int to)
+        {
+            if (_model == null || _dragFrom < 0) return;
+            int top = Math.Min(_dragFrom, to);
+            int bottom = Math.Max(_dragFrom, to);
+            List<(TableRow, bool)> ticks = [];
+            foreach (int index in Covered(_dragTop, _dragBottom).Union(Covered(top, bottom)))
+            {
+                if (index >= RowCount) continue;
+                TableRow row = RowAt(index);
+                bool inBlock = index >= top && index <= bottom;
+                bool before = _dragBefore.Contains(row);
+                bool ticked = _dragInverts ? before != inBlock : before || inBlock;
+                if (row.IsChecked != ticked) ticks.Add((row, ticked));
+            }
+            _dragTop = top;
+            _dragBottom = bottom;
+            if (ticks.Count > 0) _model.SetChecked(ticks);
+        }
+
+        private void ClearTicks()
+        {
+            if (_model == null) return;
+            List<(TableRow, bool)> ticks = [.. _model.Rows.Where(row => row.IsChecked).Select(row => (row, false))];
+            if (ticks.Count > 0) _model.SetChecked(ticks);
+        }
+
+        // the place of the anchor row in this table; a row that is not here becomes the anchor itself
+        private int AnchorIndex(int row)
+        {
+            int index = _rowAnchor == null ? -1 : IndexOf(_rowAnchor);
+            if (index >= 0) return index;
+            _rowAnchor = RowAt(row);
+            return row;
+        }
+
+        private int IndexOf(TableRow row) => _group != null ? _group.Rows.IndexOf(row) : _model?.VisibleRows.IndexOf(row) ?? -1;
 
         // the block follows the pointer; past the edge of the scroll area the rows scroll on under it
         private void Body_PointerMoved(object sender, PointerRoutedEventArgs e)
@@ -492,12 +637,12 @@ namespace FluentAllocation.Controls
             DragTo(e.GetCurrentPoint(Body).Position);
         }
 
-        // a drag over rows leaves them ticked and no cell marked; a click or a shift click marks the cell
+        // whatever ticked rows leaves no cell marked; a plain click keeps its cell, or takes the mark off it again
         private void Body_PointerReleased(object sender, PointerRoutedEventArgs e)
         {
             ReleaseRows(e.GetCurrentPoint(Body).Position);
             if (!_selecting) return;
-            bool clear = _dragged && HasCurrent && !Range.IsSingleCell;
+            bool clear = _rowDrag || _clickClears;
             StopDrag();
             Body.ReleasePointerCapture(e.Pointer);
             if (clear) ClearCurrent();
@@ -511,18 +656,23 @@ namespace FluentAllocation.Controls
 
         private void DragTo(Point point)
         {
-            if (!HasCurrent) return;
+            if (RowCount == 0) return;
             (int row, int column) = HitTest(point);
             row = Math.Clamp(row, 0, RowCount - 1);
             column = Math.Max(0, column);
-            if (row == _row && column == _column) return;
-            _dragged = true;
-            MoveTo(row, column, extend: true, scroll: false);
+            if (!_rowDrag)
+            {
+                if (row == _pressRow && column == _pressColumn) return;
+                _rowDrag = true;
+                ClearCurrent();
+            }
+            TickRows(row);
         }
 
         private void StopDrag()
         {
             _selecting = false;
+            _clickClears = false;
             _autoScroll?.Stop();
         }
 
@@ -679,7 +829,7 @@ namespace FluentAllocation.Controls
         // === current cell and block ===
 
         // moves the current cell; extend keeps the other corner, so the block between them is selected
-        private void MoveTo(int row, int column, bool extend = false, bool scroll = true)
+        private void MoveTo(int row, int column, bool extend = false)
         {
             if (_model == null || RowCount == 0 || _model.VisibleColumns.Count == 0) return;
             _row = Math.Clamp(row, 0, RowCount - 1);
@@ -691,7 +841,7 @@ namespace FluentAllocation.Controls
             }
             TickBlock(extend);
             UpdateOverlay();
-            if (scroll) ScrollIntoView(_row, _column);
+            ScrollIntoView(_row, _column);
         }
 
         // a block of cells shows as its rows ticked, on top of the rows ticked before it began; a single cell ticks

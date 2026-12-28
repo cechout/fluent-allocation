@@ -72,14 +72,19 @@ namespace FluentAllocation.Views
             MenuButton(ResultGroupButton, FillResultGroup);
             MenuButton(ExportButton, FillExport);
 
+            // each table under the header over its groups, which sorts, filters and sizes the columns of them all
             ParticipantTables.CountText = count => count == 1 ? "1 participant" : $"{count} participants";
-            ParticipantTables.Model = ViewModel.ParticipantTable.Table;
+            ParticipantTables.Header = ParticipantHeader;
+            ParticipantTables.Model = ParticipantHeader.Model = ViewModel.ParticipantTable.Table;
             OptionTables.CountText = count => count == 1 ? "1 option" : $"{count} options";
-            OptionTables.Model = ViewModel.OptionTable.Table;
+            OptionTables.Header = OptionHeader;
+            OptionTables.Model = OptionHeader.Model = ViewModel.OptionTable.Table;
             ResultParticipantTables.CountText = ParticipantTables.CountText;
-            ResultParticipantTables.Model = ViewModel.Result.ParticipantTable;
+            ResultParticipantTables.Header = ResultParticipantHeader;
+            ResultParticipantTables.Model = ResultParticipantHeader.Model = ViewModel.Result.ParticipantTable;
             ResultOptionTables.CountText = OptionTables.CountText;
-            ResultOptionTables.Model = ViewModel.Result.OptionTable;
+            ResultOptionTables.Header = ResultOptionHeader;
+            ResultOptionTables.Model = ResultOptionHeader.Model = ViewModel.Result.OptionTable;
 
             ViewModel.PropertyChanged += ViewModel_PropertyChanged;
             ViewModel.ParticipantTable.Table.PropertyChanged += (_, e) =>

@@ -85,7 +85,8 @@ FluentAllocation/
 │   │             card with a colored legend under it; ChoiceBarParts draws the parts, also into a bar cell of a table
 │   └── Table/    DataTable, the editable table of the app: its rows, cells and column headers, the filter flyout
 │                 of a column, and TrailingIconPanel, which keeps the sort arrow by the title; DataTableGroups
-│                 puts a table into one expander, or one per value while it is grouped
+│                 puts a table into one expander, or one per value while it is grouped, under one DataTable that
+│                 shows only its header and sorts, filters and sizes the columns of them all
 ├── Distribution/ the channel the running build came from, installer or portable: AppDistribution
 ├── Engines/      the allocation, UI-free: SourceWorkbookReader (which also finds the layout of a workbook),
 │                 CsvSource (two csv files as a workbook), AllocationEngine, ResultWorkbookWriter, ResultCsvWriter

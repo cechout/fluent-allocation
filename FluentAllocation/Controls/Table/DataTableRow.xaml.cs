@@ -10,6 +10,7 @@ namespace FluentAllocation.Controls
     public sealed partial class DataTableRow : UserControl
     {
         private TableRow? _row;
+        private DataTable? _owner;
 
         public DataTableRow()
         {
@@ -22,6 +23,7 @@ namespace FluentAllocation.Controls
         public void Show(DataTable owner, TableRow? row, IReadOnlyList<TableColumn> columns)
         {
             Cells.Owner = owner;
+            _owner = owner;
 
             while (Cells.Children.Count > columns.Count) Cells.Children.RemoveAt(Cells.Children.Count - 1);
             while (Cells.Children.Count < columns.Count) Cells.Children.Add(new DataTableCell());
@@ -50,7 +52,10 @@ namespace FluentAllocation.Controls
 
         private void Check_Click(object sender, RoutedEventArgs e)
         {
-            if (_row != null) _row.IsChecked = Check.IsChecked == true;
+            if (_row == null) return;
+            if (_owner != null) _owner.BoxClicked(_row, Check.IsChecked == true);
+            else _row.IsChecked = Check.IsChecked == true;
+            UpdateState(); // the box shows the tick of the row, also where a Shift click left it as it was
         }
 
         public bool Shows(TableRow? row) => row != null && ReferenceEquals(_row, row);

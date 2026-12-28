@@ -56,6 +56,12 @@ namespace FluentAllocation.ViewModels.Table
         // a table to look at (a result): sorted, filtered, searched and copied, never typed into, pasted over or cleared
         public bool IsReadOnly { get; init; }
 
+        // an edge between two columns is being dragged in one table, the widths in pixels; the other tables of the
+        // model follow it, and the weights are set once it ends
+        public event Action<object, IReadOnlyList<double>>? ColumnsDragged;
+
+        public void DragColumns(object source, IReadOnlyList<double> widths) => ColumnsDragged?.Invoke(source, widths);
+
         // raised when the columns, or which of them show, changed
         public event Action? ColumnsChanged;
 
