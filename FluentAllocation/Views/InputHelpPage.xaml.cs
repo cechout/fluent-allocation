@@ -3,7 +3,7 @@ using Microsoft.UI.Xaml.Controls;
 
 namespace FluentAllocation.Views
 {
-    // help: what each field of the allocation form means, in four steps
+    // help: what each field of the allocation form means, in five steps
     public sealed partial class InputHelpPage : Page
     {
         public HelpViewModel ViewModel { get; } = new HelpViewModel(5);

@@ -40,19 +40,59 @@ namespace FluentAllocation.Tests
             {
                 Rules = project.Rules with { Procedure = AllocationProcedure.RankByRank, FillFreeSeats = true, OptionsPerParticipant = 1 },
                 GroupAttribute = "Group",
-                Result = AllocationEngine.Allocate(project.Input, project.Rules, new Random(3))
+                Result = ProjectResult.From(AllocationEngine.Allocate(project.Data.ToInput(), project.Rules, new Random(3)))
             };
 
             Project back = ProjectFile.Deserialize(ProjectFile.Serialize(project));
 
-            Assert.Equal(project.Input.Participants.Select(p => (p.Id, p.Name.Text, string.Join(",", p.Priorities))), back.Input.Participants.Select(p => (p.Id, p.Name.Text, string.Join(",", p.Priorities))));
-            Assert.Equal(project.Input.Options.Select(o => (o.Id, o.Name.Text, o.Capacity)), back.Input.Options.Select(o => (o.Id, o.Name.Text, o.Capacity)));
+            Assert.Equal(project.Data.Participants.Select(p => (p.Id, p.Name.Text, string.Join(",", p.Priorities))), back.Data.Participants.Select(p => (p.Id, p.Name.Text, string.Join(",", p.Priorities))));
+            Assert.Equal(project.Data.Options.Select(o => (o.Id, o.Name.Text, o.Capacity)), back.Data.Options.Select(o => (o.Id, o.Name.Text, o.Capacity)));
+            Assert.Equal(new[] { "Music,Art", "Art,Music", "Art" }, back.Data.Participants.Select(p => string.Join(",", p.Priorities)));
             Assert.Equal(project.Rules, back.Rules);
             Assert.Equal("Group", back.GroupAttribute);
             Assert.Equal(
-                project.Result!.Assignments.ToDictionary(pair => pair.Key.Id, pair => string.Join(",", pair.Value.Select(option => option.Id))),
-                back.Result!.Assignments.ToDictionary(pair => pair.Key.Id, pair => string.Join(",", pair.Value.Select(option => option.Id))));
-            Assert.Equal(project.Result.Unallocated.Select(p => p.Id), back.Result.Unallocated.Select(p => p.Id));
+                project.Result!.Assignments.ToDictionary(pair => pair.Key, pair => string.Join(",", pair.Value)),
+                back.Result!.Assignments.ToDictionary(pair => pair.Key, pair => string.Join(",", pair.Value)));
+            Assert.Equal(project.Result.Unallocated, back.Result.Unallocated);
+        }
+
+        // wrong cells are kept as typed, so a typo survives a restart with its mark
+        [Fact]
+        public void WrongCellsSurviveTheRoundTrip()
+        {
+            Project project = Imported();
+            ProjectData data = project.Data with
+            {
+                Options = [new OptionEntry("1", new SheetValue("Art", "Art"), "four"), new OptionEntry("", SheetValue.Empty, "")],
+                Participants = [project.Data.Participants[0] with { Id = "x1", Priorities = ["Dance", "", "Art"] }]
+            };
+
+            Project back = ProjectFile.Deserialize(ProjectFile.Serialize(project with { Data = data }));
+
+            Assert.Equal(new[] { ("1", "four"), ("", "") }, back.Data.Options.Select(o => (o.Id, o.Capacity)));
+            Assert.Equal("x1", back.Data.Participants[0].Id);
+            Assert.Equal(new[] { "Dance", "", "Art" }, back.Data.Participants[0].Priorities);
+        }
+
+        // format 1 had numbers and named a priority by the Id of its option
+        [Fact]
+        public void AFileOfFormatOneOpensWithNamedPriorities()
+        {
+            const string json = """
+                {
+                  "formatVersion": 1,
+                  "attributeNames": [],
+                  "participants": [ { "id": 1, "name": { "text": "Ada" }, "attributes": {}, "priorities": [2, 1] } ],
+                  "options": [ { "id": 1, "name": { "text": "Art" }, "capacity": 1 }, { "id": 2, "name": { "text": "" }, "capacity": 2 } ],
+                  "settings": { "priorityCount": 2 }
+                }
+                """;
+
+            Project project = ProjectFile.Deserialize(json);
+
+            Assert.Equal("1", project.Data.Participants[0].Id);
+            Assert.Equal(new[] { "2", "Art" }, project.Data.Participants[0].Priorities);
+            Assert.Equal(new[] { "1", "2" }, project.Data.Options.Select(o => o.Capacity));
         }
 
         // a number stays a number and a date a date, so an export writes them back as they were imported
@@ -60,7 +100,8 @@ namespace FluentAllocation.Tests
         public void CellsKeepTheirType()
         {
             Project back = ProjectFile.Deserialize(ProjectFile.Serialize(Imported()));
-            Participant ada = back.Input.Participants[0], ben = back.Input.Participants[1], cy = back.Input.Participants[2];
+            AllocationInput input = back.Data.ToInput();
+            Participant ada = input.Participants[0], ben = input.Participants[1], cy = input.Participants[2];
 
             Assert.True(ada.Attributes["Group"].Value.IsNumber);
             Assert.Equal(12.0, ada.Attributes["Group"].Value.GetNumber());
@@ -110,15 +151,21 @@ namespace FluentAllocation.Tests
             Assert.Equal("The project file is damaged and could not be read.", error.Message);
         }
 
-        // a result naming an option the project does not have is dropped rather than shown in part
+        // a result naming an option the project no longer has keeps the rest; the option is left out
         [Fact]
-        public void AResultThatDoesNotFitTheDataIsDropped()
+        public void AResultOverChangedDataLeavesOutWhatIsGone()
         {
             string json = ProjectFile.Serialize(Imported() with { Result = null });
             JsonNode node = JsonNode.Parse(json)!;
-            node["result"] = JsonNode.Parse("{\"assignments\": {\"1\": [99]}, \"unallocated\": []}");
+            node["result"] = JsonNode.Parse("{\"assignments\": {\"1\": [99, 2], \"7\": [1]}, \"unallocated\": [7]}");
 
-            Assert.Null(ProjectFile.Deserialize(node.ToJsonString()).Result);
+            Project project = ProjectFile.Deserialize(node.ToJsonString());
+            AllocationInput input = project.Data.ToInput();
+            AllocationResult result = project.Result!.For(input);
+
+            Assert.Equal(new[] { 2 }, result.Assignments[input.Participants[0]].Select(option => option.Id));
+            Assert.Empty(result.Assignments[input.Participants[1]]);
+            Assert.Empty(result.Unallocated);
         }
 
         [Fact]

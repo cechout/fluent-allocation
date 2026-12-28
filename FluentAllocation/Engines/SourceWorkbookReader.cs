@@ -257,7 +257,7 @@ namespace FluentAllocation.Engines
             return value.IsText && int.TryParse(value.GetText().Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out number);
         }
 
-        // sheet 1 "Students", C4
+        // sheet 1 "Participants", C4
         private static string Where(IXLWorksheet sheet, IXLCell cell)
         {
             return $"Sheet {sheet.Position} \"{sheet.Name}\", {cell.Address.ToStringRelative()}";

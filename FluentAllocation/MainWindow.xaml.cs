@@ -5,17 +5,18 @@ using FluentAllocation.Persistence.Services;
 using FluentAllocation.Services;
 using FluentAllocation.Views;
 using Microsoft.UI;
+using Microsoft.UI.Input;
 using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
-using Microsoft.UI.Xaml.Controls;
-using Microsoft.UI.Xaml.Media.Animation;
+using Windows.Foundation;
+using Windows.Graphics;
 using WinUIEx;
 
 namespace FluentAllocation
 {
     // the app shell:
-    // the navigation pane, the page header and the Frame every page is shown in; it also owns the theme, since that reaches the
-    // caption buttons beyond the page
+    // the tabs fill the window with their strip in the title bar, as in the Files app; the window sets the drag area
+    // around them and owns the theme, since that reaches the caption buttons beyond the page
     public sealed partial class MainWindow : Window
     {
         // === fields ===
@@ -27,8 +28,7 @@ namespace FluentAllocation
         private const double MinWidth = 600;
         private const double MinHeight = 400;
 
-        // --- title bar ---
-        private const double TitleBarDeactivatedOpacity = 0.5; // TitleBarDeactivatedOpacity of the WinUI TitleBar
+        private const string AppName = "Fluent Allocation";
 
         private readonly WindowManager _windowManager;
 
@@ -43,20 +43,18 @@ namespace FluentAllocation
             // the pickers need the window, and the first page asks for them while it is built
             App.FileDialogs = new FileDialogService(AppWindow.Id);
 
-            NavigationViewItem startItem = NavView.MenuItems.OfType<NavigationViewItem>().First(item => (string)item.Tag == "Start");
-            ShowPage(startItem);
-            NavView.SelectedItem = startItem;
+            // the window is named after the project of the selected tab, for the taskbar and Alt+Tab
+            ProjectsPage.SelectedNameChanged += ShowProjectName;
+            ShowProjectName(ProjectsPage.SelectedName);
 
-            // whatever opens a project, the start page or later a file, lands on it
-            App.Session.Opened += ShowOpenProject;
-
-            // our own title bar in the client area; transparent caption buttons, so the Mica shows through
+            // the tab strip is the title bar; transparent caption buttons, so the Mica shows through
             AppWindow.TitleBar.ExtendsContentIntoTitleBar = true;
             AppWindow.TitleBar.PreferredHeightOption = TitleBarHeightOption.Standard;
             AppWindow.TitleBar.ButtonBackgroundColor = Colors.Transparent;
             AppWindow.TitleBar.ButtonInactiveBackgroundColor = Colors.Transparent;
-            this.SetTitleBar(AppTitleBar);
-            this.Activated += MainWindow_Activated;
+            TabsPage.StripChanged += SetDragRegion;
+            TabsPage.SizeChanged += (_, _) => SetDragRegion();
+            TabsPage.Loaded += (_, _) => TabsPage.XamlRoot.Changed += (_, _) => SetDragRegion();
 
             ApplyTheme(SettingsService.Instance.AppTheme);
             SettingsService.Instance.ThemeChanged += ApplyTheme;
@@ -67,63 +65,33 @@ namespace FluentAllocation
             this.SetWindowSize(StartWidth, StartHeight);
         }
 
-
-        // === navigation ===
-
-        private void NavView_ItemInvoked(NavigationView sender, NavigationViewItemInvokedEventArgs args)
-        {
-            ShowPage(args.InvokedItemContainer);
-        }
-
-        private static Type? PageForTag(string? itemTag)
-        {
-            return itemTag switch
-            {
-                "Start" => typeof(StartPage),
-                "Project" => typeof(ProjectPage),
-                "SourceHelp" => typeof(SourceHelpPage),
-                "InputHelp" => typeof(InputHelpPage),
-                "Settings" => typeof(SettingsPage),
-                _ => null
-            };
-        }
-
-        // shows the page of a navigation item under the items label
-        private void ShowPage(NavigationViewItemBase item)
-        {
-            Type? page = PageForTag(item.Tag?.ToString());
-
-            // a second click on the item already shown would navigate the page onto itself
-            if (page == null || MainFrame.CurrentSourcePageType == page) return;
-
-            PageTitle.Text = item.Content?.ToString();
-            MainFrame.Navigate(page, null, new SuppressNavigationTransitionInfo());
-        }
-
-
-        // the project item takes the name of the project, and the window title with it
-        private void ShowOpenProject()
-        {
-            string name = App.Session.Name;
-            ProjectItem.Content = name;
-            ProjectItem.IsEnabled = true;
-            AppTitleText.Text = $"{name} · Fluent Allocation";
-            this.Title = AppTitleText.Text;
-
-            ShowPage(ProjectItem);
-            NavView.SelectedItem = ProjectItem;
-        }
+        private void ShowProjectName(string name) => this.Title = name.Length > 0 ? $"{name} · {AppName}" : AppName;
 
 
         // === title bar ===
 
-        // the bar dims while another window is active, as the WinUI TitleBar does
-        private void MainWindow_Activated(object sender, WindowActivatedEventArgs args)
+        // the whole strip down to its foot moves the window, as in the Files app, except where it takes clicks: the tabs,
+        // the add button, the help and the settings; set by hand rather than through SetTitleBar, which left the
+        // caption region empty here (read back from InputNonClientPointerSource, cause not found)
+        private void SetDragRegion()
         {
-            double opacity = args.WindowActivationState == WindowActivationState.Deactivated ? TitleBarDeactivatedOpacity : 1;
+            if (TabsPage.XamlRoot is not { } root || TabsPage.ActualWidth <= 0) return;
 
-            AppTitleText.Opacity = opacity;
-            AppTitleIcon.Opacity = opacity;
+            double scale = root.RasterizationScale;
+            TabsPage.SetCaptionInset(AppWindow.TitleBar.RightInset / scale);
+
+            int height = (int)Math.Round(TabsPage.StripBottom(TabsPage) * scale);
+            int width = Math.Max(0, (int)Math.Round(TabsPage.ActualWidth * scale) - AppWindow.TitleBar.RightInset);
+            var source = InputNonClientPointerSource.GetForWindowId(AppWindow.Id);
+            source.SetRegionRects(NonClientRegionKind.Caption, [new RectInt32(0, 0, width, height)]);
+
+            RectInt32[] controls = [.. TabsPage.StripControls().Where(control => control.ActualWidth > 0).Select(control =>
+            {
+                Rect bounds = control.TransformToVisual(TabsPage).TransformBounds(new Rect(0, 0, control.ActualWidth, control.ActualHeight));
+                return new RectInt32((int)Math.Round(bounds.X * scale), (int)Math.Round(bounds.Y * scale),
+                    (int)Math.Round(bounds.Width * scale), (int)Math.Round(bounds.Height * scale));
+            })];
+            source.SetRegionRects(NonClientRegionKind.Passthrough, controls);
         }
 
 

@@ -65,10 +65,11 @@ Four tags mark code that is not ordinary. Use each only for what it names:
 - `// KNOWN UNRELIABLE:` for an external data source whose values cannot be trusted, paired with
   `(unreliable)` on the matching UI label.
 
-XAML comments put two spaces inside the markers (`<!--  note  -->`). When the text does not fit on one
-line it becomes a block with the markers on their own lines, rather than several stacked one-liners. A
-double hyphen inside a comment is an XML parse error, so anomaly tags are written plainly there:
-`<!--  workaround: short name  -->`.
+XAML comments put two spaces inside the markers (`<!--  note  -->`). A section is introduced by one-line
+units: its label (`result:`), what it holds, and the reason in parentheses, each on its own line. A unit that
+does not fit on one line becomes a block with the markers on their own lines, never one sentence split over
+several one-liners. Top-level sections of a page are two blank lines apart. A double hyphen inside a comment
+is an XML parse error, so anomaly tags are written plainly there: `<!--  workaround: short name  -->`.
 
 The WPF version 1 predates these conventions and is left as it was written.
 
@@ -77,13 +78,18 @@ The WPF version 1 predates these conventions and is left as it was written.
 ```text
 FluentAllocation/
 ├── Assets/       the app icon
-├── Controls/     SheetPreview, a few rows of a worksheet drawn in XAML for the help pages, laid out by SheetGrid
+├── Controls/     SheetPreview, a few rows of a worksheet drawn in XAML for the help pages, laid out by SheetGrid;
+│                 CommandBarOverflow, which moves the commands of a bar into its "more" menu as the room shrinks;
+│   └── Table/    DataTable, the editable table of the app: its rows, cells and column headers, the filter flyout
+│                 of a column, and TrailingIconPanel, which keeps the sort arrow by the title; DataTableGroups
+│                 puts a table into one expander, or one per value while it is grouped
 ├── Distribution/ the channel the running build came from, installer or portable: AppDistribution
 ├── Engines/      the allocation, UI-free: SourceWorkbookReader (which also finds the layout of a workbook),
 │                 CsvSource (two csv files as a workbook), AllocationEngine, ResultWorkbookWriter, ResultCsvWriter
 ├── Models/       Participant, Option, SheetValue, AllocationInput, AllocationRules, SourceLayout, Project (the
-│                 data, the rules and the last result), AllocationResult, AllocationException (a message meant
-│                 for the user)
+│                 data, the rules and the last result), ProjectData (the tables as typed, read into an
+│                 AllocationInput for a run), ProjectResult (the last run by Id), AllocationResult,
+│                 AllocationException (a message meant for the user)
 ├── Persistence/  what survives a restart, as json under %LocalAppData%\FluentAllocation, or in a Persistence
 │                 folder next to the exe in the portable build:
 │   ├── Models/   the file shapes, whose initial values are the defaults: AppSettingsData, and ProjectFileData,
@@ -92,13 +98,18 @@ FluentAllocation/
 │                 recent projects), and ProjectFile, which reads and writes a project file
 ├── Properties/   PublishProfiles, launchSettings
 ├── Services/     IFileDialogService and the Windows App SDK pickers behind it, so no view model touches a
-│                 picker; ProjectSession, the open project, saved after every change
+│                 picker; ProjectSession, the project open in one tab, saved after every change and renamed in its
+│                 folder, with one undo stack for all of it
 ├── ViewModels/   StartViewModel (new, open, import, recent), ImportViewModel (the import dialog),
-│                 ProjectViewModel (the tabs of a project and one run at a time, on the thread pool),
+│                 ProjectViewModel (the steps of a project and one run at a time, on the thread pool),
+│                 ParticipantTableViewModel, OptionTableViewModel and TableCell (the editable tables, checked on
+│                 every edit; the options count the wishes of the participants),
+│                 and under Table/ the TableModel behind a DataTable (columns, rows, sort, filter, search, the
+│                 clipboard and the problems to walk), free of WinUI so the tests cover it,
 │                 HelpViewModel (the step of a help section), SettingsViewModel
-└── Views/        StartPage, ImportDialog, ProjectPage (Participants, Options, Lottery and Result as fixed
-                  tabs), SourceHelpPage, InputHelpPage, SettingsPage, and HelpSteps, which shows the current
-                  step of a help page
+└── Views/        ProjectsPage (the tabs in the title bar), StartPage (the start of a new tab), ImportDialog,
+                  ProjectPage (Participants, Options, Lottery and Result in a selector bar), SourceHelpPage,
+                  InputHelpPage, SettingsPage, and HelpSteps, which shows the current step of a help page
 
 Kurszuteilung/
 ├── Classes/      the allocation pipeline and its helpers: EvaluateC runs it, Functions1 reads the workbook
@@ -118,14 +129,15 @@ Setup/            the Inno Setup scripts of both versions, the marker of the por
                   builds the installer of the WPF version 1
 ```
 
-`MainWindow` holds the `NavigationView`, the page header and the `Frame` the pages are shown in, extends into the
-title bar with a plain 32 px `Grid` rather than the WinUI `TitleBar`, carries Mica, applies the theme and sizes the
-window through `WinUIEx.WindowManager`. The navigation holds Start and the open project, which is named after it and
-stays disabled until one is open, the two help sections under Help, and Settings in the footer. Opening a project
-from anywhere moves to its page and puts its name into the window title. The pane stays an icon strip on the left at
-every width and opens over the page from the hamburger button; the header and the page stretch with the window, and
-the header takes its title from the navigation item. Every page but the settings is cached, so it keeps its content
-across a navigation.
+`MainWindow` holds nothing but the tabs, the way the Files app is built: their strip lies in the title bar and is
+the only navigation. The window carries Mica, applies the theme, sizes itself through `WinUIEx.WindowManager` and sets
+the drag area by hand (the whole strip, but for the tabs and its buttons) rather than through `SetTitleBar`. Every tab
+sits on a `ProjectSession` of its own: a new tab (the plus button, Ctrl+T) starts on the start page and becomes the
+project opened, created or imported there; a project that is open in another tab already moves there instead. The
+help and the settings open from the two buttons at the right end of the strip as tabs of their own, once each.
+Ctrl+W closes a tab, Ctrl+Tab moves on, and closing the last one leaves a start tab. The window title, seen in the
+taskbar, names the project of the selected tab. The page under the tabs takes the fill of the selected tab and starts
+at the foot of the strip, so tab and page are one surface.
 
 `.github/` holds the workflows, the issue and pull request templates and the public README.
 

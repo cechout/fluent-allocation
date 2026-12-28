@@ -3,334 +3,770 @@
     x:Class="FluentAllocation.Views.ProjectPage"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    xmlns:viewmodels="using:FluentAllocation.ViewModels"
-    NavigationCacheMode="Required">
+    xmlns:controls="using:FluentAllocation.Controls"
+    xmlns:viewmodels="using:FluentAllocation.ViewModels">
 
     <Page.Resources>
-        <!--  a row of the participant, option and result lists: the name, and what belongs to it under it  -->
-        <DataTemplate x:Key="ListRowTemplate" x:DataType="viewmodels:ListRow">
-            <StackPanel Padding="0,6">
-                <TextBlock Text="{x:Bind Title}" TextTrimming="CharacterEllipsis" />
-                <TextBlock
-                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                    Style="{StaticResource CaptionTextBlockStyle}"
-                    Text="{x:Bind Detail}"
-                    TextWrapping="Wrap" />
-            </StackPanel>
-        </DataTemplate>
+        <ResourceDictionary>
+            <!--  a row of the result list: the name, and what belongs to it under it  -->
+            <DataTemplate x:Key="ListRowTemplate" x:DataType="viewmodels:ListRow">
+                <StackPanel Padding="0,6">
+                    <TextBlock Text="{x:Bind Title}" TextTrimming="CharacterEllipsis" />
+                    <TextBlock
+                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                        Style="{StaticResource CaptionTextBlockStyle}"
+                        Text="{x:Bind Detail}"
+                        TextWrapping="Wrap" />
+                </StackPanel>
+            </DataTemplate>
+
+            <!--  command bars of the tables: no fill and no frame, also while open  -->
+            <StaticResource x:Key="CommandBarBackground" ResourceKey="SubtleFillColorTransparentBrush" />
+            <StaticResource x:Key="CommandBarBackgroundOpen" ResourceKey="SubtleFillColorTransparentBrush" />
+            <StaticResource x:Key="CommandBarBorderBrushOpen" ResourceKey="SubtleFillColorTransparentBrush" />
+            <Thickness x:Key="AppBarButtonPadding">0,0,0,0</Thickness>
+
+            <!--  menu chevron of a bar button: the chevron of a combo box at its size, not the 8 px small one  -->
+            <x:String x:Key="AppBarButtonFlyoutGlyph">&#xE70D;</x:String>
+            <x:Double x:Key="AppBarButtonSubItemChevronFontSize">12</x:Double>
+            <Thickness x:Key="AppBarButtonSubItemChevronLabelOnRightMargin">-7,18,12,0</Thickness>
+        </ResourceDictionary>
     </Page.Resources>
 
-    <!--
-        the four steps of a project as fixed tabs: nothing closes, nothing is added, nothing moves;
-        flush with the page edges, and each tab carries its own padding, so its lists scroll out at the edge;
-        stretched by hand, since the platform style sets it to the top, which would lift the run area off the foot
-    -->
-    <TabView
-        VerticalAlignment="Stretch"
-        CanDragTabs="False"
-        CanReorderTabs="False"
-        IsAddTabButtonVisible="False"
-        SelectedIndex="{x:Bind ViewModel.SelectedTabIndex, Mode=TwoWay}"
-        TabWidthMode="SizeToContent">
+    <!--  undo and redo of the whole project  -->
+    <!--  (a text box that has the focus undoes its own typing)  -->
+    <Page.KeyboardAccelerators>
+        <KeyboardAccelerator
+            Key="Z"
+            Invoked="Undo_Invoked"
+            Modifiers="Control" />
+        <KeyboardAccelerator
+            Key="Y"
+            Invoked="Redo_Invoked"
+            Modifiers="Control" />
+        <KeyboardAccelerator
+            Key="Z"
+            Invoked="Redo_Invoked"
+            Modifiers="Control,Shift" />
+        <KeyboardAccelerator
+            Key="V"
+            Invoked="Paste_Invoked"
+            Modifiers="Control" />
+    </Page.KeyboardAccelerators>
 
-        <!--
-            the selected tab and the content under it are one translucent layer over the page, the way the Files app
-            draws its tabs; the others stay clear with the subtle fills on hover and press, and no shadow
-        -->
-        <TabView.Resources>
-            <ResourceDictionary>
-                <ResourceDictionary.ThemeDictionaries>
-                    <ResourceDictionary x:Key="Default">
-                        <StaticResource x:Key="TabViewItemHeaderBackground" ResourceKey="SubtleFillColorTransparentBrush" />
-                        <StaticResource x:Key="TabViewItemHeaderBackgroundSelected" ResourceKey="LayerOnMicaBaseAltFillColorDefaultBrush" />
-                        <StaticResource x:Key="TabViewItemHeaderBackgroundPointerOver" ResourceKey="SubtleFillColorSecondaryBrush" />
-                        <StaticResource x:Key="TabViewItemHeaderBackgroundPressed" ResourceKey="SubtleFillColorTertiaryBrush" />
-                    </ResourceDictionary>
-                    <ResourceDictionary x:Key="Light">
-                        <StaticResource x:Key="TabViewItemHeaderBackground" ResourceKey="SubtleFillColorTransparentBrush" />
-                        <StaticResource x:Key="TabViewItemHeaderBackgroundSelected" ResourceKey="LayerOnMicaBaseAltFillColorDefaultBrush" />
-                        <StaticResource x:Key="TabViewItemHeaderBackgroundPointerOver" ResourceKey="SubtleFillColorSecondaryBrush" />
-                        <StaticResource x:Key="TabViewItemHeaderBackgroundPressed" ResourceKey="SubtleFillColorTertiaryBrush" />
-                    </ResourceDictionary>
-                </ResourceDictionary.ThemeDictionaries>
-                <x:Double x:Key="TabViewShadowDepth">0</x:Double>
-            </ResourceDictionary>
-        </TabView.Resources>
+    <!--  a project in its tab:  -->
+    <!--  its name with undo and redo, the four steps in a selector bar, and the step shown under it  -->
+    <!--  the tables of the first two steps scroll between their command bar and their foot, flush with the tab  -->
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
 
-        <!--  participants  -->
-        <TabViewItem Header="Participants" IsClosable="False">
-            <TabViewItem.IconSource>
-                <FontIconSource Glyph="&#xE716;" />
-            </TabViewItem.IconSource>
-            <Grid Background="{ThemeResource LayerOnMicaBaseAltFillColorDefaultBrush}">
-                <Grid.RowDefinitions>
-                    <RowDefinition Height="Auto" />
-                    <RowDefinition Height="*" />
-                </Grid.RowDefinitions>
-                <TextBlock
-                    Margin="12,12,12,4"
-                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                    Text="{x:Bind ViewModel.ParticipantsSummary, Mode=OneWay}" />
-                <ListView
-                    Grid.Row="1"
-                    ItemTemplate="{StaticResource ListRowTemplate}"
-                    ItemsSource="{x:Bind ViewModel.Participants}"
-                    SelectionMode="None" />
+        <!--  file title, with undo and redo right of it  -->
+        <!--  (a click on the title renames the file; its text stays 8 in, as the padding of the button)  -->
+        <!--  (the editor is a body size box in the same 32 high row, so nothing below moves while renaming)  -->
+        <StackPanel
+            Padding="16,12,16,0"
+            Orientation="Horizontal"
+            Spacing="4">
+            <Grid Height="32">
+                <Button
+                    x:Name="TitleButton"
+                    Height="32"
+                    Padding="8,0,8,0"
+                    AutomationProperties.Name="{x:Bind RenameName(ViewModel.Name), Mode=OneWay}"
+                    Click="TitleButton_Click"
+                    Style="{StaticResource SubtleButtonStyle}"
+                    ToolTipService.ToolTip="Rename">
+                    <TextBlock
+                        Style="{StaticResource SubtitleTextBlockStyle}"
+                        Text="{x:Bind ViewModel.Name, Mode=OneWay}"
+                        TextTrimming="CharacterEllipsis" />
+                </Button>
+                <TextBox
+                    x:Name="TitleEditor"
+                    MinWidth="240"
+                    Height="32"
+                    Padding="7,5,6,6"
+                    VerticalAlignment="Center"
+                    AutomationProperties.Name="Project name"
+                    KeyDown="TitleEditor_KeyDown"
+                    LostFocus="TitleEditor_LostFocus"
+                    Visibility="Collapsed" />
+                <TeachingTip
+                    x:Name="RenameProblem"
+                    Target="{x:Bind TitleEditor}"
+                    Title="The project was not renamed"
+                    PreferredPlacement="Bottom" />
             </Grid>
-        </TabViewItem>
 
-        <!--  options  -->
-        <TabViewItem Header="Options" IsClosable="False">
-            <TabViewItem.IconSource>
-                <FontIconSource Glyph="&#xE8FD;" />
-            </TabViewItem.IconSource>
-            <Grid Background="{ThemeResource LayerOnMicaBaseAltFillColorDefaultBrush}">
-                <Grid.RowDefinitions>
-                    <RowDefinition Height="Auto" />
-                    <RowDefinition Height="*" />
-                </Grid.RowDefinitions>
-                <TextBlock
-                    Margin="12,12,12,4"
-                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                    Text="{x:Bind ViewModel.OptionsSummary, Mode=OneWay}" />
-                <ListView
-                    Grid.Row="1"
-                    ItemTemplate="{StaticResource ListRowTemplate}"
-                    ItemsSource="{x:Bind ViewModel.Options}"
-                    SelectionMode="None" />
-            </Grid>
-        </TabViewItem>
+            <Button
+                Width="32"
+                Height="32"
+                Padding="0"
+                AutomationProperties.AcceleratorKey="Control+Z"
+                AutomationProperties.Name="Undo"
+                Command="{x:Bind ViewModel.UndoCommand}"
+                Style="{StaticResource SubtleButtonStyle}"
+                ToolTipService.ToolTip="Undo">
+                <FontIcon FontSize="14" Glyph="&#xE7A7;" />
+            </Button>
+            <Button
+                Width="32"
+                Height="32"
+                Padding="0"
+                AutomationProperties.AcceleratorKey="Control+Y"
+                AutomationProperties.Name="Redo"
+                Command="{x:Bind ViewModel.RedoCommand}"
+                Style="{StaticResource SubtleButtonStyle}"
+                ToolTipService.ToolTip="Redo">
+                <FontIcon FontSize="14" Glyph="&#xE7A6;" />
+            </Button>
+        </StackPanel>
 
-        <!--  lottery: the settings scroll, the run below the separator stays in place  -->
-        <TabViewItem Header="Lottery" IsClosable="False">
-            <TabViewItem.IconSource>
-                <FontIconSource Glyph="&#xE895;" />
-            </TabViewItem.IconSource>
-            <Grid Background="{ThemeResource LayerOnMicaBaseAltFillColorDefaultBrush}">
-                <Grid.RowDefinitions>
-                    <RowDefinition Height="*" />
-                    <RowDefinition Height="Auto" />
-                    <RowDefinition Height="Auto" />
-                </Grid.RowDefinitions>
+        <!--  the four steps of a project  -->
+        <SelectorBar
+            x:Name="Steps"
+            Grid.Row="1"
+            Margin="16,0,16,0"
+            SelectionChanged="Steps_SelectionChanged">
+            <SelectorBarItem Text="Participants">
+                <SelectorBarItem.Icon>
+                    <FontIcon Glyph="&#xE716;" />
+                </SelectorBarItem.Icon>
+            </SelectorBarItem>
+            <SelectorBarItem Text="Options">
+                <SelectorBarItem.Icon>
+                    <FontIcon Glyph="&#xE8FD;" />
+                </SelectorBarItem.Icon>
+            </SelectorBarItem>
+            <SelectorBarItem Text="Lottery">
+                <SelectorBarItem.Icon>
+                    <FontIcon Glyph="&#xE895;" />
+                </SelectorBarItem.Icon>
+            </SelectorBarItem>
+            <SelectorBarItem Text="Result">
+                <SelectorBarItem.Icon>
+                    <FontIcon Glyph="&#xE9D2;" />
+                </SelectorBarItem.Icon>
+            </SelectorBarItem>
+        </SelectorBar>
 
-                <ScrollViewer>
-                    <Grid Padding="8,8,8,16" ColumnSpacing="4">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="*" />
-                        </Grid.ColumnDefinitions>
-                        <Grid.RowDefinitions>
-                            <RowDefinition Height="Auto" />
-                            <RowDefinition Height="Auto" />
-                            <RowDefinition Height="Auto" />
-                            <RowDefinition Height="Auto" />
-                            <RowDefinition Height="Auto" />
-                        </Grid.RowDefinitions>
 
-                        <!--  counts, each with its label above it  -->
-                        <TextBlock
-                            Grid.Row="0"
-                            Grid.Column="0"
-                            Margin="4,4,4,6"
-                            Text="Priorities" />
-                        <NumberBox
-                            Grid.Row="1"
-                            Grid.Column="0"
-                            Margin="0,0,4,0"
-                            AutomationProperties.Name="Priorities"
-                            IsEnabled="{x:Bind ViewModel.IsFormEnabled, Mode=OneWay}"
-                            Minimum="0"
-                            SpinButtonPlacementMode="Inline"
-                            Value="{x:Bind ViewModel.PriorityCount, Mode=TwoWay}" />
-                        <TextBlock
-                            Grid.Row="0"
-                            Grid.Column="1"
-                            Margin="4,4,0,6"
-                            Text="Options per Participant" />
-                        <NumberBox
-                            Grid.Row="1"
-                            Grid.Column="1"
-                            AutomationProperties.Name="Options per Participant"
-                            IsEnabled="{x:Bind ViewModel.IsFormEnabled, Mode=OneWay}"
-                            Minimum="0"
-                            SpinButtonPlacementMode="Inline"
-                            Value="{x:Bind ViewModel.OptionsPerParticipant, Mode=TwoWay}" />
+        <!--  participants:  -->
+        <!--  the tools, the problems and the table in its expanders, and what it shows at the foot  -->
+        <Grid x:Name="ParticipantsPanel" Grid.Row="2">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
 
-                        <!--  the procedure, then whether the leftovers draw for the free seats  -->
-                        <TextBlock
-                            Grid.Row="2"
-                            Grid.ColumnSpan="2"
-                            Margin="4,16,0,6"
-                            Style="{StaticResource BodyStrongTextBlockStyle}"
-                            Text="Lottery" />
-                        <ComboBox
-                            Grid.Row="3"
-                            Grid.ColumnSpan="2"
-                            HorizontalAlignment="Stretch"
-                            AutomationProperties.Name="Lottery procedure"
-                            IsEnabled="{x:Bind ViewModel.IsFormEnabled, Mode=OneWay}"
-                            SelectedIndex="{x:Bind ViewModel.ProcedureIndex, Mode=TwoWay}">
-                            <ComboBoxItem Content="Lottery number" />
-                            <ComboBoxItem Content="Rank by rank (v2.0)" />
-                        </ComboBox>
-                        <CheckBox
-                            Grid.Row="4"
-                            Grid.ColumnSpan="2"
-                            Margin="0,8,0,0"
-                            Content="Give free seats to participants left without an option"
-                            IsChecked="{x:Bind ViewModel.FillFreeSeats, Mode=TwoWay}"
-                            IsEnabled="{x:Bind ViewModel.IsFormEnabled, Mode=OneWay}" />
-                    </Grid>
-                </ScrollViewer>
-
-                <!--  separator  -->
-                <Rectangle
-                    Grid.Row="1"
-                    Height="1"
-                    Fill="{ThemeResource DividerStrokeColorDefaultBrush}" />
-
-                <!--  run: allocate, the progress while it runs, or the error; a success moves on to the result  -->
-                <Grid
-                    x:Name="RunArea"
-                    Grid.Row="2"
-                    Padding="8">
-
-                    <Button
-                        HorizontalAlignment="Stretch"
-                        VerticalAlignment="Stretch"
-                        Command="{x:Bind ViewModel.AllocateCommand}"
-                        Content="Allocate"
-                        Style="{StaticResource AccentButtonStyle}"
-                        Visibility="{x:Bind ViewModel.IsIdle, Mode=OneWay}" />
-
-                    <StackPanel
-                        HorizontalAlignment="Center"
+            <!--  tools: command bar and search box  -->
+            <Border
+                Padding="16,1,16,1"
+                BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}"
+                BorderThickness="0,1,0,1">
+                <Grid x:Name="ParticipantToolsGrid" SizeChanged="ParticipantTools_SizeChanged">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <CommandBar
+                        x:Name="ParticipantCommands"
+                        Margin="0,0,0,0"
+                        HorizontalAlignment="Left"
+                        DefaultLabelPosition="Right"
+                        IsDynamicOverflowEnabled="False">
+                        <AppBarButton
+                            Click="AddParticipant_Click"
+                            Icon="Add"
+                            Label="Add" />
+                        <AppBarSeparator />
+                        <AppBarButton
+                            Click="AddPriority_Click"
+                            Icon="Add"
+                            Label="Add priority"
+                            ToolTipService.ToolTip="One more priority column" />
+                        <AppBarButton
+                            Click="RemovePriority_Click"
+                            IsEnabled="{x:Bind ViewModel.HasPriorityColumns, Mode=OneWay}"
+                            Label="Remove priority"
+                            ToolTipService.ToolTip="Remove the last priority column and what was picked in it">
+                            <AppBarButton.Icon>
+                                <FontIcon Glyph="&#xE738;" />
+                            </AppBarButton.Icon>
+                        </AppBarButton>
+                        <AppBarSeparator />
+                        <!--  columns and group by open a menu: the icon on the left, the flyout chevron on the right (set from code)  -->
+                        <AppBarButton
+                            x:Name="ParticipantColumnsButton"
+                            Click="ParticipantColumns_Click"
+                            Label="Columns"
+                            ToolTipService.ToolTip="Show or hide columns">
+                            <AppBarButton.Icon>
+                                <FontIcon Glyph="&#xE8A9;" />
+                            </AppBarButton.Icon>
+                        </AppBarButton>
+                        <AppBarButton
+                            x:Name="GroupButton"
+                            Click="Group_Click"
+                            Label="Group by: None"
+                            ToolTipService.ToolTip="Show the participants in a group for each value of an attribute">
+                            <AppBarButton.Icon>
+                                <FontIcon Glyph="&#xF168;" />
+                            </AppBarButton.Icon>
+                        </AppBarButton>
+                    </CommandBar>
+                    <AutoSuggestBox
+                        x:Name="ParticipantSearch"
+                        Grid.Column="1"
+                        Width="220"
                         VerticalAlignment="Center"
-                        Orientation="Horizontal"
-                        Spacing="12"
-                        Visibility="{x:Bind ViewModel.IsRunning, Mode=OneWay}">
-                        <ProgressRing
-                            Width="20"
-                            Height="20"
-                            IsActive="{x:Bind ViewModel.IsRunning, Mode=OneWay}" />
-                        <TextBlock VerticalAlignment="Center" Text="Allocating..." />
-                    </StackPanel>
-
-                    <!--  error, with the message beside the glyph; a click brings allocate back  -->
-                    <Button
-                        HorizontalAlignment="Stretch"
-                        VerticalAlignment="Stretch"
-                        HorizontalContentAlignment="Left"
-                        AutomationProperties.HelpText="{x:Bind ViewModel.ErrorMessage, Mode=OneWay}"
-                        Command="{x:Bind ViewModel.DismissErrorCommand}"
-                        ToolTipService.ToolTip="{x:Bind ViewModel.ErrorMessage, Mode=OneWay}"
-                        Visibility="{x:Bind ViewModel.IsFailed, Mode=OneWay}">
-                        <Button.Resources>
-                            <ResourceDictionary>
-                                <ResourceDictionary.ThemeDictionaries>
-                                    <ResourceDictionary x:Key="Default">
-                                        <StaticResource x:Key="ButtonBackground" ResourceKey="SystemFillColorCriticalBackgroundBrush" />
-                                        <StaticResource x:Key="ButtonBackgroundPointerOver" ResourceKey="SystemFillColorCriticalBackgroundBrush" />
-                                        <StaticResource x:Key="ButtonBackgroundPressed" ResourceKey="SystemFillColorCriticalBackgroundBrush" />
-                                    </ResourceDictionary>
-                                    <ResourceDictionary x:Key="Light">
-                                        <StaticResource x:Key="ButtonBackground" ResourceKey="SystemFillColorCriticalBackgroundBrush" />
-                                        <StaticResource x:Key="ButtonBackgroundPointerOver" ResourceKey="SystemFillColorCriticalBackgroundBrush" />
-                                        <StaticResource x:Key="ButtonBackgroundPressed" ResourceKey="SystemFillColorCriticalBackgroundBrush" />
-                                    </ResourceDictionary>
-                                </ResourceDictionary.ThemeDictionaries>
-                            </ResourceDictionary>
-                        </Button.Resources>
-                        <Grid ColumnSpacing="8">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="Auto" />
-                                <ColumnDefinition Width="*" />
-                            </Grid.ColumnDefinitions>
-                            <FontIcon
-                                FontSize="14"
-                                Foreground="{ThemeResource SystemFillColorCriticalBrush}"
-                                Glyph="&#xE783;" />
-                            <TextBlock
-                                Grid.Column="1"
-                                VerticalAlignment="Center"
-                                Text="{x:Bind ViewModel.ErrorMessage, Mode=OneWay}"
-                                TextTrimming="CharacterEllipsis" />
-                        </Grid>
-                    </Button>
+                        AutomationProperties.Name="Search participants"
+                        PlaceholderText="Search"
+                        QueryIcon="Find"
+                        Text="{x:Bind ViewModel.ParticipantTable.Table.SearchText, Mode=TwoWay}" />
                 </Grid>
-            </Grid>
-        </TabViewItem>
+            </Border>
 
-        <!--  result: the summary and the list scroll, the export below the separator stays in place  -->
-        <TabViewItem Header="Result" IsClosable="False">
-            <TabViewItem.IconSource>
-                <FontIconSource Glyph="&#xE9D2;" />
-            </TabViewItem.IconSource>
-            <Grid Background="{ThemeResource LayerOnMicaBaseAltFillColorDefaultBrush}">
-                <Grid.RowDefinitions>
-                    <RowDefinition Height="Auto" />
-                    <RowDefinition Height="*" />
-                    <RowDefinition Height="Auto" />
-                    <RowDefinition Height="Auto" />
-                </Grid.RowDefinitions>
+            <!--  problems and table  -->
+            <ScrollViewer Grid.Row="1" Padding="16,0,16,0">
+                <StackPanel Margin="0,0,0,16">
+                    <!--  problem bar, with previous and next problem on its right  -->
+                    <Grid Margin="0,16,0,0" Visibility="{x:Bind ViewModel.ParticipantTable.HasProblems, Mode=OneWay}">
+                        <InfoBar
+                            IsClosable="False"
+                            IsOpen="True"
+                            Message="{x:Bind ViewModel.ParticipantTable.ProblemSummary, Mode=OneWay}"
+                            Severity="{x:Bind ProblemSeverity(ViewModel.ParticipantTable.HasErrors), Mode=OneWay}" />
+                        <StackPanel
+                            Margin="0,0,4,0"
+                            HorizontalAlignment="Right"
+                            VerticalAlignment="Center"
+                            Orientation="Horizontal"
+                            Spacing="4">
+                            <Button
+                                Width="32"
+                                Height="32"
+                                Padding="0"
+                                AutomationProperties.Name="Previous problem"
+                                Click="PreviousParticipantProblem_Click"
+                                Style="{StaticResource SubtleButtonStyle}"
+                                ToolTipService.ToolTip="Previous problem">
+                                <FontIcon FontSize="12" Glyph="&#xE70E;" />
+                            </Button>
+                            <Button
+                                Width="32"
+                                Height="32"
+                                Padding="0"
+                                AutomationProperties.Name="Next problem"
+                                Click="NextParticipantProblem_Click"
+                                Style="{StaticResource SubtleButtonStyle}"
+                                ToolTipService.ToolTip="Next problem">
+                                <FontIcon FontSize="12" Glyph="&#xE70D;" />
+                            </Button>
+                        </StackPanel>
+                    </Grid>
 
-                <TextBlock
-                    Margin="12,12,12,4"
-                    Foreground="{ThemeResource TextFillColorTertiaryBrush}"
-                    Text="No result yet. Allocate on the Lottery tab."
-                    TextWrapping="Wrap"
-                    Visibility="{x:Bind ViewModel.HasNoResult, Mode=OneWay}" />
-                <TextBlock
-                    Margin="12,12,12,4"
-                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                    Text="{x:Bind ViewModel.ResultSummary, Mode=OneWay}"
-                    TextWrapping="Wrap"
-                    Visibility="{x:Bind ViewModel.HasResult, Mode=OneWay}" />
-                <ListView
-                    Grid.Row="1"
-                    ItemTemplate="{StaticResource ListRowTemplate}"
-                    ItemsSource="{x:Bind ViewModel.ResultRows}"
-                    SelectionMode="None" />
+                    <!--  table  -->
+                    <controls:DataTableGroups
+                        x:Name="ParticipantTables"
+                        Title="All participants"
+                        Glyph="&#xE716;" />
+                </StackPanel>
+            </ScrollViewer>
 
-                <!--  separator  -->
-                <Rectangle
-                    Grid.Row="2"
-                    Height="1"
-                    Fill="{ThemeResource DividerStrokeColorDefaultBrush}" />
+            <!--  foot: the counts on the left, what to do with the ticked rows on the right  -->
+            <Border
+                Grid.Row="2"
+                Padding="16,1,16,1"
+                BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}"
+                BorderThickness="0,1,0,0">
+                <Grid ColumnSpacing="16">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock
+                        VerticalAlignment="Center"
+                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                        Style="{StaticResource CaptionTextBlockStyle}"
+                        Text="{x:Bind ViewModel.ParticipantTable.Table.StatusText, Mode=OneWay}" />
+                    <TextBlock
+                        Grid.Column="1"
+                        VerticalAlignment="Center"
+                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                        Style="{StaticResource CaptionTextBlockStyle}"
+                        Text="{x:Bind ViewModel.ParticipantTable.Table.CheckedText, Mode=OneWay}" />
+                    <TextBlock
+                        Grid.Column="2"
+                        VerticalAlignment="Center"
+                        Foreground="{ThemeResource TextFillColorTertiaryBrush}"
+                        Style="{StaticResource CaptionTextBlockStyle}"
+                        Text="No participants yet; add them, or paste rows copied from a spreadsheet with Ctrl+V."
+                        TextTrimming="CharacterEllipsis"
+                        Visibility="{x:Bind ViewModel.ParticipantTable.Table.IsEmpty, Mode=OneWay}" />
+                    <CommandBar
+                        Grid.Column="3"
+                        VerticalAlignment="Center"
+                        DefaultLabelPosition="Right"
+                        IsDynamicOverflowEnabled="False">
+                        <AppBarButton
+                            Click="DuplicateParticipants_Click"
+                            IsEnabled="{x:Bind ViewModel.ParticipantTable.Table.HasChecked, Mode=OneWay}"
+                            Label="Duplicate"
+                            ToolTipService.ToolTip="Duplicate the ticked participants">
+                            <AppBarButton.Icon>
+                                <FontIcon Glyph="&#xE8C8;" />
+                            </AppBarButton.Icon>
+                        </AppBarButton>
+                        <AppBarButton
+                            Click="DeleteParticipants_Click"
+                            Icon="Delete"
+                            IsEnabled="{x:Bind ViewModel.ParticipantTable.Table.HasChecked, Mode=OneWay}"
+                            Label="Delete"
+                            ToolTipService.ToolTip="Delete the ticked participants" />
+                    </CommandBar>
+                </Grid>
+            </Border>
+        </Grid>
 
-                <!--  export: the grouping, the two formats, and where it went  -->
-                <StackPanel
-                    Grid.Row="3"
-                    Padding="8"
-                    Spacing="8">
-                    <InfoBar
-                        IsOpen="{x:Bind ViewModel.HasExportMessage, Mode=OneWay}"
-                        Message="{x:Bind ViewModel.ExportMessage, Mode=OneWay}"
-                        Severity="{x:Bind ExportSeverity(ViewModel.ExportFailed), Mode=OneWay}" />
-                    <TextBlock Margin="4,0,0,0" Text="Group by Attribute" />
+
+        <!--  options:  -->
+        <!--  the same, without groups  -->
+        <!--  (the counts of the wishes come from the participants)  -->
+        <Grid
+            x:Name="OptionsPanel"
+            Grid.Row="2"
+            Visibility="Collapsed">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+
+            <!--  tools: command bar and search box  -->
+            <Border
+                Padding="16,1,16,1"
+                BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}"
+                BorderThickness="0,1,0,1">
+                <Grid x:Name="OptionToolsGrid" SizeChanged="OptionTools_SizeChanged">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <CommandBar
+                        x:Name="OptionCommands"
+                        Margin="0,0,0,0"
+                        HorizontalAlignment="Left"
+                        DefaultLabelPosition="Right"
+                        IsDynamicOverflowEnabled="False">
+                        <AppBarButton
+                            Click="AddOption_Click"
+                            Icon="Add"
+                            Label="Add" />
+                        <AppBarSeparator />
+                        <!--  (the flyout chevron set from code, as on the participants)  -->
+                        <AppBarButton
+                            x:Name="OptionColumnsButton"
+                            Click="OptionColumns_Click"
+                            Label="Columns"
+                            ToolTipService.ToolTip="Show or hide columns">
+                            <AppBarButton.Icon>
+                                <FontIcon Glyph="&#xE8A9;" />
+                            </AppBarButton.Icon>
+                        </AppBarButton>
+                    </CommandBar>
+                    <AutoSuggestBox
+                        x:Name="OptionSearch"
+                        Grid.Column="1"
+                        Width="220"
+                        VerticalAlignment="Center"
+                        AutomationProperties.Name="Search options"
+                        PlaceholderText="Search"
+                        QueryIcon="Find"
+                        Text="{x:Bind ViewModel.OptionTable.Table.SearchText, Mode=TwoWay}" />
+                </Grid>
+            </Border>
+
+            <!--  problems and table  -->
+            <ScrollViewer Grid.Row="1" Padding="16,0,16,0">
+                <StackPanel Margin="0,0,0,16">
+                    <!--  problem bar, with previous and next problem on its right  -->
+                    <Grid Margin="0,16,0,0" Visibility="{x:Bind ViewModel.OptionTable.HasProblems, Mode=OneWay}">
+                        <InfoBar
+                            IsClosable="False"
+                            IsOpen="True"
+                            Message="{x:Bind ViewModel.OptionTable.ProblemSummary, Mode=OneWay}"
+                            Severity="Error" />
+                        <StackPanel
+                            Margin="0,0,4,0"
+                            HorizontalAlignment="Right"
+                            VerticalAlignment="Center"
+                            Orientation="Horizontal"
+                            Spacing="4">
+                            <Button
+                                Width="32"
+                                Height="32"
+                                Padding="0"
+                                AutomationProperties.Name="Previous problem"
+                                Click="PreviousOptionProblem_Click"
+                                Style="{StaticResource SubtleButtonStyle}"
+                                ToolTipService.ToolTip="Previous problem">
+                                <FontIcon FontSize="12" Glyph="&#xE70E;" />
+                            </Button>
+                            <Button
+                                Width="32"
+                                Height="32"
+                                Padding="0"
+                                AutomationProperties.Name="Next problem"
+                                Click="NextOptionProblem_Click"
+                                Style="{StaticResource SubtleButtonStyle}"
+                                ToolTipService.ToolTip="Next problem">
+                                <FontIcon FontSize="12" Glyph="&#xE70D;" />
+                            </Button>
+                        </StackPanel>
+                    </Grid>
+
+                    <!--  table  -->
+                    <controls:DataTableGroups
+                        x:Name="OptionTables"
+                        Title="All options"
+                        Glyph="&#xE8FD;" />
+                </StackPanel>
+            </ScrollViewer>
+
+            <!--  foot: the counts on the left, what to do with the ticked rows on the right  -->
+            <Border
+                Grid.Row="2"
+                Padding="16,1,16,1"
+                BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}"
+                BorderThickness="0,1,0,0">
+                <Grid ColumnSpacing="16">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock
+                        VerticalAlignment="Center"
+                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                        Style="{StaticResource CaptionTextBlockStyle}"
+                        Text="{x:Bind ViewModel.OptionTable.Table.StatusText, Mode=OneWay}" />
+                    <TextBlock
+                        Grid.Column="1"
+                        VerticalAlignment="Center"
+                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                        Style="{StaticResource CaptionTextBlockStyle}"
+                        Text="{x:Bind ViewModel.OptionTable.SeatsText, Mode=OneWay}" />
+                    <TextBlock
+                        Grid.Column="2"
+                        VerticalAlignment="Center"
+                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                        Style="{StaticResource CaptionTextBlockStyle}"
+                        Text="{x:Bind ViewModel.OptionTable.Table.CheckedText, Mode=OneWay}" />
+                    <TextBlock
+                        Grid.Column="3"
+                        VerticalAlignment="Center"
+                        Foreground="{ThemeResource TextFillColorTertiaryBrush}"
+                        Style="{StaticResource CaptionTextBlockStyle}"
+                        Text="No options yet; add them, or paste rows copied from a spreadsheet with Ctrl+V."
+                        TextTrimming="CharacterEllipsis"
+                        Visibility="{x:Bind ViewModel.OptionTable.Table.IsEmpty, Mode=OneWay}" />
+                    <CommandBar
+                        Grid.Column="4"
+                        VerticalAlignment="Center"
+                        DefaultLabelPosition="Right"
+                        IsDynamicOverflowEnabled="False">
+                        <AppBarButton
+                            Click="DuplicateOptions_Click"
+                            IsEnabled="{x:Bind ViewModel.OptionTable.Table.HasChecked, Mode=OneWay}"
+                            Label="Duplicate"
+                            ToolTipService.ToolTip="Duplicate the ticked options">
+                            <AppBarButton.Icon>
+                                <FontIcon Glyph="&#xE8C8;" />
+                            </AppBarButton.Icon>
+                        </AppBarButton>
+                        <AppBarButton
+                            Click="DeleteOptions_Click"
+                            Icon="Delete"
+                            IsEnabled="{x:Bind ViewModel.OptionTable.Table.HasChecked, Mode=OneWay}"
+                            Label="Delete"
+                            ToolTipService.ToolTip="Delete the ticked options" />
+                    </CommandBar>
+                </Grid>
+            </Border>
+        </Grid>
+
+
+        <!--  lottery:  -->
+        <!--  (the settings scroll, the run below the separator stays in place)  -->
+        <Grid
+            x:Name="LotteryPanel"
+            Grid.Row="2"
+            Visibility="Collapsed">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="*" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+
+            <Rectangle
+                Height="1"
+                VerticalAlignment="Top"
+                Fill="{ThemeResource DividerStrokeColorDefaultBrush}"
+                IsHitTestVisible="False" />
+
+            <!--  settings: counts and lottery procedure  -->
+            <ScrollViewer>
+                <Grid Padding="16" ColumnSpacing="4">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+
+                    <!--  counts: priorities and options per participant  -->
+                    <!--  (each with its label above it)  -->
+                    <TextBlock
+                        Grid.Row="0"
+                        Grid.Column="0"
+                        Margin="4,4,4,6"
+                        Text="Priorities" />
+                    <NumberBox
+                        Grid.Row="1"
+                        Grid.Column="0"
+                        Margin="0,0,4,0"
+                        AutomationProperties.Name="Priorities"
+                        IsEnabled="{x:Bind ViewModel.IsFormEnabled, Mode=OneWay}"
+                        Minimum="0"
+                        SpinButtonPlacementMode="Inline"
+                        Value="{x:Bind ViewModel.PriorityCount, Mode=TwoWay}" />
+                    <TextBlock
+                        Grid.Row="0"
+                        Grid.Column="1"
+                        Margin="4,4,0,6"
+                        Text="Options per Participant" />
+                    <NumberBox
+                        Grid.Row="1"
+                        Grid.Column="1"
+                        AutomationProperties.Name="Options per Participant"
+                        IsEnabled="{x:Bind ViewModel.IsFormEnabled, Mode=OneWay}"
+                        Minimum="0"
+                        SpinButtonPlacementMode="Inline"
+                        Value="{x:Bind ViewModel.OptionsPerParticipant, Mode=TwoWay}" />
+
+                    <!--  lottery: procedure picker and free seats box  -->
+                    <!--  (the procedure, then whether the leftovers draw for the free seats)  -->
+                    <TextBlock
+                        Grid.Row="2"
+                        Grid.ColumnSpan="2"
+                        Margin="4,16,0,6"
+                        Style="{StaticResource BodyStrongTextBlockStyle}"
+                        Text="Lottery" />
                     <ComboBox
+                        Grid.Row="3"
+                        Grid.ColumnSpan="2"
                         HorizontalAlignment="Stretch"
-                        AutomationProperties.Name="Group by attribute"
-                        ItemsSource="{x:Bind ViewModel.GroupChoices}"
-                        SelectedIndex="{x:Bind ViewModel.GroupIndex, Mode=TwoWay}" />
-                    <Grid ColumnSpacing="4">
+                        AutomationProperties.Name="Lottery procedure"
+                        IsEnabled="{x:Bind ViewModel.IsFormEnabled, Mode=OneWay}"
+                        SelectedIndex="{x:Bind ViewModel.ProcedureIndex, Mode=TwoWay}">
+                        <ComboBoxItem Content="Lottery number" />
+                        <ComboBoxItem Content="Rank by rank (v2.0)" />
+                    </ComboBox>
+                    <CheckBox
+                        Grid.Row="4"
+                        Grid.ColumnSpan="2"
+                        Margin="0,8,0,0"
+                        Content="Give free seats to participants left without an option"
+                        IsChecked="{x:Bind ViewModel.FillFreeSeats, Mode=TwoWay}"
+                        IsEnabled="{x:Bind ViewModel.IsFormEnabled, Mode=OneWay}" />
+                </Grid>
+            </ScrollViewer>
+
+            <Rectangle
+                Grid.Row="1"
+                Height="1"
+                Fill="{ThemeResource DividerStrokeColorDefaultBrush}" />
+
+            <!--  run: allocate button, the progress while it runs, or the error button  -->
+            <!--  (a success moves on to the result)  -->
+            <Grid
+                x:Name="RunArea"
+                Grid.Row="2"
+                Padding="16">
+
+                <!--  allocate button  -->
+                <Button
+                    HorizontalAlignment="Stretch"
+                    VerticalAlignment="Stretch"
+                    Command="{x:Bind ViewModel.AllocateCommand}"
+                    Content="Allocate"
+                    Style="{StaticResource AccentButtonStyle}"
+                    Visibility="{x:Bind ViewModel.IsIdle, Mode=OneWay}" />
+
+                <!--  progress  -->
+                <StackPanel
+                    HorizontalAlignment="Center"
+                    VerticalAlignment="Center"
+                    Orientation="Horizontal"
+                    Spacing="12"
+                    Visibility="{x:Bind ViewModel.IsRunning, Mode=OneWay}">
+                    <ProgressRing
+                        Width="20"
+                        Height="20"
+                        IsActive="{x:Bind ViewModel.IsRunning, Mode=OneWay}" />
+                    <TextBlock VerticalAlignment="Center" Text="Allocating..." />
+                </StackPanel>
+
+                <!--  error button: the message beside the glyph  -->
+                <!--  (a click brings allocate back)  -->
+                <Button
+                    HorizontalAlignment="Stretch"
+                    VerticalAlignment="Stretch"
+                    HorizontalContentAlignment="Left"
+                    AutomationProperties.HelpText="{x:Bind ViewModel.ErrorMessage, Mode=OneWay}"
+                    Command="{x:Bind ViewModel.DismissErrorCommand}"
+                    ToolTipService.ToolTip="{x:Bind ViewModel.ErrorMessage, Mode=OneWay}"
+                    Visibility="{x:Bind ViewModel.IsFailed, Mode=OneWay}">
+                    <Button.Resources>
+                        <ResourceDictionary>
+                            <ResourceDictionary.ThemeDictionaries>
+                                <ResourceDictionary x:Key="Default">
+                                    <StaticResource x:Key="ButtonBackground" ResourceKey="SystemFillColorCriticalBackgroundBrush" />
+                                    <StaticResource x:Key="ButtonBackgroundPointerOver" ResourceKey="SystemFillColorCriticalBackgroundBrush" />
+                                    <StaticResource x:Key="ButtonBackgroundPressed" ResourceKey="SystemFillColorCriticalBackgroundBrush" />
+                                </ResourceDictionary>
+                                <ResourceDictionary x:Key="Light">
+                                    <StaticResource x:Key="ButtonBackground" ResourceKey="SystemFillColorCriticalBackgroundBrush" />
+                                    <StaticResource x:Key="ButtonBackgroundPointerOver" ResourceKey="SystemFillColorCriticalBackgroundBrush" />
+                                    <StaticResource x:Key="ButtonBackgroundPressed" ResourceKey="SystemFillColorCriticalBackgroundBrush" />
+                                </ResourceDictionary>
+                            </ResourceDictionary.ThemeDictionaries>
+                        </ResourceDictionary>
+                    </Button.Resources>
+                    <Grid ColumnSpacing="8">
                         <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
                             <ColumnDefinition Width="*" />
                         </Grid.ColumnDefinitions>
-                        <Button
-                            HorizontalAlignment="Stretch"
-                            Command="{x:Bind ViewModel.ExportWorkbookCommand}"
-                            Content="Export Workbook"
-                            Style="{StaticResource AccentButtonStyle}" />
-                        <Button
+                        <FontIcon
+                            FontSize="14"
+                            Foreground="{ThemeResource SystemFillColorCriticalBrush}"
+                            Glyph="&#xE783;" />
+                        <TextBlock
                             Grid.Column="1"
-                            HorizontalAlignment="Stretch"
-                            Command="{x:Bind ViewModel.ExportCsvCommand}"
-                            Content="Export CSV" />
+                            VerticalAlignment="Center"
+                            Text="{x:Bind ViewModel.ErrorMessage, Mode=OneWay}"
+                            TextTrimming="CharacterEllipsis" />
                     </Grid>
-                </StackPanel>
+                </Button>
             </Grid>
-        </TabViewItem>
-    </TabView>
+        </Grid>
+
+
+        <!--  result:  -->
+        <!--  the summary and the list scroll  -->
+        <!--  (the export below the separator stays in place)  -->
+        <Grid
+            x:Name="ResultPanel"
+            Grid.Row="2"
+            Visibility="Collapsed">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+
+            <Rectangle
+                Height="1"
+                VerticalAlignment="Top"
+                Fill="{ThemeResource DividerStrokeColorDefaultBrush}"
+                IsHitTestVisible="False" />
+
+            <!--  hint before the first run, then the summary  -->
+            <TextBlock
+                Margin="20,16,20,4"
+                Foreground="{ThemeResource TextFillColorTertiaryBrush}"
+                Text="No result yet. Allocate on the Lottery tab."
+                TextWrapping="Wrap"
+                Visibility="{x:Bind ViewModel.HasNoResult, Mode=OneWay}" />
+            <TextBlock
+                Margin="20,16,20,4"
+                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                Text="{x:Bind ViewModel.ResultSummary, Mode=OneWay}"
+                TextWrapping="Wrap"
+                Visibility="{x:Bind ViewModel.HasResult, Mode=OneWay}" />
+
+            <!--  result list  -->
+            <!--
+                (flush with the panel; the rows have their hover box at the page inset and their text 4 inside it)
+            -->
+            <ListView
+                Grid.Row="1"
+                Padding="12,0,12,0"
+                ItemTemplate="{StaticResource ListRowTemplate}"
+                ItemsSource="{x:Bind ViewModel.ResultRows}"
+                SelectionMode="None">
+                <ListView.ItemContainerStyle>
+                    <Style BasedOn="{StaticResource DefaultListViewItemStyle}" TargetType="ListViewItem">
+                        <Setter Property="Padding" Value="8,0,8,0" />
+                        <Setter Property="MinHeight" Value="0" />
+                    </Style>
+                </ListView.ItemContainerStyle>
+            </ListView>
+
+            <Rectangle
+                Grid.Row="2"
+                Height="1"
+                Fill="{ThemeResource DividerStrokeColorDefaultBrush}" />
+
+            <!--  export: the grouping, the two formats, and where it went  -->
+            <StackPanel
+                Grid.Row="3"
+                Padding="16"
+                Spacing="8">
+                <InfoBar
+                    IsOpen="{x:Bind ViewModel.HasExportMessage, Mode=OneWay}"
+                    Message="{x:Bind ViewModel.ExportMessage, Mode=OneWay}"
+                    Severity="{x:Bind ExportSeverity(ViewModel.ExportFailed), Mode=OneWay}" />
+                <TextBlock Margin="4,0,0,0" Text="Group by Attribute" />
+                <ComboBox
+                    HorizontalAlignment="Stretch"
+                    AutomationProperties.Name="Group by attribute"
+                    ItemsSource="{x:Bind ViewModel.GroupChoices}"
+                    SelectedIndex="{x:Bind ViewModel.GroupIndex, Mode=TwoWay}" />
+                <Grid ColumnSpacing="4">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <Button
+                        HorizontalAlignment="Stretch"
+                        Command="{x:Bind ViewModel.ExportWorkbookCommand}"
+                        Content="Export Workbook"
+                        Style="{StaticResource AccentButtonStyle}" />
+                    <Button
+                        Grid.Column="1"
+                        HorizontalAlignment="Stretch"
+                        Command="{x:Bind ViewModel.ExportCsvCommand}"
+                        Content="Export CSV" />
+                </Grid>
+            </StackPanel>
+        </Grid>
+    </Grid>
 </Page>

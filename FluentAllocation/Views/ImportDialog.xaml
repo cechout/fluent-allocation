@@ -12,9 +12,12 @@
     PrimaryButtonText="Import"
     Style="{StaticResource DefaultContentDialogStyle}">
 
-    <!--  the source, the attribute columns, then what that reads; the counts come from the data  -->
+    <!--  import:  -->
+    <!--  the source, the attribute columns, then what that reads  -->
+    <!--  (the counts come from the data)  -->
     <StackPanel MinWidth="320" Spacing="8">
 
+        <!--  source picker  -->
         <controls:Segmented
             HorizontalAlignment="Stretch"
             AutomationProperties.Name="Source"
@@ -23,7 +26,7 @@
             <controls:SegmentedItem Content="CSV Files" />
         </controls:Segmented>
 
-        <!--  workbook  -->
+        <!--  workbook file  -->
         <Button
             HorizontalAlignment="Stretch"
             HorizontalContentAlignment="Stretch"
@@ -44,8 +47,9 @@
             </Grid>
         </Button>
 
-        <!--  csv: participants, then options  -->
+        <!--  csv: participants file, then options file  -->
         <StackPanel Spacing="6" Visibility="{x:Bind ViewModel.IsCsv, Mode=OneWay}">
+            <!--  participants file  -->
             <TextBlock Margin="4,0,0,0" Text="Participants" />
             <Button
                 HorizontalAlignment="Stretch"
@@ -65,6 +69,8 @@
                         TextTrimming="CharacterEllipsis" />
                 </Grid>
             </Button>
+
+            <!--  options file  -->
             <TextBlock Margin="4,2,0,0" Text="Options" />
             <Button
                 HorizontalAlignment="Stretch"
@@ -86,7 +92,8 @@
             </Button>
         </StackPanel>
 
-        <!--  attribute columns, the one count the data cannot tell  -->
+        <!--  attribute columns  -->
+        <!--  (the one count the data cannot tell)  -->
         <TextBlock Margin="4,8,0,0" Text="Attribute columns" />
         <NumberBox
             AutomationProperties.Name="Attribute columns"
@@ -94,18 +101,20 @@
             SpinButtonPlacementMode="Inline"
             Value="{x:Bind ViewModel.AttributeCount, Mode=TwoWay}" />
 
-        <!--  what it reads  -->
+        <!--  what it reads: problem bar, summary and preview  -->
         <InfoBar
             IsClosable="False"
             IsOpen="{x:Bind ViewModel.HasProblem, Mode=OneWay}"
             Message="{x:Bind ViewModel.Problem, Mode=OneWay}"
             Severity="Error" />
+
         <StackPanel Spacing="6" Visibility="{x:Bind ViewModel.HasPreview, Mode=OneWay}">
             <TextBlock
                 Margin="4,8,0,0"
                 Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                 Text="{x:Bind ViewModel.Summary, Mode=OneWay}"
                 TextWrapping="Wrap" />
+
             <!--  the attribute columns drawn as optional, so they stand apart from the priorities  -->
             <Border Style="{StaticResource HelpStageStyle}">
                 <local:SheetPreview Headers="{x:Bind ViewModel.PreviewHeaders, Mode=OneWay}" Rows="{x:Bind ViewModel.PreviewCells, Mode=OneWay}" />

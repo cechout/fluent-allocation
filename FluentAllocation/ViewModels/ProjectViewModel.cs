@@ -21,8 +21,8 @@ namespace FluentAllocation.ViewModels
     public sealed record ListRow(string Title, string Detail);
 
     // the project page and its four tabs:
-    // the participants and the options as read, the lottery settings and the run, and the result with its export;
-    // every setting is written to the project file the moment it changes
+    // the participants and the options to edit, the lottery settings and the run, and the result with its export;
+    // every edit and every setting is written to the project file the moment it changes, and can be undone
     //
     // the run goes to the thread pool, so the window keeps responding during a large one
     public partial class ProjectViewModel : ObservableObject
@@ -47,7 +47,15 @@ namespace FluentAllocation.ViewModels
             _fileDialogs = fileDialogs;
             _newSeed = newSeed ?? (() => Random.Shared.Next());
 
+            OptionTable.OptionsChanged += () => ParticipantTable.SetOptions(OptionTable.Options);
+            ParticipantTable.Checked += () => OptionTable.CountWishes(ParticipantTable.Priorities(), ParticipantTable.Table.Rows.Count);
+            ParticipantTable.Edited += SaveTables;
+            OptionTable.Edited += SaveTables;
+
             _session.Opened += Load;
+            _session.Reverted += Revert;
+            _session.Changed += UpdateHistory;
+            _session.Renamed += () => Name = _session.Name;
             Load();
         }
 
@@ -57,18 +65,46 @@ namespace FluentAllocation.ViewModels
         [ObservableProperty]
         public partial int SelectedTabIndex { get; set; }
 
-        public ObservableCollection<ListRow> Participants { get; } = [];
-        public ObservableCollection<ListRow> Options { get; } = [];
+        // the name of the project, from its file
+        [ObservableProperty]
+        public partial string Name { get; set; } = string.Empty;
+
+        // renames the file; the reason when that is not possible, null when it was done
+        public string? Rename(string name)
+        {
+            try
+            {
+                _session.Rename(name);
+                return null;
+            }
+            catch (AllocationException exception)
+            {
+                return exception.Message;
+            }
+        }
+
+        // the editable participants; they check their priorities against the options
+        public ParticipantTableViewModel ParticipantTable { get; } = new ParticipantTableViewModel();
+
+        // the editable options; they count the wishes of the participants
+        public OptionTableViewModel OptionTable { get; } = new OptionTableViewModel();
+
+
+        // === undo ===
 
         [ObservableProperty]
-        public partial string ParticipantsSummary { get; set; } = string.Empty;
+        [NotifyCanExecuteChangedFor(nameof(UndoCommand))]
+        public partial bool CanUndo { get; set; }
 
         [ObservableProperty]
-        public partial string OptionsSummary { get; set; } = string.Empty;
+        [NotifyCanExecuteChangedFor(nameof(RedoCommand))]
+        public partial bool CanRedo { get; set; }
 
 
         // === lottery ===
-        // the counts are doubles, since that is what a NumberBox binds; each is put back on a whole number from 0
+
+        // --- the two counts ---
+        // doubles, since that is what a NumberBox binds; each is put back on a whole number from 0
 
         [ObservableProperty]
         public partial double PriorityCount { get; set; }
@@ -84,6 +120,25 @@ namespace FluentAllocation.ViewModels
         public partial bool FillFreeSeats { get; set; }
 
         partial void OnPriorityCountChanged(double value) => Whole(value, whole => PriorityCount = whole);
+
+        // whether the participants have a priority column to remove
+        [ObservableProperty]
+        public partial bool HasPriorityColumns { get; private set; }
+
+        // one more priority column, from the participants
+        public void AddPriority() => PriorityCount = ParticipantTable.PriorityColumnCount + 1;
+
+        // the last priority column goes, with what was picked in it, as one step to undo
+        public void RemovePriority()
+        {
+            int count = ParticipantTable.PriorityColumnCount - 1;
+            if (count < 0) return;
+            List<ParticipantEntry> participants = [.. ParticipantTable.Entries().Select(entry =>
+                entry with { Priorities = entry.Priorities.Take(count).ToList() })];
+            var data = new ProjectData(ParticipantTable.AttributeNames, participants, OptionTable.Entries());
+            Save(project => project.WithData(data) with { Rules = project.Rules with { PriorityCount = count } });
+            Revert();
+        }
         partial void OnOptionsPerParticipantChanged(double value) => Whole(value, whole => OptionsPerParticipant = whole);
         partial void OnProcedureIndexChanged(int value) => SaveRules();
         partial void OnFillFreeSeatsChanged(bool value) => SaveRules();
@@ -151,13 +206,20 @@ namespace FluentAllocation.ViewModels
             Project? project = _session.Project;
             if (project == null) return;
 
+            if (ParticipantTable.HasErrors || OptionTable.HasErrors)
+            {
+                Fail("The participants or the options have errors; they are marked in their tables.");
+                return;
+            }
+
             State = RunState.Running;
             try
             {
                 var random = new Random(_newSeed());
-                AllocationResult result = await Task.Run(() => AllocationEngine.Allocate(project.Input, project.Rules, random));
+                AllocationInput input = project.Data.ToInput();
+                AllocationResult result = await Task.Run(() => AllocationEngine.Allocate(input, project.Rules, random));
 
-                _session.Update(current => current with { Result = result });
+                _session.Update(current => current with { Result = ProjectResult.From(result) });
                 ShowResult();
                 State = RunState.Idle;
                 SelectedTabIndex = ResultTab;
@@ -187,6 +249,12 @@ namespace FluentAllocation.ViewModels
         [RelayCommand(CanExecute = nameof(HasResult))]
         private Task ExportCsvAsync() => ExportAsync(FileKind.Csv);
 
+        [RelayCommand(CanExecute = nameof(CanUndo))]
+        private void Undo() => Try(_session.Undo);
+
+        [RelayCommand(CanExecute = nameof(CanRedo))]
+        private void Redo() => Try(_session.Redo);
+
 
         // === loading ===
 
@@ -194,71 +262,84 @@ namespace FluentAllocation.ViewModels
         {
             _loading = true;
             Project? project = _session.Project;
+            Name = project != null ? _session.Name : string.Empty;
 
-            Participants.Clear();
-            Options.Clear();
-            GroupChoices.Clear();
-            GroupChoices.Add(NoGrouping);
-
-            if (project != null)
-            {
-                Dictionary<int, string> optionNames = project.Input.Options.ToDictionary(option => option.Id, option => NameOf(option.Name));
-
-                foreach (Participant participant in project.Input.Participants)
-                {
-                    var parts = new List<string> { $"Id {participant.Id}" };
-                    parts.AddRange(project.Input.AttributeNames.Select(name => participant.Attributes[name].Text).Where(text => text.Length > 0));
-                    if (participant.Priorities.Count > 0) parts.Add("Wishes: " + string.Join(", ", participant.Priorities.Select(id => optionNames[id])));
-                    Participants.Add(new ListRow(NameOf(participant.Name), string.Join(" · ", parts)));
-                }
-
-                foreach (Option option in project.Input.Options)
-                {
-                    Options.Add(new ListRow(NameOf(option.Name), $"Id {option.Id} · {Count(option.Capacity, "seat")}"));
-                }
-
-                foreach (string name in project.Input.AttributeNames) GroupChoices.Add(name);
-
-                PriorityCount = project.Rules.PriorityCount;
-                OptionsPerParticipant = project.Rules.OptionsPerParticipant;
-                ProcedureIndex = project.Rules.Procedure == AllocationProcedure.RankByRank ? 1 : 0;
-                FillFreeSeats = project.Rules.FillFreeSeats;
-                GroupIndex = project.GroupAttribute == null ? 0 : Math.Max(0, GroupChoices.IndexOf(project.GroupAttribute));
-            }
-
-            ParticipantsSummary = Count(Participants.Count, "participant");
-            OptionsSummary = Count(Options.Count, "option");
+            LoadRules(project);
+            OptionTable.Load(project);
+            ParticipantTable.Load(project);
+            ParticipantTable.SetOptions(OptionTable.Options);
+            HasPriorityColumns = ParticipantTable.PriorityColumnCount > 0;
             State = RunState.Idle;
             ErrorMessage = string.Empty;
             ExportMessage = string.Empty;
             SelectedTabIndex = 0;
             ShowResult();
+            UpdateHistory();
             _loading = false;
         }
 
+        // an undo or a redo: the project again, on the tab that is open, with the search, sort and filters kept
+        private void Revert()
+        {
+            _loading = true;
+            Project? project = _session.Project;
+            LoadRules(project);
+            OptionTable.Load(project, keepView: true);
+            ParticipantTable.Load(project, keepView: true);
+            ParticipantTable.SetOptions(OptionTable.Options);
+            HasPriorityColumns = ParticipantTable.PriorityColumnCount > 0;
+            ShowResult();
+            _loading = false;
+        }
+
+        private void LoadRules(Project? project)
+        {
+            GroupChoices.Clear();
+            GroupChoices.Add(NoGrouping);
+            if (project == null) return;
+
+            foreach (string name in project.Data.AttributeNames) GroupChoices.Add(name);
+            PriorityCount = project.Rules.PriorityCount;
+            OptionsPerParticipant = project.Rules.OptionsPerParticipant;
+            ProcedureIndex = project.Rules.Procedure == AllocationProcedure.RankByRank ? 1 : 0;
+            FillFreeSeats = project.Rules.FillFreeSeats;
+            GroupIndex = project.GroupAttribute == null ? 0 : Math.Max(0, GroupChoices.IndexOf(project.GroupAttribute));
+        }
+
+        private void UpdateHistory()
+        {
+            CanUndo = _session.CanUndo;
+            CanRedo = _session.CanRedo;
+        }
+
+        // the result over the data as it is now; the numbers of the summary are those of the run
         private void ShowResult()
         {
             ResultRows.Clear();
-            AllocationResult? result = _session.Project?.Result;
-            HasResult = result != null;
+            Project? project = _session.Project;
+            ProjectResult? saved = project?.Result;
+            HasResult = saved != null;
             ExportMessage = string.Empty;
-            if (result == null)
+            if (project == null || saved == null)
             {
                 ResultSummary = string.Empty;
                 return;
             }
 
-            foreach (Participant participant in _session.Project!.Input.Participants)
+            AllocationInput input = project.Data.ToInput();
+            AllocationResult result = saved.For(input);
+            foreach (Participant participant in input.Participants)
             {
                 IReadOnlyList<Option> given = result.Assignments[participant];
                 string detail = given.Count == 0 ? "Nothing allocated" : string.Join(", ", given.Select(option => NameOf(option.Name)));
                 ResultRows.Add(new ListRow(NameOf(participant.Name), detail));
             }
 
-            int complete = result.Assignments.Count - result.Unallocated.Count;
-            ResultSummary = result.Unallocated.Count == 0
-                ? $"Every participant got all their options ({complete} of {result.Assignments.Count})."
-                : $"{complete} of {result.Assignments.Count} participants got all their options; {result.Unallocated.Count} are short.";
+            int all = saved.Assignments.Count;
+            string summary = saved.Unallocated.Count == 0
+                ? $"Every participant got all their options ({saved.Complete} of {all})."
+                : $"{saved.Complete} of {all} participants got all their options; {saved.Unallocated.Count} are short.";
+            ResultSummary = saved.DataChanged ? $"{summary} The participants or the options changed since; allocate again to include the changes." : summary;
         }
 
 
@@ -283,13 +364,29 @@ namespace FluentAllocation.ViewModels
                 FillFreeSeats = FillFreeSeats
             };
             Save(project => project with { Rules = rules });
+
+            // the participants show as many priority columns as the count asks for
+            Project? saved = _session.Project;
+            if (saved != null && ParticipantTable.PriorityColumnCount != ParticipantTableViewModel.PriorityColumnsFor(saved)) ParticipantTable.Load(saved, keepView: true);
+            HasPriorityColumns = ParticipantTable.PriorityColumnCount > 0;
         }
 
-        private void Save(Func<Project, Project> change)
+        // the tables as they are now, after every edit of the user
+        private void SaveTables()
+        {
+            var data = new ProjectData(ParticipantTable.AttributeNames, ParticipantTable.Entries(), OptionTable.Entries());
+            Save(project => project.WithData(data));
+            ShowResult();
+        }
+
+        private void Save(Func<Project, Project> change) => Try(() => _session.Update(change));
+
+        // a save that fails shows its error on the lottery tab; the change is kept in memory
+        private void Try(Action action)
         {
             try
             {
-                _session.Update(change);
+                action();
             }
             catch (AllocationException exception)
             {
@@ -314,13 +411,16 @@ namespace FluentAllocation.ViewModels
             string? path = await _fileDialogs.PickToSaveAsync(kind, $"{_session.Name} result");
             if (path == null) return;
 
+            AllocationInput input = project.Data.ToInput();
+            AllocationResult result = project.Result.For(input);
+
             // as many option columns as the result fills, even when the setting changed after the run
-            int optionColumns = Math.Max(project.Rules.OptionsPerParticipant, project.Result.Assignments.Values.Select(given => given.Count).DefaultIfEmpty(0).Max());
+            int optionColumns = Math.Max(project.Rules.OptionsPerParticipant, result.Assignments.Values.Select(given => given.Count).DefaultIfEmpty(0).Max());
 
             try
             {
-                if (kind == FileKind.Csv) ResultCsvWriter.Write(path, project.Input, project.Result, optionColumns);
-                else ResultWorkbookWriter.Write(path, project.Input, project.Result, optionColumns, project.GroupAttribute);
+                if (kind == FileKind.Csv) ResultCsvWriter.Write(path, input, result, optionColumns);
+                else ResultWorkbookWriter.Write(path, input, result, optionColumns, project.GroupAttribute);
 
                 ExportFailed = false;
                 ExportMessage = $"Saved to {path}";

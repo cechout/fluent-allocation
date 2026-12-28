@@ -13,13 +13,13 @@
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
-        <!--  steps  -->
+        <!--  steps:  -->
+        <!--  one at a time, each the field of the allocation form on a card over its explanation, as in version 1  -->
         <!--
-            one at a time, each the field of the allocation form on a card over its explanation, as in version 1;
-            the field is the real control, looking live but out of reach of the pointer, the keyboard and
-            a screen reader
+            (the field is the real control, looking live but out of reach of the pointer, the keyboard and a screen
+            reader)
         -->
-        <Grid Padding="8">
+        <Grid Padding="16,8,16,16">
 
             <!--  step 1: the source workbook  -->
             <Grid Visibility="{x:Bind local:HelpSteps.Show(ViewModel.CurrentStep, 0), Mode=OneWay}">
@@ -50,7 +50,10 @@
                     </StackPanel>
                 </Border>
 
-                <ScrollViewer Grid.Row="1" Margin="0,16,0,0">
+                <ScrollViewer
+                    Grid.Row="1"
+                    Margin="-16,16,-16,0"
+                    Padding="16,0,16,0">
                     <StackPanel Margin="4,0" Spacing="8">
                         <TextBlock TextWrapping="Wrap">
                             <Run Text="Here you choose the" />
@@ -61,6 +64,7 @@
                     </StackPanel>
                 </ScrollViewer>
             </Grid>
+
 
             <!--  step 2: the result workbook  -->
             <Grid Visibility="{x:Bind local:HelpSteps.Show(ViewModel.CurrentStep, 1), Mode=OneWay}">
@@ -99,7 +103,10 @@
                     </StackPanel>
                 </Border>
 
-                <ScrollViewer Grid.Row="1" Margin="0,16,0,0">
+                <ScrollViewer
+                    Grid.Row="1"
+                    Margin="-16,16,-16,0"
+                    Padding="16,0,16,0">
                     <StackPanel Margin="4,0" Spacing="8">
                         <TextBlock TextWrapping="Wrap">
                             <Run Text="Here you choose the" />
@@ -119,6 +126,7 @@
                     </StackPanel>
                 </ScrollViewer>
             </Grid>
+
 
             <!--  step 3: the counts  -->
             <Grid Visibility="{x:Bind local:HelpSteps.Show(ViewModel.CurrentStep, 2), Mode=OneWay}">
@@ -203,7 +211,10 @@
                     </Grid>
                 </Border>
 
-                <ScrollViewer Grid.Row="1" Margin="0,16,0,0">
+                <ScrollViewer
+                    Grid.Row="1"
+                    Margin="-16,16,-16,0"
+                    Padding="16,0,16,0">
                     <StackPanel Margin="4,0" Spacing="8">
                         <TextBlock TextWrapping="Wrap">
                             <Run Text="Here you enter the" />
@@ -218,6 +229,7 @@
                     </StackPanel>
                 </ScrollViewer>
             </Grid>
+
 
             <!--  step 4: grouping  -->
             <Grid Visibility="{x:Bind local:HelpSteps.Show(ViewModel.CurrentStep, 3), Mode=OneWay}">
@@ -249,7 +261,10 @@
                     </StackPanel>
                 </Border>
 
-                <ScrollViewer Grid.Row="1" Margin="0,16,0,0">
+                <ScrollViewer
+                    Grid.Row="1"
+                    Margin="-16,16,-16,0"
+                    Padding="16,0,16,0">
                     <StackPanel Margin="4,0" Spacing="8">
                         <TextBlock TextWrapping="Wrap">
                             <Run Text="Here you decide whether the participants are also grouped by an" />
@@ -264,6 +279,7 @@
                     </StackPanel>
                 </ScrollViewer>
             </Grid>
+
 
             <!--  step 5: the lottery  -->
             <Grid Visibility="{x:Bind local:HelpSteps.Show(ViewModel.CurrentStep, 4), Mode=OneWay}">
@@ -293,7 +309,10 @@
                     </StackPanel>
                 </Border>
 
-                <ScrollViewer Grid.Row="1" Margin="0,16,0,0">
+                <ScrollViewer
+                    Grid.Row="1"
+                    Margin="-16,16,-16,0"
+                    Padding="16,0,16,0">
                     <StackPanel Margin="4,0" Spacing="8">
                         <TextBlock TextWrapping="Wrap">
                             <Run Text="Here you choose how the" />
@@ -320,10 +339,11 @@
             </Grid>
         </Grid>
 
-        <!--  back, the steps, next  -->
+
+        <!--  navigation: back button, step pips and next button  -->
         <Grid
             Grid.Row="1"
-            Padding="8"
+            Padding="16,8,16,16"
             ColumnSpacing="8">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="Auto" />

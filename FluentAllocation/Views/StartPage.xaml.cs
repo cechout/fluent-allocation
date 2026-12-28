@@ -1,27 +1,24 @@
 using System;
 using System.Threading.Tasks;
 using FluentAllocation.Persistence.Services;
+using FluentAllocation.Services;
 using FluentAllocation.ViewModels;
 using Microsoft.UI.Xaml.Controls;
-using Microsoft.UI.Xaml.Navigation;
 
 namespace FluentAllocation.Views
 {
-    // the start page; cached, and the recent list is read again on every visit
+    // the start of a new tab: new, open, import and the recent projects, on the session of that tab;
+    // the recent list is read again whenever the tab shows it
     public sealed partial class StartPage : Page
     {
-        public StartViewModel ViewModel { get; } = new StartViewModel(App.Session, App.FileDialogs, SettingsService.Instance);
+        public StartViewModel ViewModel { get; }
 
-        public StartPage()
+        public StartPage(ProjectSession session)
         {
+            ViewModel = new StartViewModel(session, App.FileDialogs, SettingsService.Instance);
             this.InitializeComponent();
             ViewModel.ShowImport = ShowImportAsync;
-        }
-
-        protected override void OnNavigatedTo(NavigationEventArgs e)
-        {
-            base.OnNavigatedTo(e);
-            ViewModel.RefreshRecent();
+            Loaded += (_, _) => ViewModel.RefreshRecent();
         }
 
         private void RecentList_ItemClick(object sender, ItemClickEventArgs e)

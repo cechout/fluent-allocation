@@ -1,0 +1,546 @@
+using System;
+using System.Collections.Generic;
+using System.Collections.ObjectModel;
+using System.Collections.Specialized;
+using System.ComponentModel;
+using System.Globalization;
+using System.Linq;
+using CommunityToolkit.Mvvm.ComponentModel;
+
+namespace FluentAllocation.ViewModels.Table
+{
+    // the rows and columns of an editable table, and what the user does with them apart from typing: sort, filter,
+    // search, group, tick rows, copy, paste, add and remove; no WinUI type, so the tests cover all of it
+    //
+    // places on screen are indexes into VisibleRows and VisibleColumns; a cell is found through its columns CellIndex
+    public sealed partial class TableModel : ObservableObject
+    {
+        // === fields ===
+
+        private readonly string _one; // "participant"
+        private readonly string _many; // "participants"
+        private readonly Func<TableRow> _newRow;
+        private List<TableColumn> _visibleColumns = [];
+        private TableColumn? _groupColumn;
+        private HashSet<int> _readOnlyCells = []; // the cell indexes of the worked out columns, whose text is no edit
+        private int _batch; // the depth of the changes in progress; Edited waits for the outermost to end
+        private bool _edited; // something changed inside the batch
+        private bool _loading; // rows set from the data are no edit
+
+
+        public TableModel(string one, string many, Func<TableRow> newRow)
+        {
+            _one = one;
+            _many = many;
+            _newRow = newRow;
+            Rows.CollectionChanged += Rows_CollectionChanged;
+        }
+
+
+        // === state ===
+
+        public ObservableCollection<TableColumn> Columns { get; } = [];
+
+        // every row, in the order of the file
+        public ObservableCollection<TableRow> Rows { get; } = [];
+
+        // the rows that pass the filters and the search, in the sort order
+        public ObservableCollection<TableRow> VisibleRows { get; } = [];
+
+        public IReadOnlyList<TableColumn> VisibleColumns => _visibleColumns;
+
+        // raised when the columns, or which of them show, changed
+        public event Action? ColumnsChanged;
+
+        // raised once after each change of the user to the rows: a typed cell, a paste, a clear, rows added or removed;
+        // a paste of many cells is one change, and a load is none
+        public event Action? Edited;
+
+        // the column the rows are grouped by; null shows them as one block
+        public TableColumn? GroupColumn
+        {
+            get => _groupColumn;
+            set
+            {
+                if (_groupColumn == value) return;
+                _groupColumn = value;
+                OnPropertyChanged();
+                Refresh();
+            }
+        }
+
+        // the visible rows by the value of the group column, in its order; empty while nothing is grouped
+        public IReadOnlyList<TableGroup> Groups { get; private set; } = [];
+
+        // raised after every refresh while the rows are grouped, and when grouping is switched off
+        public event Action? GroupsChanged;
+
+        [ObservableProperty]
+        public partial string SearchText { get; set; } = string.Empty;
+
+        partial void OnSearchTextChanged(string value) => Refresh();
+
+        // "8 of 46 participants shown, filtered by Department"
+        [ObservableProperty]
+        public partial string StatusText { get; private set; } = string.Empty;
+
+        [ObservableProperty]
+        [NotifyPropertyChangedFor(nameof(HasChecked))]
+        public partial int CheckedCount { get; private set; }
+
+        public bool HasChecked => CheckedCount > 0;
+
+        [ObservableProperty]
+        public partial bool IsEmpty { get; private set; } = true;
+
+        // "2 selected", empty while no row is ticked
+        public string CheckedText => CheckedCount > 0 ? $"{CheckedCount} selected" : string.Empty;
+
+        // the box over the check column: ticked when every shown row is, empty when none is, null between
+        public bool? AllChecked
+        {
+            get
+            {
+                int shown = VisibleRows.Count(row => row.IsChecked);
+                return shown == 0 ? false : shown == VisibleRows.Count ? true : null;
+            }
+        }
+
+
+        // === loading ===
+
+        // a column of the same title keeps its sort; without one the rows are sorted by the first column, the Id
+        public void SetColumns(IEnumerable<TableColumn> columns)
+        {
+            TableColumn? sorted = Columns.FirstOrDefault(column => column.SortDirection != TableSortDirection.None);
+            foreach (TableColumn column in Columns) column.PropertyChanged -= Column_PropertyChanged;
+            Columns.Clear();
+            foreach (TableColumn column in columns)
+            {
+                column.PropertyChanged += Column_PropertyChanged;
+                Columns.Add(column);
+            }
+            TableColumn? keeps = sorted == null ? null : Columns.FirstOrDefault(column => column.Header == sorted.Header);
+            if (keeps != null) keeps.SortDirection = sorted!.SortDirection;
+            else if (sorted == null && Columns.Count > 0) Columns[0].SortDirection = TableSortDirection.Ascending;
+            _visibleColumns = [.. Columns.Where(column => column.IsVisible)];
+            foreach (TableRow row in Rows) Watch(row, false);
+            _readOnlyCells = [.. Columns.Where(column => column.IsReadOnly).Select(column => column.CellIndex)];
+            foreach (TableRow row in Rows) Watch(row, true);
+            if (_groupColumn != null)
+            {
+                _groupColumn = null; // the group column went with the old columns
+                OnPropertyChanged(nameof(GroupColumn));
+                Groups = [];
+                GroupsChanged?.Invoke();
+            }
+            ColumnsChanged?.Invoke();
+        }
+
+        public void SetRows(IEnumerable<TableRow> rows)
+        {
+            SearchText = string.Empty;
+            Load(rows);
+            Refresh();
+        }
+
+        // the rows again from the data, after an undo; the search, the sort, the filters and the current cell stay
+        public void ReplaceRows(IEnumerable<TableRow> rows)
+        {
+            Load(rows);
+            IsReplacing = true;
+            try
+            {
+                Refresh();
+            }
+            finally
+            {
+                IsReplacing = false;
+            }
+            RowsReplaced?.Invoke();
+        }
+
+        // true while ReplaceRows shows the rows again, so a table keeps its current cell over the reset
+        public bool IsReplacing { get; private set; }
+
+        public event Action? RowsReplaced;
+
+        private void Load(IEnumerable<TableRow> rows)
+        {
+            _loading = true;
+            foreach (TableRow row in Rows) Watch(row, false); // a clear names no old rows
+            Rows.Clear();
+            foreach (TableRow row in rows) Rows.Add(row);
+            _loading = false;
+        }
+
+
+        // === sort, filter and search ===
+
+        // shows the rows again from the rows of the file; an edit does not move a row until the next refresh, the way
+        // a spreadsheet keeps a typed row where it is
+        public void Refresh()
+        {
+            IEnumerable<TableRow> rows = Rows.Where(row => Passes(row, except: null));
+
+            TableColumn? sorted = Columns.FirstOrDefault(column => column.SortDirection != TableSortDirection.None);
+            if (sorted != null)
+            {
+                rows = sorted.SortDirection == TableSortDirection.Ascending
+                    ? rows.OrderBy(row => row.Cells[sorted.CellIndex].Text, NaturalComparer.Instance)
+                    : rows.OrderByDescending(row => row.Cells[sorted.CellIndex].Text, NaturalComparer.Instance);
+            }
+
+            // grouped, the rows of a group sit together, the groups in the order of their values, each sorted inside
+            TableColumn? group = _groupColumn;
+            if (group != null) rows = rows.OrderBy(row => Key(row.Cells[group.CellIndex].Text), NaturalComparer.Instance);
+
+            VisibleRows.Clear();
+            foreach (TableRow row in rows) VisibleRows.Add(row);
+            UpdateGroups();
+            UpdateStatus();
+        }
+
+        private void UpdateGroups()
+        {
+            TableColumn? group = _groupColumn;
+            if (group == null)
+            {
+                if (Groups.Count == 0) return;
+                Groups = [];
+                GroupsChanged?.Invoke();
+                return;
+            }
+
+            List<TableGroup> groups = [];
+            int start = 0;
+            foreach (IGrouping<string, TableRow> rows in VisibleRows.GroupBy(row => Key(row.Cells[group.CellIndex].Text), StringComparer.CurrentCultureIgnoreCase))
+            {
+                List<TableRow> list = [.. rows];
+                groups.Add(new TableGroup(rows.Key, start, list));
+                start += list.Count;
+            }
+            Groups = groups;
+            GroupsChanged?.Invoke();
+        }
+
+        public void Sort(TableColumn column, TableSortDirection direction)
+        {
+            foreach (TableColumn other in Columns) other.SortDirection = other == column ? direction : TableSortDirection.None;
+            Refresh();
+        }
+
+        // a click on a header: ascending, descending, unsorted
+        public void CycleSort(TableColumn column)
+        {
+            Sort(column, column.SortDirection switch
+            {
+                TableSortDirection.None => TableSortDirection.Ascending,
+                TableSortDirection.Ascending => TableSortDirection.Descending,
+                _ => TableSortDirection.None
+            });
+        }
+
+        // the values of the rows the other filters and the search let through, with how often each is there
+        public IReadOnlyList<TableFilterValue> FilterValues(TableColumn column)
+        {
+            return Rows
+                .Where(row => Passes(row, except: column))
+                .GroupBy(row => Key(row.Cells[column.CellIndex].Text), StringComparer.CurrentCultureIgnoreCase)
+                .OrderBy(group => group.Key, NaturalComparer.Instance)
+                .Select(group => new TableFilterValue(group.Key, group.Count(), column.Filter?.Contains(group.Key) ?? true))
+                .ToList();
+        }
+
+        // null, or every value selected, shows all rows again
+        public void SetFilter(TableColumn column, IEnumerable<string>? values)
+        {
+            HashSet<string>? filter = values == null ? null : new HashSet<string>(values.Select(Key), StringComparer.CurrentCultureIgnoreCase);
+            if (filter != null && FilterValues(column).All(value => filter.Contains(value.Value))) filter = null;
+            column.SetFilter(filter);
+            Refresh();
+        }
+
+        private bool Passes(TableRow row, TableColumn? except)
+        {
+            foreach (TableColumn column in Columns)
+            {
+                if (column != except && column.Filter != null && !column.Filter.Contains(Key(row.Cells[column.CellIndex].Text))) return false;
+            }
+
+            string search = SearchText.Trim();
+            return search.Length == 0
+                || _visibleColumns.Any(column => row.Cells[column.CellIndex].Text.Contains(search, StringComparison.CurrentCultureIgnoreCase));
+        }
+
+        private static string Key(string text) => text.Trim();
+
+
+        // === ticked rows ===
+
+        // ticks or clears every shown row; a hidden row keeps its tick
+        public void CheckAll(bool value)
+        {
+            foreach (TableRow row in VisibleRows) row.IsChecked = value;
+        }
+
+        public void RemoveChecked()
+        {
+            BeginChange();
+            try
+            {
+                foreach (TableRow row in Rows.Where(row => row.IsChecked).ToList())
+                {
+                    Rows.Remove(row);
+                    VisibleRows.Remove(row);
+                }
+                if (_groupColumn != null) UpdateGroups();
+                UpdateStatus();
+            }
+            finally
+            {
+                EndChange();
+            }
+        }
+
+
+        // a copy of each ticked row at the end, under the next free Id; the copies are ticked in place of the rows
+        public void DuplicateChecked()
+        {
+            List<TableRow> originals = [.. Rows.Where(row => row.IsChecked)];
+            if (originals.Count == 0) return;
+            BeginChange();
+            try
+            {
+                foreach (TableRow original in originals)
+                {
+                    TableRow copy = AddRow();
+                    for (int index = 0; index < copy.Cells.Count && index < original.Cells.Count; index++)
+                    {
+                        if (copy.Cells[index].Text.Length == 0 && !_readOnlyCells.Contains(index))
+                        {
+                            copy.Cells[index].Text = original.Cells[index].Text;
+                        }
+                    }
+                    original.IsChecked = false;
+                    copy.IsChecked = true;
+                }
+            }
+            finally
+            {
+                EndChange();
+            }
+        }
+
+        // === editing more than one cell ===
+
+        public TableCell CellAt(int row, int column) => VisibleRows[row].Cells[_visibleColumns[column].CellIndex];
+
+        // the cells as text a spreadsheet takes: a tab between cells, a line break between rows
+        public string Copy(TableRange range)
+        {
+            return string.Join("\r\n", Enumerable.Range(range.Top, range.Bottom - range.Top + 1).Select(row =>
+                string.Join("\t", Enumerable.Range(range.Left, range.Right - range.Left + 1).Select(column => CellAt(row, column).Text))));
+        }
+
+        public void Clear(TableRange range)
+        {
+            BeginChange();
+            try
+            {
+                for (int row = range.Top; row <= range.Bottom; row++)
+                {
+                    for (int column = range.Left; column <= range.Right; column++)
+                    {
+                        if (!_visibleColumns[column].IsReadOnly) CellAt(row, column).Text = string.Empty;
+                    }
+                }
+            }
+            finally
+            {
+                EndChange();
+            }
+        }
+
+        // writes copied cells from the given cell on; lines past the last row become new rows, or are left out past
+        // lastRow when one is given; cells past the last column are left out; returns the cells written
+        public TableRange Paste(int row, int column, string text, int? lastRow = null)
+        {
+            List<string[]> lines = Lines(text);
+            if (lines.Count == 0 || _visibleColumns.Count == 0) return new TableRange(row, column, row, column);
+
+            int right = column;
+            if (lastRow != null) lines = [.. lines.Take(Math.Max(1, lastRow.Value - row + 1))];
+            BeginChange();
+            try
+            {
+                for (int line = 0; line < lines.Count; line++)
+                {
+                    if (row + line >= VisibleRows.Count) AddRow();
+                    for (int part = 0; part < lines[line].Length && column + part < _visibleColumns.Count; part++)
+                    {
+                        if (!_visibleColumns[column + part].IsReadOnly) CellAt(row + line, column + part).Text = lines[line][part];
+                        right = Math.Max(right, column + part);
+                    }
+                }
+            }
+            finally
+            {
+                EndChange();
+            }
+            return new TableRange(row, column, row + lines.Count - 1, right);
+        }
+
+        // copied rows from a spreadsheet as new rows at the end, cell by cell from the first column
+        public void AppendRows(string text)
+        {
+            if (Lines(text).Count == 0) return;
+            Paste(VisibleRows.Count, 0, text);
+        }
+
+        // a new row at the end, shown whatever the sort and the filters say, so the user sees where it went; grouped,
+        // it goes to the group of rows without a value
+        public TableRow AddRow()
+        {
+            TableRow row = _newRow();
+            BeginChange();
+            try
+            {
+                Rows.Add(row);
+                if (_groupColumn != null)
+                {
+                    Refresh();
+                    if (!VisibleRows.Contains(row)) VisibleRows.Add(row);
+                    return row;
+                }
+                VisibleRows.Add(row);
+                UpdateStatus();
+                return row;
+            }
+            finally
+            {
+                EndChange();
+            }
+        }
+
+        private static List<string[]> Lines(string text)
+        {
+            List<string> lines = [.. text.Replace("\r\n", "\n").Split('\n')];
+            if (lines.Count > 0 && lines[^1].Length == 0) lines.RemoveAt(lines.Count - 1);
+            return [.. lines.Select(line => line.Split('\t'))];
+        }
+
+
+        // === problems ===
+
+        // the next cell with an error or a warning after the given one, row by row, wrapping round; null when none
+        public (int Row, int Column)? NextProblem(int row, int column, bool backwards)
+        {
+            int columns = _visibleColumns.Count;
+            int cells = VisibleRows.Count * columns;
+            if (cells == 0) return null;
+
+            int start = Math.Clamp(row, 0, VisibleRows.Count - 1) * columns + Math.Clamp(column, 0, columns - 1);
+            for (int step = 1; step <= cells; step++)
+            {
+                int place = ((start + (backwards ? -step : step)) % cells + cells) % cells;
+                if (CellAt(place / columns, place % columns).Severity != CellSeverity.None) return (place / columns, place % columns);
+            }
+            return null;
+        }
+
+
+        // === private helpers ===
+
+        private void UpdateStatus()
+        {
+            List<string> filters = [.. Columns.Where(column => column.IsFiltered).Select(column => column.Header)];
+            if (SearchText.Trim().Length > 0) filters.Add("the search");
+
+            IsEmpty = Rows.Count == 0;
+            StatusText = filters.Count == 0
+                ? Count(Rows.Count)
+                : $"{VisibleRows.Count} of {Count(Rows.Count)} shown, filtered by {string.Join(", ", filters)}";
+            UpdateChecked();
+        }
+
+        private void UpdateChecked()
+        {
+            CheckedCount = Rows.Count(row => row.IsChecked);
+            OnPropertyChanged(nameof(CheckedText));
+            OnPropertyChanged(nameof(AllChecked));
+        }
+
+        private string Count(int count) => count == 1 ? $"1 {_one}" : $"{count} {_many}";
+
+        private void Rows_CollectionChanged(object? sender, NotifyCollectionChangedEventArgs e)
+        {
+            if (e.OldItems != null) foreach (TableRow row in e.OldItems) Watch(row, false);
+            if (e.NewItems != null) foreach (TableRow row in e.NewItems) Watch(row, true);
+            if (e.Action == NotifyCollectionChangedAction.Reset) UpdateChecked();
+            if (e.Action is NotifyCollectionChangedAction.Add or NotifyCollectionChangedAction.Remove) MarkEdited();
+        }
+
+        // the tick of a row, and the text of every cell the user can type into
+        private void Watch(TableRow row, bool on)
+        {
+            row.PropertyChanged -= Row_PropertyChanged;
+            if (on) row.PropertyChanged += Row_PropertyChanged;
+            for (int index = 0; index < row.Cells.Count; index++)
+            {
+                row.Cells[index].PropertyChanged -= Cell_PropertyChanged;
+                if (on && !_readOnlyCells.Contains(index)) row.Cells[index].PropertyChanged += Cell_PropertyChanged;
+            }
+        }
+
+        private void Cell_PropertyChanged(object? sender, PropertyChangedEventArgs e)
+        {
+            if (e.PropertyName == nameof(TableCell.Text)) MarkEdited();
+        }
+
+        private void BeginChange() => _batch++;
+
+        private void EndChange()
+        {
+            if (--_batch > 0 || !_edited) return;
+            _edited = false;
+            Edited?.Invoke();
+        }
+
+        private void MarkEdited()
+        {
+            if (_loading) return;
+            if (_batch > 0) _edited = true;
+            else Edited?.Invoke();
+        }
+
+        private void Row_PropertyChanged(object? sender, PropertyChangedEventArgs e)
+        {
+            if (e.PropertyName == nameof(TableRow.IsChecked)) UpdateChecked();
+        }
+
+        private void Column_PropertyChanged(object? sender, PropertyChangedEventArgs e)
+        {
+            if (e.PropertyName != nameof(TableColumn.IsVisible)) return;
+            _visibleColumns = [.. Columns.Where(column => column.IsVisible)];
+            ColumnsChanged?.Invoke();
+        }
+
+        // numbers by their value and before texts, texts without case; empty cells after the rest
+        private sealed class NaturalComparer : IComparer<string>
+        {
+            public static readonly NaturalComparer Instance = new();
+
+            public int Compare(string? x, string? y)
+            {
+                string a = (x ?? string.Empty).Trim(), b = (y ?? string.Empty).Trim();
+                if (a.Length == 0 || b.Length == 0) return a.Length == b.Length ? 0 : a.Length == 0 ? 1 : -1;
+                bool aNumber = decimal.TryParse(a, NumberStyles.Number, CultureInfo.CurrentCulture, out decimal aValue);
+                bool bNumber = decimal.TryParse(b, NumberStyles.Number, CultureInfo.CurrentCulture, out decimal bValue);
+                if (aNumber && bNumber) return aValue.CompareTo(bValue);
+                if (aNumber != bNumber) return aNumber ? -1 : 1;
+                return string.Compare(a, b, CultureInfo.CurrentCulture, CompareOptions.IgnoreCase);
+            }
+        }
+    }
+}

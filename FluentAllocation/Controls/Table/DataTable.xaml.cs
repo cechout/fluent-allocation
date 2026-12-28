@@ -1,0 +1,821 @@
+using System;
+using System.Collections.Generic;
+using System.Collections.Specialized;
+using System.ComponentModel;
+using System.Linq;
+using FluentAllocation.ViewModels;
+using FluentAllocation.ViewModels.Table;
+using Microsoft.UI.Input;
+using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Automation;
+using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Controls.Primitives;
+using Microsoft.UI.Xaml.Input;
+using Microsoft.UI.Xaml.Media;
+using Windows.ApplicationModel.DataTransfer;
+using Windows.Foundation;
+using Windows.System;
+using Windows.UI.Core;
+
+namespace FluentAllocation.Controls
+{
+    // an editable table in the look of the lists of the app, built for the participants and options of a project:
+    // rows of text, a check box per row, sort, filter, one editor over the current cell, a selected block to copy,
+    // paste or clear; everything but the drawing lives in its TableModel
+    public sealed partial class DataTable : UserControl
+    {
+        // === sizes ===
+
+        // a row: a 32 high check box with 2 above and below, the line on top
+        public const double RowHeight = 36;
+        public const double HeaderHeight = 36;
+        public const double CheckColumnWidth = 44; // 12, the 20 wide box, 12
+        public const double CheckInset = 12;
+        public const double MinColumnWidth = 64;
+        public const double TextInset = 12; // the text of a cell from its left edge, as in the headers
+        public const double TextSize = 12; // caption
+        // the text of the editor on the line of the cell text; first cut
+        public static readonly Thickness EditorPadding = new(10, 8, 6, 3);
+        public static readonly Thickness ChoicePadding = new(10, 8, 0, 4); // the same for the choice editor; first cut
+
+        private const string NoChoice = "(none)"; // the first item of the choice editor, which empties the cell
+
+
+        // === fields ===
+
+        private TableModel? _model;
+        private TableGroup? _group;
+        private double[] _widths = [];
+        private readonly HashSet<DataTableRow> _shownRows = [];
+
+        // the current cell and the other corner of the selected block, as places on screen; -1 while there is none
+        private int _row = -1;
+        private int _column = -1;
+        private int _anchorRow = -1;
+        private int _anchorColumn = -1;
+        private (int Row, int Column)? _kept; // the current cell over the reset of an undo
+
+        private bool _selecting; // the pointer drags a block
+        private bool _editing;
+        private TableCell? _editedCell;
+        private HashSet<TableRow>? _ticksBefore; // the rows ticked before a block began; the block ticks its rows on top
+        private UIElement? _root; // the content of the window, which reports every press
+
+
+        // === constructor ===
+
+        public DataTable()
+        {
+            InitializeComponent();
+            HeaderRow.Height = HeaderHeight;
+            HeaderCheckColumn.Width = new GridLength(CheckColumnWidth);
+            AllCheck.Margin = new Thickness(CheckInset, 0, 0, 0);
+            HeaderCells.Owner = this;
+            TextEditor.FontSize = TextSize;
+            TextEditor.Padding = EditorPadding;
+            ChoiceEditor.FontSize = TextSize;
+            ChoiceEditor.Padding = ChoicePadding;
+            NumberEditor.FontSize = TextSize;
+            SizeChanged += (_, _) => UpdateWidths();
+            CharacterReceived += DataTable_CharacterReceived;
+            Loaded += DataTable_Loaded;
+            Unloaded += DataTable_Unloaded;
+        }
+
+
+
+        // === model ===
+
+        public TableModel? Model
+        {
+            get => _model;
+            set
+            {
+                if (_model != null)
+                {
+                    _model.ColumnsChanged -= Rebuild;
+                    _model.VisibleRows.CollectionChanged -= VisibleRows_CollectionChanged;
+                    _model.RowsReplaced -= Model_RowsReplaced;
+                    _model.PropertyChanged -= Model_PropertyChanged;
+                }
+                _model = value;
+                if (_model != null)
+                {
+                    _model.ColumnsChanged += Rebuild;
+                    _model.VisibleRows.CollectionChanged += VisibleRows_CollectionChanged;
+                    _model.RowsReplaced += Model_RowsReplaced;
+                    _model.PropertyChanged += Model_PropertyChanged;
+                }
+                Rebuild();
+            }
+        }
+
+        // the rows of one group; the table then shows only them, and its places count from the start of the group
+        public TableGroup? Group
+        {
+            get => _group;
+            set
+            {
+                _group = value;
+                Rebuild();
+            }
+        }
+
+        // the current cell as a place in the visible rows of the model, for the page that walks the problems from it;
+        // -1 while there is none
+        public int CurrentRow => _row < 0 ? -1 : Base + _row;
+
+        public int CurrentColumn => _column;
+
+        // whether a place in the visible rows of the model is one of the rows of this table
+        public bool Holds(int row) => _model != null && row >= Base && row < Base + RowCount;
+
+        private int Base => _group?.Start ?? 0;
+
+        private int RowCount => _group?.Rows.Count ?? _model?.VisibleRows.Count ?? 0;
+
+        private TableRow RowAt(int row) => _group != null ? _group.Rows[row] : _model!.VisibleRows[row];
+
+        private TableCell CellAt(int row, int column) => _model!.CellAt(Base + row, column);
+
+        private TableRange Shifted(TableRange range) => new(range.Top + Base, range.Left, range.Bottom + Base, range.Right);
+
+        private TableRange Range => TableRange.Between(_anchorRow, _anchorColumn, _row, _column);
+
+        private bool HasCurrent => _model != null && _row >= 0 && _row < RowCount && _column >= 0 && _column < _model.VisibleColumns.Count;
+
+        // builds the headers anew and has every row build its cells again; for a new model, group or columns
+        private void Rebuild()
+        {
+            CancelEdit();
+            HeaderCells.Children.Clear();
+            if (_model != null)
+            {
+                for (int index = 0; index < _model.VisibleColumns.Count; index++)
+                {
+                    HeaderCells.Children.Add(new DataTableColumnHeader(this, _model.VisibleColumns[index], index));
+                }
+            }
+            RowsRepeater.ItemsSource = null;
+            RowsRepeater.ItemsSource = _group != null ? _group.Rows : _model?.VisibleRows;
+            UpdateAllCheck();
+            _row = _column = _anchorRow = _anchorColumn = -1;
+            UpdateWidths();
+        }
+
+        private void VisibleRows_CollectionChanged(object? sender, NotifyCollectionChangedEventArgs e)
+        {
+            // a refresh puts other rows on the same places, so the current cell goes; rows put back by an undo sit
+            // where they were, so it comes back once they are all there
+            if (e.Action == NotifyCollectionChangedAction.Reset)
+            {
+                CancelEdit();
+                _kept = _model!.IsReplacing && _row >= 0 ? (_row, _column) : null;
+                _row = _column = _anchorRow = _anchorColumn = -1;
+            }
+            else if (!HasCurrent)
+            {
+                _row = _anchorRow = Math.Min(_row, RowCount - 1);
+            }
+            UpdateOverlay();
+        }
+
+        private void Model_RowsReplaced()
+        {
+            if (_kept is not (int row, int column)) return;
+            _kept = null;
+            MoveTo(row, column);
+        }
+
+        private void Model_PropertyChanged(object? sender, PropertyChangedEventArgs e)
+        {
+            if (e.PropertyName == nameof(TableModel.AllChecked)) UpdateAllCheck();
+        }
+
+        // the box over the check column: ticked when every row of this table is, empty when none is, null between
+        private void UpdateAllCheck()
+        {
+            if (_group == null)
+            {
+                AllCheck.IsChecked = _model != null ? _model.AllChecked : false; // null shows the box half ticked
+                return;
+            }
+            int ticked = _group.Rows.Count(row => row.IsChecked);
+            AllCheck.IsChecked = ticked == 0 ? false : ticked == _group.Rows.Count ? true : null;
+        }
+
+        private void RowsRepeater_ElementPrepared(ItemsRepeater sender, ItemsRepeaterElementPreparedEventArgs args)
+        {
+            if (args.Element is not DataTableRow row || _model == null) return;
+            row.Show(this, RowAt(args.Index), _model.VisibleColumns);
+            row.Mark(HasCurrent && !_editing && args.Index == _row ? _column : -1);
+            _shownRows.Add(row);
+        }
+
+        private void RowsRepeater_ElementClearing(ItemsRepeater sender, ItemsRepeaterElementClearingEventArgs args)
+        {
+            if (args.Element is not DataTableRow row) return;
+            row.Show(this, null, []);
+            _shownRows.Remove(row);
+        }
+
+
+        // === column widths ===
+
+        public double ColumnWidth(int index) => index >= 0 && index < _widths.Length ? _widths[index] : 0;
+
+        private double ColumnLeft(int index)
+        {
+            double x = CheckColumnWidth;
+            for (int column = 0; column < index && column < _widths.Length; column++) x += _widths[column];
+            return x;
+        }
+
+        // a drag on the edge between a column and the next moves width from one to the other, so the table keeps its
+        // width; every shown column then takes the share it has on screen, on the scale of the weights it had, so
+        // they all keep growing and shrinking with the window
+        public void ResizeColumn(int index, double width)
+        {
+            if (_model == null || index + 1 >= _model.VisibleColumns.Count || index >= _widths.Length - 1) return;
+            double pair = _widths[index] + _widths[index + 1];
+            double left = Math.Clamp(width, MinColumnWidth, Math.Max(MinColumnWidth, pair - MinColumnWidth));
+            _widths[index] = left;
+            _widths[index + 1] = pair - left;
+
+            IReadOnlyList<TableColumn> columns = _model.VisibleColumns;
+            double scale = columns.Sum(column => column.Weight) / _widths.Sum();
+            for (int column = 0; column < columns.Count; column++) columns[column].Weight = _widths[column] * scale;
+            UpdateWidths(); // the drag follows the pointer, not the next size change
+        }
+
+        // the last column has no next one to take width from
+        public bool CanResize(int index) => _model != null && index + 1 < _model.VisibleColumns.Count;
+
+        // the columns share the width of the table by their weight, never below the floor; once the floors do not
+        // fit the table scrolls sideways
+        private void UpdateWidths()
+        {
+            IReadOnlyList<TableColumn> columns = _model?.VisibleColumns ?? [];
+            double available = Math.Max(0, ActualWidth - CheckColumnWidth);
+            double weights = columns.Sum(column => column.Weight);
+
+            _widths = [.. columns.Select(column => Math.Max(MinColumnWidth, Math.Floor(weights > 0 ? available * column.Weight / weights : MinColumnWidth)))];
+
+            // the floors leave a few pixels over; the last column takes them, so the rows end on the edge
+            double left = available - _widths.Sum();
+            if (_widths.Length > 0 && left > 0) _widths[^1] += left;
+
+            Sheet.Width = Math.Max(ActualWidth, CheckColumnWidth + _widths.Sum());
+            PlaceGroupLines(columns);
+            HeaderCells.Relayout();
+            foreach (DataTableRow row in _shownRows) row.Relayout();
+            UpdateOverlay();
+        }
+
+        // a line on the left edge of every column that starts a group, the first column left out
+        private void PlaceGroupLines(IReadOnlyList<TableColumn> columns)
+        {
+            List<double> lefts = [.. Enumerable.Range(1, Math.Max(0, columns.Count - 1))
+                .Where(index => columns[index].StartsGroup).Select(ColumnLeft)];
+            foreach (Grid lines in new[] { HeaderGroupLines, BodyGroupLines })
+            {
+                var template = (DataTemplate)Resources["GroupLineTemplate"];
+                while (lines.Children.Count < lefts.Count) lines.Children.Add((UIElement)template.LoadContent());
+                while (lines.Children.Count > lefts.Count) lines.Children.RemoveAt(lines.Children.Count - 1);
+                for (int index = 0; index < lefts.Count; index++)
+                    ((FrameworkElement)lines.Children[index]).Margin = new Thickness(lefts[index], 0, 0, 0);
+            }
+        }
+
+
+        // === pointer ===
+
+        // a press anywhere in the window outside the rows ends the edit, as Enter does, and takes the mark away;
+        // presses inside popups (the list of the choice editor) never reach the window content
+        private void DataTable_Loaded(object sender, RoutedEventArgs e)
+        {
+            if (_root != null || XamlRoot?.Content is not UIElement root) return;
+            _root = root;
+            _root.AddHandler(PointerPressedEvent, new PointerEventHandler(Root_PointerPressed), handledEventsToo: true);
+        }
+
+        private void DataTable_Unloaded(object sender, RoutedEventArgs e)
+        {
+            _root?.RemoveHandler(PointerPressedEvent, new PointerEventHandler(Root_PointerPressed));
+            _root = null;
+        }
+
+        private void Root_PointerPressed(object sender, PointerRoutedEventArgs e)
+        {
+            if (!_editing && !HasCurrent) return;
+            for (DependencyObject? element = e.OriginalSource as DependencyObject; element != null; element = VisualTreeHelper.GetParent(element))
+            {
+                if (ReferenceEquals(element, Body)) return;
+            }
+            CommitEdit(refocus: false); // the press gave the focus to what it hit
+            ClearCurrent();
+        }
+
+        // the cell under a point of the rows; column -1 is the check column, row past the end means no row
+        private (int Row, int Column) HitTest(Point point)
+        {
+            int row = (int)Math.Floor(point.Y / RowHeight);
+            if (point.X < CheckColumnWidth) return (row, -1);
+            double x = CheckColumnWidth;
+            for (int column = 0; column < _widths.Length; column++)
+            {
+                x += _widths[column];
+                if (point.X < x) return (row, column);
+            }
+            return (row, _widths.Length - 1);
+        }
+
+        private void Body_PointerPressed(object sender, PointerRoutedEventArgs e)
+        {
+            if (_model == null) return;
+            (int row, int column) = HitTest(e.GetCurrentPoint(Body).Position);
+            if (row < 0 || row >= RowCount) return;
+
+            bool wasEditing = _editing;
+            CommitEdit();
+            Focus(FocusState.Pointer);
+            e.Handled = true;
+
+            // the check column ticks the row, as its box does
+            if (column < 0)
+            {
+                RowAt(row).IsChecked = !RowAt(row).IsChecked;
+                return;
+            }
+
+            // a click on the current cell takes its mark away again; rows are ticked in the check column only
+            bool shift = IsDown(VirtualKey.Shift);
+            if (!shift && !wasEditing && HasCurrent && Range.IsSingleCell && _row == row && _column == column)
+            {
+                ClearCurrent();
+                return;
+            }
+
+            MoveTo(row, column, extend: shift);
+            _selecting = Body.CapturePointer(e.Pointer);
+        }
+
+        private void Body_PointerMoved(object sender, PointerRoutedEventArgs e)
+        {
+            if (!_selecting || _model == null) return;
+            (int row, int column) = HitTest(e.GetCurrentPoint(Body).Position);
+            if (!HasCurrent) return;
+            MoveTo(Math.Clamp(row, 0, RowCount - 1), Math.Max(0, column), extend: true);
+        }
+
+        private void Body_PointerReleased(object sender, PointerRoutedEventArgs e)
+        {
+            ReleaseRows(e.GetCurrentPoint(Body).Position);
+            if (!_selecting) return;
+            _selecting = false;
+            Body.ReleasePointerCapture(e.Pointer);
+        }
+
+        private void Body_PointerCaptureLost(object sender, PointerRoutedEventArgs e)
+        {
+            _selecting = false;
+            ReleaseRows(e.GetCurrentPoint(Body).Position);
+        }
+
+        // the cells missed every enter and exit while the pointer was captured; only the cell under it hovers now
+        private void ReleaseRows(Point point)
+        {
+            (int row, int column) = HitTest(point);
+            bool inside = point.X >= 0 && point.X < Body.ActualWidth && row >= 0 && row < RowCount;
+            TableRow? hovered = inside ? RowAt(row) : null;
+            foreach (DataTableRow shown in _shownRows) shown.Release(shown.Shows(hovered) ? column : -1);
+        }
+
+        private void Body_DoubleTapped(object sender, DoubleTappedRoutedEventArgs e)
+        {
+            if (_model == null) return;
+            (int row, int column) = HitTest(e.GetPosition(Body));
+            if (row < 0 || row >= RowCount || column < 0) return;
+            MoveTo(row, column); // the second click of a double click took the mark away
+            BeginEdit(null);
+            e.Handled = true;
+        }
+
+        private void AllCheck_Click(object sender, RoutedEventArgs e)
+        {
+            if (_model == null) return;
+            if (_group == null)
+            {
+                _model.CheckAll(_model.AllChecked != true);
+                return;
+            }
+            bool value = _group.Rows.Any(row => !row.IsChecked);
+            foreach (TableRow row in _group.Rows) row.IsChecked = value;
+            UpdateAllCheck();
+        }
+
+
+        // === keyboard ===
+
+        protected override void OnKeyDown(KeyRoutedEventArgs e)
+        {
+            base.OnKeyDown(e);
+            if (_editing || _model == null || e.Handled) return;
+
+            bool shift = IsDown(VirtualKey.Shift);
+            bool control = IsDown(VirtualKey.Control);
+            int lastRow = RowCount - 1;
+            int lastColumn = _model.VisibleColumns.Count - 1;
+            if (lastRow < 0 || lastColumn < 0) return;
+
+            // the first key a table gets without a current cell starts at the top left
+            if (!HasCurrent && e.Key is VirtualKey.Up or VirtualKey.Down or VirtualKey.Left or VirtualKey.Right or VirtualKey.Tab or VirtualKey.Enter or VirtualKey.F2)
+            {
+                MoveTo(0, 0);
+                e.Handled = true;
+                return;
+            }
+
+            int page = PageRows;
+            e.Handled = true;
+            switch (e.Key)
+            {
+                case VirtualKey.Up: MoveTo(control ? 0 : _row - 1, _column, shift); break;
+                case VirtualKey.Down: MoveTo(control ? lastRow : _row + 1, _column, shift); break;
+                case VirtualKey.Left: MoveTo(_row, control ? 0 : _column - 1, shift); break;
+                case VirtualKey.Right: MoveTo(_row, control ? lastColumn : _column + 1, shift); break;
+                case VirtualKey.PageUp: MoveTo(_row - page, _column, shift); break;
+                case VirtualKey.PageDown: MoveTo(_row + page, _column, shift); break;
+                case VirtualKey.Home: MoveTo(control ? 0 : _row, 0, shift); break;
+                case VirtualKey.End: MoveTo(control ? lastRow : _row, lastColumn, shift); break;
+                case VirtualKey.Tab: MoveByTab(shift); break;
+                case VirtualKey.Enter: MoveTo(_row + (shift ? -1 : 1), _column); break;
+                case VirtualKey.F2: BeginEdit(null); break;
+                case VirtualKey.Escape: MoveTo(_row, _column); break;
+                case VirtualKey.Delete or VirtualKey.Back when HasCurrent: _model.Clear(Shifted(Range)); break;
+                case VirtualKey.Space when HasCurrent: ToggleChecks(); break;
+                case VirtualKey.A when control: SelectBlock(0, 0, lastRow, lastColumn); break;
+                case VirtualKey.C when control && HasCurrent: Copy(); break;
+                case VirtualKey.X when control && HasCurrent: Copy(); _model.Clear(Shifted(Range)); break;
+                case VirtualKey.V when control: Paste(); break;
+                default: e.Handled = false; break;
+            }
+        }
+
+        // typing on a cell replaces its text, the way a spreadsheet does
+        private void DataTable_CharacterReceived(UIElement sender, CharacterReceivedRoutedEventArgs args)
+        {
+            if (_editing || !HasCurrent || _model!.VisibleColumns[_column].IsReadOnly || char.IsControl(args.Character) || args.Character == ' ' || IsDown(VirtualKey.Control)) return;
+            BeginEdit(args.Character.ToString());
+            args.Handled = true;
+        }
+
+        // Tab walks the cells to the right and on into the next row; Shift+Tab walks back
+        private void MoveByTab(bool backwards)
+        {
+            if (_model == null) return;
+            int columns = _model.VisibleColumns.Count;
+            int place = Math.Clamp(_row * columns + _column + (backwards ? -1 : 1), 0, RowCount * columns - 1);
+            MoveTo(place / columns, place % columns);
+        }
+
+        private void ToggleChecks()
+        {
+            if (_model == null) return;
+            TableRange range = Range;
+            bool value = !RowAt(_row).IsChecked;
+            for (int row = range.Top; row <= range.Bottom; row++) RowAt(row).IsChecked = value;
+        }
+
+        private static bool IsDown(VirtualKey key) => InputKeyboardSource.GetKeyStateForCurrentThread(key).HasFlag(CoreVirtualKeyStates.Down);
+
+
+        // === current cell and block ===
+
+        // moves the current cell; extend keeps the other corner, so the block between them is selected
+        private void MoveTo(int row, int column, bool extend = false)
+        {
+            if (_model == null || RowCount == 0 || _model.VisibleColumns.Count == 0) return;
+            _row = Math.Clamp(row, 0, RowCount - 1);
+            _column = Math.Clamp(column, 0, _model.VisibleColumns.Count - 1);
+            if (!extend || _anchorRow < 0)
+            {
+                _anchorRow = _row;
+                _anchorColumn = _column;
+            }
+            TickBlock(extend);
+            UpdateOverlay();
+            ScrollIntoView(_row, _column);
+        }
+
+        // a block of cells shows as its rows ticked, on top of the rows ticked before it began; a single cell ticks
+        // nothing, and moving on without extending keeps the ticks as they are
+        private void TickBlock(bool extend)
+        {
+            if (!extend)
+            {
+                _ticksBefore = null;
+                return;
+            }
+            IEnumerable<TableRow> rows = Enumerable.Range(0, RowCount).Select(RowAt);
+            _ticksBefore ??= [.. rows.Where(row => row.IsChecked)];
+            TableRange range = Range;
+            int index = 0;
+            foreach (TableRow row in rows.ToList())
+            {
+                bool inBlock = index >= range.Top && index <= range.Bottom;
+                bool ticked = _ticksBefore.Contains(row) || (inBlock && !range.IsSingleCell);
+                if (row.IsChecked != ticked) row.IsChecked = ticked;
+                index++;
+            }
+        }
+
+        private void SelectBlock(int anchorRow, int anchorColumn, int row, int column)
+        {
+            MoveTo(anchorRow, anchorColumn);
+            MoveTo(row, column, extend: true);
+        }
+
+        // takes away the current cell and the block
+        public void ClearCurrent()
+        {
+            CommitEdit();
+            _row = _column = _anchorRow = _anchorColumn = -1;
+            _ticksBefore = null;
+            UpdateOverlay();
+        }
+
+        // puts the current cell on a place in the visible rows of the model and the focus into the table, for the
+        // page that walks the problems
+        public void Select(int row, int column)
+        {
+            CommitEdit();
+            MoveTo(row - Base, column);
+            Focus(FocusState.Programmatic);
+        }
+
+        // starts typing into a cell of a row, for a row just added
+        public void EditCell(TableRow row, int column)
+        {
+            int index = _group != null ? _group.Rows.IndexOf(row) : _model?.VisibleRows.IndexOf(row) ?? -1;
+            if (index < 0) return;
+            MoveTo(index, column);
+            BeginEdit(null);
+        }
+
+        private void UpdateOverlay()
+        {
+            // the current cell in its fill, hidden under the editor while it is open
+            TableRow? marked = HasCurrent && !_editing ? RowAt(_row) : null;
+            foreach (DataTableRow shown in _shownRows) shown.Mark(shown.Shows(marked) ? _column : -1);
+        }
+
+        // the page scrolls the rows, so the cell asks every scroll area around it to bring it into view
+        private void ScrollIntoView(int row, int column)
+        {
+            Body.StartBringIntoView(new BringIntoViewOptions
+            {
+                AnimationDesired = false,
+                TargetRect = new Rect(ColumnLeft(column), row * RowHeight, ColumnWidth(column), RowHeight)
+            });
+        }
+
+        // the rows Page Up and Page Down move by: what the window shows of the table, give or take
+        private int PageRows => Math.Max(1, (int)((XamlRoot?.Size.Height ?? 400) / RowHeight) - 4);
+
+        private static void Place(FrameworkElement element, double left, double top, double width, double height)
+        {
+            Canvas.SetLeft(element, left);
+            Canvas.SetTop(element, top);
+            element.Width = Math.Max(0, width);
+            element.Height = Math.Max(0, height);
+        }
+
+
+        // === editing ===
+
+        // one editor over the current cell: a text box, or for a column with choices a box that suggests them;
+        // typed starts it with that text instead of the text of the cell
+        private void BeginEdit(string? typed)
+        {
+            if (!HasCurrent || _model == null || _model.VisibleColumns[_column].IsReadOnly) return;
+            CommitEdit();
+            MoveTo(_row, _column);
+
+            TableColumn column = _model.VisibleColumns[_column];
+            _editedCell = CellAt(_row, _column);
+            string text = typed ?? _editedCell.Text;
+            Control editor = column.Kind switch
+            {
+                TableColumnKind.Choice => ChoiceEditor,
+                TableColumnKind.Number => NumberEditor,
+                _ => TextEditor
+            };
+
+            // 1 in from the sides, so the text of the editor stands where the text of the cell stood
+            Place(editor, ColumnLeft(_column) + 1, _row * RowHeight + 2, ColumnWidth(_column) - 2, RowHeight - 4);
+            AutomationProperties.SetName(editor, column.Header);
+            _editing = true;
+            editor.Visibility = Visibility.Visible;
+            UpdateOverlay();
+            editor.UpdateLayout(); // a control that was collapsed takes no focus before its first layout
+
+            if (editor == ChoiceEditor)
+            {
+                // a cell that names no option shows its text greyed until something is picked
+                List<string> items = [NoChoice, .. column.Choices];
+                ChoiceEditor.ItemsSource = items;
+                ChoiceEditor.SelectedIndex = ChoiceIndex(items, typed, _editedCell.Text);
+                ChoiceEditor.PlaceholderText = ChoiceEditor.SelectedIndex < 0 ? _editedCell.Text : string.Empty;
+                ChoiceEditor.Focus(FocusState.Programmatic);
+                ChoiceEditor.IsDropDownOpen = true;
+                return;
+            }
+
+            if (editor == NumberEditor) NumberEditor.Text = text;
+            TextBox box = editor == TextEditor ? TextEditor : FindTextBox(NumberEditor) ?? TextEditor;
+            box.Padding = EditorPadding;
+            box.Text = text;
+            box.Focus(FocusState.Programmatic);
+            if (typed != null) box.Select(text.Length, 0);
+            else box.SelectAll();
+        }
+
+        // the item to start on: the first option that begins with the typed letter, else the option of the cell, none
+        // for an empty cell, and no item for a text that names no option
+        private static int ChoiceIndex(List<string> items, string? typed, string current)
+        {
+            if (typed != null)
+            {
+                int match = items.FindIndex(1, item => item.StartsWith(typed, StringComparison.CurrentCultureIgnoreCase));
+                if (match > 0) return match;
+            }
+            if (current.Trim().Length == 0) return 0;
+            return items.FindIndex(1, item => string.Equals(item, current.Trim(), StringComparison.CurrentCultureIgnoreCase));
+        }
+
+        // a choice editor with nothing picked keeps the text of the cell
+        private void CommitEdit(bool refocus = true)
+        {
+            if (!_editing) return;
+            string? text = ChoiceEditor.Visibility == Visibility.Visible
+                ? ChoiceEditor.SelectedItem is string chosen ? (chosen == NoChoice ? string.Empty : chosen) : null
+                : NumberEditor.Visibility == Visibility.Visible
+                    ? (FindTextBox(NumberEditor)?.Text ?? NumberEditor.Text)
+                    : TextEditor.Text;
+            EndEdit(refocus);
+            if (_editedCell != null && text != null) _editedCell.Text = text;
+            _editedCell = null;
+        }
+
+        private void CancelEdit()
+        {
+            if (!_editing) return;
+            EndEdit();
+            _editedCell = null;
+        }
+
+        private void EndEdit(bool refocus = true)
+        {
+            _editing = false;
+            ChoiceEditor.IsDropDownOpen = false;
+            TextEditor.Visibility = Visibility.Collapsed;
+            ChoiceEditor.Visibility = Visibility.Collapsed;
+            NumberEditor.Visibility = Visibility.Collapsed;
+            if (refocus) Focus(FocusState.Programmatic);
+            UpdateOverlay();
+        }
+
+        // an open list of the choice editor takes its own keys; it commits when it closes
+        private void Editor_PreviewKeyDown(object sender, KeyRoutedEventArgs e)
+        {
+            if (ReferenceEquals(sender, ChoiceEditor) && ChoiceEditor.IsDropDownOpen) return;
+            bool shift = IsDown(VirtualKey.Shift);
+            switch (e.Key)
+            {
+                case VirtualKey.Enter:
+                    CommitEdit();
+                    MoveTo(_row + (shift ? -1 : 1), _column);
+                    e.Handled = true;
+                    break;
+                case VirtualKey.Tab:
+                    CommitEdit();
+                    MoveByTab(shift);
+                    e.Handled = true;
+                    break;
+                case VirtualKey.Escape:
+                    CancelEdit();
+                    e.Handled = true;
+                    break;
+            }
+        }
+
+        // focus that leaves the editor for somewhere else keeps what was typed; its own list and its own buttons are
+        // not somewhere else
+        private void Editor_LostFocus(object sender, RoutedEventArgs e)
+        {
+            if (!_editing || ChoiceEditor.IsDropDownOpen) return;
+            if (FocusManager.GetFocusedElement(XamlRoot) is DependencyObject focused && IsWithin(focused, (DependencyObject)sender)) return;
+            CommitEdit();
+        }
+
+        // a pick, a click outside or Esc closes the list; what is picked then is taken
+        private void ChoiceEditor_DropDownClosed(object? sender, object e)
+        {
+            if (_editing) CommitEdit();
+        }
+
+        private static bool IsWithin(DependencyObject element, DependencyObject parent)
+        {
+            for (DependencyObject? current = element; current != null; current = VisualTreeHelper.GetParent(current))
+            {
+                if (ReferenceEquals(current, parent)) return true;
+            }
+            return false;
+        }
+
+        private static TextBox? FindTextBox(DependencyObject parent)
+        {
+            for (int index = 0; index < VisualTreeHelper.GetChildrenCount(parent); index++)
+            {
+                DependencyObject child = VisualTreeHelper.GetChild(parent, index);
+                if (child is TextBox box) return box;
+                if (FindTextBox(child) is TextBox inner) return inner;
+            }
+            return null;
+        }
+
+        // === clipboard ===
+
+        private void Copy()
+        {
+            if (_model == null) return;
+            var package = new DataPackage();
+            package.SetText(_model.Copy(Shifted(Range)));
+            Clipboard.SetContent(package);
+        }
+
+        // pastes from the current cell, or from the top left without one, and selects what was written
+        private async void Paste()
+        {
+            if (_model == null) return;
+            DataPackageView content = Clipboard.GetContent();
+            if (!content.Contains(StandardDataFormats.Text)) return;
+            string text = await content.GetTextAsync();
+
+            // a group pastes into its own rows only; the rows below it belong to the next group
+            int? lastRow = _group != null ? Base + RowCount - 1 : null;
+            TableRange written = _model.Paste(Base + Math.Max(0, _row), Math.Max(0, _column), text, lastRow);
+            SelectBlock(written.Bottom - Base, written.Right, written.Top - Base, written.Left);
+        }
+
+
+        // === column menu ===
+
+        public void SortFromHeader(TableColumn column)
+        {
+            CommitEdit();
+            _model?.CycleSort(column);
+        }
+
+        // opens the column menu: sort, filter and hide, from the button at the right of a header;
+        // constrained to the window, since a menu in a popup window of its own shows the busy cursor until the pointer
+        // moves
+        public void ShowColumnMenu(TableColumn column, FrameworkElement button, FrameworkElement header)
+        {
+            if (_model == null) return;
+            CommitEdit();
+            TableModel model = _model;
+
+            var menu = new MenuFlyout { ShouldConstrainToRootBounds = true };
+            menu.Items.Add(Item("Sort ascending", "\uE74A", () => model.Sort(column, TableSortDirection.Ascending)));
+            menu.Items.Add(Item("Sort descending", "\uE74B", () => model.Sort(column, TableSortDirection.Descending)));
+            menu.Items.Add(Item("Clear sort", null, () => model.Sort(column, TableSortDirection.None), column.SortDirection != TableSortDirection.None));
+            menu.Items.Add(new MenuFlyoutSeparator());
+            menu.Items.Add(Item("Filter", "\uE71C", () => ShowFilter(column, header)));
+            menu.Items.Add(Item("Clear filter", null, () => model.SetFilter(column, null), column.IsFiltered));
+            menu.Items.Add(new MenuFlyoutSeparator());
+            menu.Items.Add(Item("Hide column", null, () => column.IsVisible = false, model.VisibleColumns.Count > 1));
+            menu.ShowAt(button, new FlyoutShowOptions { Placement = FlyoutPlacementMode.BottomEdgeAlignedRight });
+        }
+
+        private void ShowFilter(TableColumn column, FrameworkElement header)
+        {
+            if (_model == null) return;
+            TableModel model = _model;
+            var panel = new ColumnFilterPanel(model.FilterValues(column));
+            var flyout = new Flyout { Content = panel, ShouldConstrainToRootBounds = true };
+            panel.Apply = values => model.SetFilter(column, values);
+            panel.Close = flyout.Hide;
+            flyout.ShowAt(header, new FlyoutShowOptions { Placement = FlyoutPlacementMode.BottomEdgeAlignedLeft });
+        }
+
+        private static MenuFlyoutItem Item(string text, string? glyph, Action action, bool isEnabled = true)
+        {
+            var item = new MenuFlyoutItem { Text = text, IsEnabled = isEnabled };
+            if (glyph != null) item.Icon = new FontIcon { Glyph = glyph };
+            item.Click += (_, _) => action();
+            return item;
+        }
+    }
+}

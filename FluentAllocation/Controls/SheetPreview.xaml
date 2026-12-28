@@ -5,10 +5,9 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:local="using:FluentAllocation.Controls">
 
-    <!--
-        one template per kind of cell, so every brush is a theme resource and follows a theme switch;
-        the code behind only places them in the grid
-    -->
+    <!--  cell templates:  -->
+    <!--  one template per kind of cell; the code behind only places them in the grid  -->
+    <!--  (so every brush is a theme resource and follows a theme switch)  -->
     <UserControl.Resources>
         <!--  the column letters, the row numbers and the corner between them  -->
         <DataTemplate x:Key="FrameCell" x:DataType="local:SheetCell">
@@ -53,7 +52,7 @@
             </Border>
         </DataTemplate>
 
-        <!--  a value; numbers sit on the right, as Excel puts them  -->
+        <!--  a text value  -->
         <DataTemplate x:Key="TextCell" x:DataType="local:SheetCell">
             <Border
                 Padding="6,2"
@@ -63,6 +62,7 @@
             </Border>
         </DataTemplate>
 
+        <!--  a number (on the right, as Excel puts them)  -->
         <DataTemplate x:Key="NumberCell" x:DataType="local:SheetCell">
             <Border
                 Padding="6,2"
@@ -76,6 +76,8 @@
         </DataTemplate>
     </UserControl.Resources>
 
+
+    <!--  sheet: the cells on the card, laid out by SheetGrid  -->
     <Border
         Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
         BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
