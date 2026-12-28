@@ -15,6 +15,7 @@ using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Controls.Primitives;
 using Microsoft.UI.Xaml.Hosting;
 using Microsoft.UI.Xaml.Input;
+using Microsoft.UI.Xaml.Media;
 using Windows.ApplicationModel.DataTransfer;
 
 namespace FluentAllocation.Views
@@ -58,6 +59,12 @@ namespace FluentAllocation.Views
             ViewModel = new ProjectViewModel(session, App.FileDialogs, views: SettingsService.Instance);
             this.InitializeComponent();
             RunArea.Height = RunAreaHeight;
+
+            // a number box of the lottery lets go of the focus on Enter or Esc, and a press beside the controls takes it
+            // away, so the caret is never stuck in it (the box handles Enter itself, so these see handled events too)
+            OptionsPerParticipantBox.AddHandler(KeyDownEvent, new KeyEventHandler(LotteryNumber_KeyDown), true);
+            LotteryScroller.AddHandler(PointerPressedEvent, new PointerEventHandler(LotteryScroller_PointerPressed), true);
+            LotteryScroller.LostFocus += (_, _) => LotteryScroller.IsTabStop = false;
 
             // the room of a bar is its column, the tools row without the search box and the gap before it
             _participantOverflow = new CommandBarOverflow(ParticipantCommands, () => ParticipantToolsGrid.ActualWidth - ParticipantSearch.ActualWidth - SearchGap);
@@ -377,6 +384,31 @@ namespace FluentAllocation.Views
                 target.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
                 target.Children.Add(box);
             }
+        }
+
+
+        // === lottery focus ===
+
+        private void LotteryNumber_KeyDown(object sender, KeyRoutedEventArgs e)
+        {
+            if (e.Key is Windows.System.VirtualKey.Enter or Windows.System.VirtualKey.Escape) ReleaseLotteryFocus(FocusState.Keyboard);
+        }
+
+        // a press that hits no control of its own (a card counts as none) takes the focus off the box it was in
+        private void LotteryScroller_PointerPressed(object sender, PointerRoutedEventArgs e)
+        {
+            for (DependencyObject? element = e.OriginalSource as DependencyObject; element != null && element != LotteryScroller; element = VisualTreeHelper.GetParent(element))
+            {
+                if (element is TextBox or ComboBox or ToggleSwitch or Slider or NumberBox or ScrollBar || element is ButtonBase and not CommunityToolkit.WinUI.Controls.SettingsCard) return;
+            }
+            ReleaseLotteryFocus(FocusState.Pointer);
+        }
+
+        // the scroller takes the focus for a moment, a stop only while it holds it, and drops it again when it leaves
+        private void ReleaseLotteryFocus(FocusState state)
+        {
+            LotteryScroller.IsTabStop = true;
+            LotteryScroller.Focus(state);
         }
 
 

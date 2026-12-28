@@ -561,7 +561,9 @@
 
             <!--  demand and settings: the seats against the need, then the settings in sections, as cards  -->
             <!--  (later settings become cards in a section; the run below the separator stays in place)  -->
-            <ScrollViewer>
+            <ScrollViewer
+                x:Name="LotteryScroller"
+                UseSystemFocusVisuals="False">
                 <StackPanel Padding="16" Spacing="4">
 
                     <!--  demand: the seats against what the participants need, before the lottery  -->
@@ -595,6 +597,7 @@
                         Header="Options per Participant"
                         HeaderIcon="{ui:FontIcon Glyph=&#xE716;}">
                         <NumberBox
+                            x:Name="OptionsPerParticipantBox"
                             MinWidth="150"
                             AutomationProperties.Name="Options per Participant"
                             IsEnabled="{x:Bind ViewModel.IsFormEnabled, Mode=OneWay}"
