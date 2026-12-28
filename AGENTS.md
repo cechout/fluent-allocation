@@ -126,8 +126,8 @@ Kurszuteilung/
 
 FluentAllocation.Tests/   the engine tests, plain net10.0, no reference to the app
 
-Samples/          example source workbooks with made-up people: employees and vacation weeks for the WinUI
-                  version, students and courses for the WPF version 1
+Samples/          examples with made-up people: for the WinUI version an employees and vacation weeks workbook and
+                  two project files (vacation weeks, team day workshops); students and courses for the WPF version 1
 Setup/            the Inno Setup scripts of both versions, the marker of the portable zip, and the script that
                   builds the installer of the WPF version 1
 ```
