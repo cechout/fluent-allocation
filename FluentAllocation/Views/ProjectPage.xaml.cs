@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.ComponentModel;
 using System.Linq;
 using FluentAllocation.Controls;
@@ -34,6 +35,7 @@ namespace FluentAllocation.Views
         private readonly CommandBarOverflow _participantOverflow;
         private readonly CommandBarOverflow _optionOverflow;
         private readonly CommandBarOverflow _resultOverflow;
+        private readonly Dictionary<AppBarButton, MenuFlyout> _menus = []; // the menu of each bar button that opens one
 
         public ProjectViewModel ViewModel { get; }
 
@@ -51,6 +53,7 @@ namespace FluentAllocation.Views
             _optionOverflow = new CommandBarOverflow(OptionCommands, () => OptionToolsGrid.ActualWidth - OptionSearch.ActualWidth - SearchGap);
             _resultOverflow = new CommandBarOverflow(ResultCommands, () => ResultToolsGrid.ActualWidth - ResultParticipantSearch.ActualWidth - SearchGap);
 
+            foreach (CommandBarOverflow overflow in new[] { _participantOverflow, _optionOverflow, _resultOverflow }) overflow.Placing += PlaceMenuButton;
             MenuButton(ParticipantColumnsButton, menu => FillColumns(menu, ViewModel.ParticipantTable.Table));
             MenuButton(GroupButton, FillGroup);
             MenuButton(OptionColumnsButton, menu => FillColumns(menu, ViewModel.OptionTable.Table));
@@ -375,7 +378,7 @@ namespace FluentAllocation.Views
 
         // a bar button that opens a menu, filled fresh each time it opens; in the "more" menu of its bar it opens
         // as a sub menu on hover, as a menu item with a sub menu does
-        private static void MenuButton(AppBarButton button, Action<MenuFlyout> fill)
+        private void MenuButton(AppBarButton button, Action<MenuFlyout> fill)
         {
             var menu = new MenuFlyout { ShouldConstrainToRootBounds = true };
             menu.Opening += (_, _) =>
@@ -390,16 +393,27 @@ namespace FluentAllocation.Views
             // is whole; seen here (both popups carry a DesktopAcrylicBackdrop), no public issue found
             // fix: in the bar the menu opens from the Click of the button, and the chevron a button with a flyout
             // shows (the SubItemChevronPanel of its template) is made visible by hand each time the template is
-            // loaded; only in the "more" menu is it the Flyout of the button, which opens it on hover
+            // loaded; only in the "more" menu is it the Flyout of the button (PlaceMenuButton), which opens it on hover
+            _menus[button] = menu;
             button.Click += (_, _) =>
             {
-                if (!button.IsInOverflow) menu.ShowAt(button, new FlyoutShowOptions { Placement = FlyoutPlacementMode.BottomEdgeAlignedLeft });
+                if (button.Flyout == null) menu.ShowAt(button, new FlyoutShowOptions { Placement = FlyoutPlacementMode.BottomEdgeAlignedLeft });
             };
-            button.RegisterPropertyChangedCallback(AppBarButton.IsInOverflowProperty, (_, _) => button.Flyout = button.IsInOverflow ? menu : null);
             button.Loaded += (_, _) =>
             {
-                if (!button.IsInOverflow && FindNamed(button, "SubItemChevronPanel") is UIElement chevron) chevron.Visibility = Visibility.Visible;
+                if (button.Flyout == null && FindNamed(button, "SubItemChevronPanel") is UIElement chevron) chevron.Visibility = Visibility.Visible;
             };
+        }
+
+        // a menu button hands its menu over as its Flyout before it goes into the "more" menu, where the platform
+        // opens a Flyout as a sub menu on hover; it only does so for a button that has one when it is added
+        // (the CommandBar template collapses AppBarButtonHasFlyoutChevronVisibility; set back, the button finds it first)
+        private void PlaceMenuButton(ICommandBarElement element, bool inMenu)
+        {
+            if (element is not AppBarButton button || !_menus.TryGetValue(button, out MenuFlyout? menu)) return;
+            button.Flyout = inMenu ? menu : null;
+            if (inMenu) button.Resources["AppBarButtonHasFlyoutChevronVisibility"] = Visibility.Visible;
+            else button.Resources.Remove("AppBarButtonHasFlyoutChevronVisibility");
         }
 
         private static DependencyObject? FindNamed(DependencyObject parent, string name)
