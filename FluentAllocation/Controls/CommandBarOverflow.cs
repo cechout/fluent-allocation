@@ -36,6 +36,11 @@ namespace FluentAllocation.Controls
         }
 
 
+        // a command is about to go into the bar (false) or into the menu (true); a button with a menu changes its
+        // shape there before it is added
+        public event Action<ICommandBarElement, bool>? Placing;
+
+
         // === split ===
 
         // splits the commands between the bar and the menu by the room the bar has now; called when that room changed
@@ -80,6 +85,7 @@ namespace FluentAllocation.Controls
                 {
                     // a separator does not open the menu
                     if (element is AppBarSeparator && target == _bar.SecondaryCommands && target.Count == 0) continue;
+                    Placing?.Invoke(element, target == _bar.SecondaryCommands);
                     target.Add(element);
                 }
             }

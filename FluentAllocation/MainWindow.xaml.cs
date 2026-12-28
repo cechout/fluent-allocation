@@ -37,11 +37,11 @@ namespace FluentAllocation
 
         public MainWindow()
         {
+            // the pickers need the window, and the first start tab asks for them while the tabs are built
+            App.FileDialogs = new FileDialogService(AppWindow.Id);
+
             this.InitializeComponent();
             this.AppWindow.SetIcon("Assets\\Icon\\Icon.ico");
-
-            // the pickers need the window, and the first page asks for them while it is built
-            App.FileDialogs = new FileDialogService(AppWindow.Id);
 
             // the window is named after the project of the selected tab, for the taskbar and Alt+Tab
             ProjectsPage.SelectedNameChanged += ShowProjectName;

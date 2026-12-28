@@ -1,0 +1,274 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+using CommunityToolkit.Mvvm.ComponentModel;
+using FluentAllocation.Models;
+using FluentAllocation.ViewModels.Table;
+
+namespace FluentAllocation.ViewModels
+{
+    public enum ResultView
+    {
+        Participants, // where everyone landed
+        Options // how every option filled
+    }
+
+    // one part of a choice bar: its name, how many places it holds, and its kind, the rank of the wish it was granted
+    // for from 0, or FreeSeat, or NotAllocated for the empty rest
+    public sealed record ChoicePart(string Label, int Count, int Kind)
+    {
+        public const int FreeSeat = -1; // a seat drawn for someone whose wishes were all full
+        public const int NotAllocated = -2; // the places nobody got; the empty rest of the bar
+    }
+
+    // a value tile over the result: its name, the value, and its unit in secondary text
+    public sealed record ResultTile(string Label, string Value, string Unit);
+
+    // the result step:
+    // the value tiles and the choice bar over everything, then the participants or the options in a table to look at;
+    // all of it worked out from the last run over the data as it is now
+    public partial class ResultViewModel : ObservableObject
+    {
+        // === fields ===
+
+        private const int IdCell = 0;
+        private const int NameCell = 1;
+        private const int AttributeCells = 2; // the attributes follow the name
+
+        private int _attributeCount;
+
+
+        public ResultViewModel()
+        {
+            ParticipantTable = new TableModel("participant", "participants", () => new TableRow(Array.Empty<string>())) { IsReadOnly = true };
+            OptionTable = new TableModel("option", "options", () => new TableRow(Array.Empty<string>())) { IsReadOnly = true };
+            OptionTable.SetColumns(new TableColumn[]
+            {
+                new TableColumn("Id", 0, 0.6, isNumber: true, fitsContent: true),
+                new TableColumn("Name", 1, 2, startsGroup: true),
+                new TableColumn("Capacity", 2, 1, isNumber: true),
+                new TableColumn("Filled", 3, 3, startsGroup: true),
+                new TableColumn("Free", 4, 1, isNumber: true)
+            });
+        }
+
+
+        // === state ===
+
+        // where everyone landed, grouped by an attribute or not
+        public TableModel ParticipantTable { get; }
+
+        // the columns the participants may be grouped by, the attributes
+        public IEnumerable<TableColumn> GroupColumns => ParticipantTable.Columns.Where(column => column.CellIndex >= AttributeCells && column.CellIndex < AttributeCells + _attributeCount);
+
+        // how every option filled, its seats split by the choice they went to
+        public TableModel OptionTable { get; }
+
+        [ObservableProperty]
+        public partial bool HasResult { get; private set; }
+
+        [ObservableProperty]
+        [NotifyPropertyChangedFor(nameof(IsParticipantView), nameof(IsOptionView), nameof(ViewLabel))]
+        public partial ResultView View { get; set; }
+
+        public bool IsParticipantView => View == ResultView.Participants;
+
+        public bool IsOptionView => View == ResultView.Options;
+
+        public string ViewLabel => $"View: {View}";
+
+        [ObservableProperty]
+        public partial IReadOnlyList<ResultTile> Tiles { get; private set; } = [];
+
+        // the places granted by the choice they went to, the free seats and the places nobody got, in that order
+        [ObservableProperty]
+        public partial IReadOnlyList<ChoicePart> Choices { get; private set; } = [];
+
+        // "10 participants", or "20 places" when everyone needs several
+        [ObservableProperty]
+        public partial string ChoicesTotalText { get; private set; } = string.Empty;
+
+        // how the run drew: "Lottery number, seed 48213"
+        [ObservableProperty]
+        public partial string RunText { get; private set; } = string.Empty;
+
+        // the participants or the options were edited after the run
+        [ObservableProperty]
+        public partial bool DataChanged { get; private set; }
+
+
+        // === showing ===
+
+        // the last run of the project over its data as it is now; keepView leaves the search, the sort and the
+        // filters of both tables as they are
+        public void Show(Project? project, bool keepView = false)
+        {
+            ProjectResult? saved = project?.Result;
+            HasResult = saved != null;
+            DataChanged = saved?.DataChanged == true;
+            if (project == null || saved == null)
+            {
+                ParticipantTable.SetRows([]);
+                OptionTable.SetRows([]);
+                Tiles = [];
+                Choices = [];
+                ChoicesTotalText = RunText = string.Empty;
+                return;
+            }
+
+            AllocationInput input = project.Data.ToInput();
+            AllocationResult result = saved.For(input);
+            int priorities = project.Rules.PriorityCount;
+            int needed = project.Rules.OptionsPerParticipant;
+
+            // the rank each given option was wished at, FreeSeat for one outside the counted wishes
+            int KindOf(Participant participant, Option option)
+            {
+                int rank = participant.Priorities.Take(priorities).ToList().IndexOf(option.Id);
+                return rank < 0 ? ChoicePart.FreeSeat : rank;
+            }
+
+            ShowParticipants(project, input, result, KindOf, keepView);
+            ShowOptions(input, result, KindOf, keepView);
+            ShowFacts(input, result, KindOf, needed);
+
+            string procedure = result.LotteryNumbers != null ? "Lottery number" : "Rank by rank";
+            RunText = saved.Seed is int seed ? $"{procedure}, seed {seed.ToString(CultureInfo.CurrentCulture)}" : procedure;
+        }
+
+        private void ShowParticipants(Project project, AllocationInput input, AllocationResult result, Func<Participant, Option, int> kindOf, bool keepView)
+        {
+            IReadOnlyList<string> attributes = project.Data.AttributeNames;
+            bool numbered = result.LotteryNumbers != null;
+            int allocatedCell = AttributeCells + attributes.Count;
+            _attributeCount = attributes.Count;
+
+            var columns = new List<TableColumn>
+            {
+                new TableColumn("Id", IdCell, 0.6, isNumber: true, fitsContent: true),
+                new TableColumn("Name", NameCell, 2, startsGroup: true)
+            };
+            columns.AddRange(attributes.Select((name, index) => new TableColumn(name, AttributeCells + index, 1)));
+            columns.Add(new TableColumn("Allocated", allocatedCell, 2, startsGroup: true));
+            columns.Add(new TableColumn("Choice", allocatedCell + 1, 1));
+            if (numbered) columns.Add(new TableColumn("Lottery number", allocatedCell + 2, 1, isNumber: true, startsGroup: true));
+            ParticipantTable.SetColumns(columns);
+
+            HashSet<Participant> shortOfPlaces = [.. result.Unallocated];
+            IEnumerable<TableRow> rows = input.Participants.Select(participant =>
+            {
+                IReadOnlyList<Option> given = result.Assignments[participant];
+                var cells = new List<TableCell>
+                {
+                    new(participant.Id.ToString(CultureInfo.CurrentCulture)),
+                    new(participant.Name.Text, participant.Name)
+                };
+                cells.AddRange(attributes.Select(name => participant.Attributes.TryGetValue(name, out SheetValue? value) ? new TableCell(value.Text, value) : new TableCell(string.Empty)));
+
+                var allocated = new TableCell(string.Join(", ", given.Select(option => option.Name.Text)));
+                if (shortOfPlaces.Contains(participant))
+                {
+                    allocated.Mark(CellSeverity.Warning, given.Count == 0 ? "Got nothing" : $"Got {given.Count} of {project.Rules.OptionsPerParticipant}");
+                }
+                cells.Add(allocated);
+                cells.Add(new TableCell(string.Join(", ", given.Select(option => ChoiceText(kindOf(participant, option))))));
+                if (numbered)
+                {
+                    cells.Add(new TableCell(result.LotteryNumbers!.TryGetValue(participant, out int number) ? number.ToString(CultureInfo.CurrentCulture) : string.Empty));
+                }
+                return new TableRow(cells);
+            });
+
+            if (keepView) ParticipantTable.ReplaceRows(rows);
+            else ParticipantTable.SetRows(rows);
+        }
+
+        private void ShowOptions(AllocationInput input, AllocationResult result, Func<Participant, Option, int> kindOf, bool keepView)
+        {
+            // the kinds of the seats of every option
+            Dictionary<Option, List<int>> seats = input.Options.ToDictionary(option => option, _ => new List<int>());
+            foreach ((Participant participant, IReadOnlyList<Option> given) in result.Assignments)
+            {
+                foreach (Option option in given) seats[option].Add(kindOf(participant, option));
+            }
+
+            IEnumerable<TableRow> rows = input.Options.Select(option =>
+            {
+                List<int> kinds = seats[option];
+                string filled = $"{kinds.Count.ToString(CultureInfo.CurrentCulture)} / {option.Capacity.ToString(CultureInfo.CurrentCulture)}";
+                return new TableRow(new TableCell[]
+                {
+                    new(option.Id.ToString(CultureInfo.CurrentCulture)),
+                    new(option.Name.Text, option.Name),
+                    new(option.Capacity.ToString(CultureInfo.CurrentCulture)),
+                    new BarCell(filled, Parts(kinds, Math.Max(0, option.Capacity - kinds.Count), "Empty")),
+                    new(Math.Max(0, option.Capacity - kinds.Count).ToString(CultureInfo.CurrentCulture))
+                });
+            });
+
+            if (keepView) OptionTable.ReplaceRows(rows);
+            else OptionTable.SetRows(rows);
+        }
+
+        private void ShowFacts(AllocationInput input, AllocationResult result, Func<Participant, Option, int> kindOf, int needed)
+        {
+            List<int> kinds = [.. result.Assignments.SelectMany(pair => pair.Value.Select(option => kindOf(pair.Key, option)))];
+
+            // every participant wants as many places as the rules say, or the more they got before the rules changed
+            int wanted = result.Assignments.Sum(pair => Math.Max(needed, pair.Value.Count));
+            int participants = input.Participants.Count;
+            int complete = participants - result.Unallocated.Count;
+            int capacity = input.Options.Sum(option => Math.Max(0, option.Capacity));
+            int firstChoices = kinds.Count(kind => kind == 0);
+
+            Choices = Parts(kinds, wanted - kinds.Count, "Not allocated");
+            ChoicesTotalText = needed > 1 ? Count(wanted, "place") : Count(participants, "participant");
+            Tiles = new ResultTile[]
+            {
+                new ResultTile("Allocated", Number(complete), $"of {Number(participants)}"),
+                new ResultTile("First choice", Number(firstChoices), wanted > 0 ? $"\u2259 {Number((int)Math.Round(100.0 * firstChoices / wanted))} %" : string.Empty), // "corresponds to"
+                new ResultTile(needed > 1 ? "Short" : "Left without", Number(result.Unallocated.Count), string.Empty),
+                new ResultTile("Free seats", Number(Math.Max(0, capacity - kinds.Count)), $"of {Number(capacity)}")
+            };
+        }
+
+
+        // === private helpers ===
+
+        // the choices from the first up to the last one granted, then the free seats if any, then the rest under its
+        // own name
+        private static IReadOnlyList<ChoicePart> Parts(List<int> kinds, int rest, string restLabel)
+        {
+            int last = kinds.Where(kind => kind >= 0).DefaultIfEmpty(0).Max();
+            var parts = new List<ChoicePart>();
+            for (int rank = 0; rank <= last; rank++)
+            {
+                parts.Add(new ChoicePart($"{Ordinal(rank + 1)} choice", kinds.Count(kind => kind == rank), rank));
+            }
+            int free = kinds.Count(kind => kind == ChoicePart.FreeSeat);
+            if (free > 0) parts.Add(new ChoicePart("Free seat", free, ChoicePart.FreeSeat));
+            parts.Add(new ChoicePart(restLabel, Math.Max(0, rest), ChoicePart.NotAllocated));
+            return parts;
+        }
+
+        public static string ChoiceText(int kind) => kind == ChoicePart.FreeSeat ? "Free seat" : Ordinal(kind + 1);
+
+        // 1st, 2nd, 3rd, 4th, 11th, 21st
+        public static string Ordinal(int number)
+        {
+            string suffix = (number % 100) is 11 or 12 or 13 ? "th" : (number % 10) switch
+            {
+                1 => "st",
+                2 => "nd",
+                3 => "rd",
+                _ => "th"
+            };
+            return $"{number.ToString(CultureInfo.CurrentCulture)}{suffix}";
+        }
+
+        private static string Number(int value) => value.ToString(CultureInfo.CurrentCulture);
+
+        private static string Count(int count, string one) => count == 1 ? $"1 {one}" : $"{count.ToString(CultureInfo.CurrentCulture)} {one}s";
+    }
+}

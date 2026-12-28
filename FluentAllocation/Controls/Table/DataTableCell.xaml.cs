@@ -1,4 +1,8 @@
+using System;
 using System.ComponentModel;
+using System.Linq;
+using FluentAllocation.Persistence.Models;
+using FluentAllocation.Persistence.Services;
 using FluentAllocation.ViewModels;
 using FluentAllocation.ViewModels.Table;
 using Microsoft.UI.Xaml;
@@ -20,11 +24,18 @@ namespace FluentAllocation.Controls
             InitializeComponent();
             Label.Margin = new Thickness(DataTable.TextInset, 0, DataTable.TextInset, 0);
             Label.FontSize = DataTable.TextSize;
+            BarArea.Margin = Label.Margin;
+            BarLabel.FontSize = DataTable.TextSize;
+            BarTrack.Height = BarHeight;
+            ActualThemeChanged += (_, _) => DrawBar();
         }
+
+        private const double BarHeight = 20; // the track of a bar cell; first cut
 
         public void Show(TableCell? cell, TableColumn? column)
         {
-            Label.HorizontalAlignment = column?.AlignRight == true ? HorizontalAlignment.Right : HorizontalAlignment.Left;
+            bool right = column?.IsNumber == true && SettingsService.Instance.NumberAlignment == NumberAlignment.Right;
+            Label.HorizontalAlignment = right ? HorizontalAlignment.Right : HorizontalAlignment.Left;
             VisualStateManager.GoToState(this, column?.IsReadOnly == true ? "Counted" : "Typed", false);
 
             if (ReferenceEquals(cell, _cell)) return;
@@ -86,13 +97,33 @@ namespace FluentAllocation.Controls
         private void Update()
         {
             Label.Text = _cell?.Text ?? string.Empty;
+            bool isBar = _cell is BarCell;
+            Label.Visibility = isBar ? Visibility.Collapsed : Visibility.Visible;
+            BarArea.Visibility = isBar ? Visibility.Visible : Visibility.Collapsed;
+            BarLabel.Text = Label.Text;
+            DrawBar();
             VisualStateManager.GoToState(this, _cell?.Severity switch
             {
                 CellSeverity.Error => "Error",
                 CellSeverity.Warning => "Warning",
                 _ => "NoProblem"
             }, false);
-            ToolTipService.SetToolTip(this, _cell?.Problem);
+            ToolTipService.SetToolTip(this, _cell is BarCell bar ? PartsText(bar) : _cell?.Problem);
+        }
+
+        private void BarTrack_SizeChanged(object sender, SizeChangedEventArgs e) => DrawBar();
+
+        private void DrawBar()
+        {
+            if (_cell is BarCell bar) ChoiceBarParts.Fill(BarParts, bar.Parts, Math.Max(0, BarTrack.ActualWidth - 2), ActualTheme == ElementTheme.Dark);
+            else BarParts.Children.Clear();
+        }
+
+        // every part with a value, one per line ("1st choice: 2")
+        private static string? PartsText(BarCell bar)
+        {
+            string text = string.Join("\n", bar.Parts.Where(part => part.Count > 0).Select(part => $"{part.Label}: {part.Count}"));
+            return text.Length == 0 ? null : text;
         }
     }
 }

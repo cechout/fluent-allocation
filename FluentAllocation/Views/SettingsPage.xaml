@@ -33,6 +33,18 @@
                     </ComboBox>
                 </controls:SettingsCard>
 
+                <!--  numbers in tables  -->
+                <!--  (the items in the order of NumberAlignment, which NumberAlignmentIndex relies on)  -->
+                <controls:SettingsCard
+                    Description="Where the numbers of a table stand in their cells"
+                    Header="Numbers in Tables"
+                    HeaderIcon="{ui:FontIcon Glyph=&#xE8E2;}">
+                    <ComboBox Width="150" SelectedIndex="{x:Bind ViewModel.NumberAlignmentIndex, Mode=TwoWay}">
+                        <ComboBoxItem Content="Right aligned" />
+                        <ComboBoxItem Content="Left aligned" />
+                    </ComboBox>
+                </controls:SettingsCard>
+
 
                 <!--  about and open source  -->
                 <TextBlock
@@ -43,6 +55,7 @@
 
                 <!--  app info  -->
                 <controls:SettingsExpander
+                    x:Name="AppInfoExpander"
                     Description="© 2026 Daniel Čech · MIT License"
                     Header="Fluent Allocation"
                     HeaderIcon="{ui:FontIcon Glyph=&#xE946;}">
@@ -68,6 +81,7 @@
 
                 <!--  third-party libraries  -->
                 <controls:SettingsExpander
+                    x:Name="LibrariesExpander"
                     Description="Open source projects used in this app"
                     Header="Third-Party Libraries"
                     HeaderIcon="{ui:FontIcon Glyph=&#xE8F1;}">

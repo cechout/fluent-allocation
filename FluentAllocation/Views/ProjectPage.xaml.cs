@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.ComponentModel;
 using System.Linq;
 using FluentAllocation.Controls;
@@ -23,9 +24,18 @@ namespace FluentAllocation.Views
         private const double RunAreaHeight = 72; // 16 + a 40 high button + 16, the page padding
 
         private const double SearchGap = 8; // between a command bar and its search box
+        private const double FactInset = 7.4; // the hint before a first run, on the title of the choice bar
+
+        // the value tiles over the result, as the mockup draws them; a first cut
+        private const double TileGap = 8;
+        private static readonly Thickness TilePadding = new(12, 10, 12, 12);
+        private const double TileValueGap = 2; // from the name down to the value
+        private const double UnitBaselineShift = 2; // lifts the smaller unit onto the baseline of the value
 
         private readonly CommandBarOverflow _participantOverflow;
         private readonly CommandBarOverflow _optionOverflow;
+        private readonly CommandBarOverflow _resultOverflow;
+        private readonly Dictionary<AppBarButton, MenuFlyout> _menus = []; // the menu of each bar button that opens one
 
         public ProjectViewModel ViewModel { get; }
 
@@ -41,19 +51,40 @@ namespace FluentAllocation.Views
             // the room of a bar is its column, the tools row without the search box and the gap before it
             _participantOverflow = new CommandBarOverflow(ParticipantCommands, () => ParticipantToolsGrid.ActualWidth - ParticipantSearch.ActualWidth - SearchGap);
             _optionOverflow = new CommandBarOverflow(OptionCommands, () => OptionToolsGrid.ActualWidth - OptionSearch.ActualWidth - SearchGap);
+            _resultOverflow = new CommandBarOverflow(ResultCommands, () => ResultToolsGrid.ActualWidth - ResultParticipantSearch.ActualWidth - SearchGap);
 
-            foreach (AppBarButton button in new[] { ParticipantColumnsButton, GroupButton, OptionColumnsButton }) ShowChevron(button);
+            foreach (CommandBarOverflow overflow in new[] { _participantOverflow, _optionOverflow, _resultOverflow }) overflow.Placing += PlaceMenuButton;
+            MenuButton(ParticipantColumnsButton, menu => FillColumns(menu, ViewModel.ParticipantTable.Table));
+            MenuButton(GroupButton, FillGroup);
+            MenuButton(OptionColumnsButton, menu => FillColumns(menu, ViewModel.OptionTable.Table));
+            MenuButton(ResultViewButton, FillResultView);
+            MenuButton(ResultGroupButton, FillResultGroup);
+            MenuButton(ExportButton, FillExport);
 
             ParticipantTables.CountText = count => count == 1 ? "1 participant" : $"{count} participants";
             ParticipantTables.Model = ViewModel.ParticipantTable.Table;
             OptionTables.CountText = count => count == 1 ? "1 option" : $"{count} options";
             OptionTables.Model = ViewModel.OptionTable.Table;
+            ResultParticipantTables.CountText = ParticipantTables.CountText;
+            ResultParticipantTables.Model = ViewModel.Result.ParticipantTable;
+            ResultOptionTables.CountText = OptionTables.CountText;
+            ResultOptionTables.Model = ViewModel.Result.OptionTable;
 
             ViewModel.PropertyChanged += ViewModel_PropertyChanged;
             ViewModel.ParticipantTable.Table.PropertyChanged += (_, e) =>
             {
                 if (e.PropertyName == nameof(TableModel.GroupColumn)) UpdateGroupLabel();
             };
+            ViewModel.Result.ParticipantTable.PropertyChanged += (_, e) =>
+            {
+                if (e.PropertyName == nameof(TableModel.GroupColumn)) UpdateResultGroupLabel();
+            };
+            ViewModel.Result.PropertyChanged += (_, e) =>
+            {
+                if (e.PropertyName == nameof(ResultViewModel.Tiles)) ShowTiles();
+            };
+            ShowTiles();
+            UpdateResultGroupLabel();
             ShowStep(ViewModel.SelectedTabIndex);
         }
 
@@ -65,6 +96,12 @@ namespace FluentAllocation.Views
         public InfoBarSeverity ProblemSeverity(bool hasErrors) => hasErrors ? InfoBarSeverity.Error : InfoBarSeverity.Warning;
 
         public string RenameName(string name) => $"Rename {name}";
+
+        public Thickness GetFactInset(double top) => new(FactInset, top, 0, 0);
+
+        public Visibility ResultTableVisibility(bool hasResult, bool isView) => hasResult && isView ? Visibility.Visible : Visibility.Collapsed;
+
+        public string ResultStatus(bool participants, string participantStatus, string optionStatus) => participants ? participantStatus : optionStatus;
 
 
         // === renaming ===
@@ -160,6 +197,8 @@ namespace FluentAllocation.Views
 
         private void OptionTools_SizeChanged(object sender, SizeChangedEventArgs e) => _optionOverflow.Update();
 
+        private void ResultTools_SizeChanged(object sender, SizeChangedEventArgs e) => _resultOverflow.Update();
+
 
         // === participants ===
 
@@ -173,8 +212,6 @@ namespace FluentAllocation.Views
         private void DeleteParticipants_Click(object sender, RoutedEventArgs e) => ViewModel.ParticipantTable.Table.RemoveChecked();
 
         private void DuplicateParticipants_Click(object sender, RoutedEventArgs e) => ViewModel.ParticipantTable.Table.DuplicateChecked();
-
-        private void ParticipantColumns_Click(object sender, RoutedEventArgs e) => ShowColumns(ViewModel.ParticipantTable.Table, ParticipantColumnsButton);
 
         // a new attribute column, its title open for a name
         private void AddAttribute_Click(object sender, RoutedEventArgs e)
@@ -190,14 +227,12 @@ namespace FluentAllocation.Views
         private void AddPriority_Click(object sender, RoutedEventArgs e) => ViewModel.AddPriority();
 
 
-        // opens the group menu: none, or one of the attributes
-        private void Group_Click(object sender, RoutedEventArgs e)
+        // the group menu: none, or one of the attributes
+        private void FillGroup(MenuFlyout menu)
         {
             TableModel table = ViewModel.ParticipantTable.Table;
-            MenuFlyout menu = NewMenu();
             menu.Items.Add(GroupItem("None", null, table));
             foreach (TableColumn column in ViewModel.ParticipantTable.GroupColumns) menu.Items.Add(GroupItem(column.Header, column, table));
-            ShowMenu(menu, GroupButton);
         }
 
         private static RadioMenuFlyoutItem GroupItem(string text, TableColumn? column, TableModel table)
@@ -225,11 +260,81 @@ namespace FluentAllocation.Views
 
         private void DuplicateOptions_Click(object sender, RoutedEventArgs e) => ViewModel.OptionTable.Table.DuplicateChecked();
 
-        private void OptionColumns_Click(object sender, RoutedEventArgs e) => ShowColumns(ViewModel.OptionTable.Table, OptionColumnsButton);
-
         private void PreviousOptionProblem_Click(object sender, RoutedEventArgs e) => GoToProblem(ViewModel.OptionTable.Table, OptionTables, backwards: true);
 
         private void NextOptionProblem_Click(object sender, RoutedEventArgs e) => GoToProblem(ViewModel.OptionTable.Table, OptionTables, backwards: false);
+
+
+        // === result ===
+
+        // the view menu: the participants or the options
+        private void FillResultView(MenuFlyout menu)
+        {
+            foreach ((ResultView view, string text) in new[] { (ResultView.Participants, "Participants"), (ResultView.Options, "Options") })
+            {
+                var item = new RadioMenuFlyoutItem { Text = text, GroupName = "ResultView", IsChecked = ViewModel.Result.View == view };
+                item.Click += (_, _) => ViewModel.Result.View = view;
+                menu.Items.Add(item);
+            }
+        }
+
+        // the group menu of the result: none, or one of the attributes
+        private void FillResultGroup(MenuFlyout menu)
+        {
+            TableModel table = ViewModel.Result.ParticipantTable;
+            menu.Items.Add(GroupItem("None", null, table));
+            foreach (TableColumn column in ViewModel.Result.GroupColumns) menu.Items.Add(GroupItem(column.Header, column, table));
+        }
+
+        private void UpdateResultGroupLabel()
+        {
+            ResultGroupButton.Label = $"Group by: {ViewModel.Result.ParticipantTable.GroupColumn?.Header ?? "None"}";
+        }
+
+        // the export menu: a workbook, or csv files
+        private void FillExport(MenuFlyout menu)
+        {
+            menu.Items.Add(new MenuFlyoutItem { Text = "Workbook", Command = ViewModel.ExportWorkbookCommand, Icon = new FontIcon { Glyph = "\uE9F9" } });
+            menu.Items.Add(new MenuFlyoutItem { Text = "CSV files", Command = ViewModel.ExportCsvCommand, Icon = new FontIcon { Glyph = "\uE8A5" } });
+        }
+
+        // the value tiles: the name secondary in caption, the value in body large with its unit secondary
+        // one card per tile, all as wide as each other and as tall as the tallest
+        private void ShowTiles()
+        {
+            ResultTiles.Children.Clear();
+            ResultTiles.ColumnDefinitions.Clear();
+            ResultTiles.ColumnSpacing = TileGap;
+            var subtitle = (Style)Application.Current.Resources["SubtitleTextBlockStyle"];
+            var card = (Style)Resources["TileStyle"];
+            var label = (Style)Resources["TileLabelStyle"];
+            var unit = (Style)Resources["TileUnitStyle"];
+
+            foreach (ResultTile tile in ViewModel.Result.Tiles)
+            {
+                var value = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 4 };
+                value.Children.Add(new TextBlock { Style = subtitle, Text = tile.Value, VerticalAlignment = VerticalAlignment.Bottom });
+                if (tile.Unit.Length > 0)
+                {
+                    value.Children.Add(new TextBlock
+                    {
+                        Style = unit,
+                        Text = tile.Unit,
+                        VerticalAlignment = VerticalAlignment.Bottom,
+                        Margin = new Thickness(0, 0, 0, UnitBaselineShift)
+                    });
+                }
+
+                var panel = new StackPanel { Spacing = TileValueGap };
+                panel.Children.Add(new TextBlock { Style = label, Text = tile.Label, TextTrimming = TextTrimming.CharacterEllipsis });
+                panel.Children.Add(value);
+
+                var box = new Border { Style = card, Padding = TilePadding, Child = panel };
+                Grid.SetColumn(box, ResultTiles.ColumnDefinitions.Count);
+                ResultTiles.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+                ResultTiles.Children.Add(box);
+            }
+        }
 
 
         // === both tables ===
@@ -259,11 +364,9 @@ namespace FluentAllocation.Views
             return false;
         }
 
-        // opens the column menu: a check box per column; the last one shown cannot be hidden
-        // a check per column to show or hide it
-        private static void ShowColumns(TableModel table, AppBarButton button)
+        // the column menu: a check per column to show or hide it; the last one shown cannot be hidden
+        private static void FillColumns(MenuFlyout menu, TableModel table)
         {
-            MenuFlyout menu = NewMenu();
             foreach (TableColumn column in table.Columns)
             {
                 var item = new ToggleMenuFlyoutItem { Text = column.Header, IsChecked = column.IsVisible };
@@ -271,28 +374,46 @@ namespace FluentAllocation.Views
                 item.Click += (_, _) => column.IsVisible = item.IsChecked;
                 menu.Items.Add(item);
             }
-            ShowMenu(menu, button);
         }
 
-        private static MenuFlyout NewMenu() => new() { ShouldConstrainToRootBounds = true };
-
-        private static void ShowMenu(MenuFlyout menu, AppBarButton button)
+        // a bar button that opens a menu, filled fresh each time it opens; in the "more" menu of its bar it opens
+        // as a sub menu on hover, as a menu item with a sub menu does
+        private void MenuButton(AppBarButton button, Action<MenuFlyout> fill)
         {
-            menu.ShowAt(button, new FlyoutShowOptions { Placement = FlyoutPlacementMode.BottomEdgeAlignedLeft });
-        }
+            var menu = new MenuFlyout { ShouldConstrainToRootBounds = true };
+            menu.Opening += (_, _) =>
+            {
+                menu.Items.Clear();
+                fill(menu);
+            };
 
-        // --- workaround: a menu opened by an AppBarButton in a CommandBar has no background ---
-        // problem: set as the Flyout of a bar button, the menu opens with its presenter transparent and the acrylic
-        // backdrop of its popup never drawn, so the table shows through; the same menu opened with ShowAt is whole
-        // seen here (both popups carry a DesktopAcrylicBackdrop), no public issue found
-        // fix: the menu opens from the Click of the button, and the chevron a button with a flyout shows (the
-        // SubItemChevronPanel of its template) is made visible by hand each time the template is loaded
-        private static void ShowChevron(AppBarButton button)
-        {
+            // --- workaround: a menu opened by an AppBarButton in a CommandBar has no background ---
+            // problem: set as the Flyout of a bar button, the menu opens with its presenter transparent and the
+            // acrylic backdrop of its popup never drawn, so the table shows through; the same menu opened with ShowAt
+            // is whole; seen here (both popups carry a DesktopAcrylicBackdrop), no public issue found
+            // fix: in the bar the menu opens from the Click of the button, and the chevron a button with a flyout
+            // shows (the SubItemChevronPanel of its template) is made visible by hand each time the template is
+            // loaded; only in the "more" menu is it the Flyout of the button (PlaceMenuButton), which opens it on hover
+            _menus[button] = menu;
+            button.Click += (_, _) =>
+            {
+                if (button.Flyout == null) menu.ShowAt(button, new FlyoutShowOptions { Placement = FlyoutPlacementMode.BottomEdgeAlignedLeft });
+            };
             button.Loaded += (_, _) =>
             {
-                if (FindNamed(button, "SubItemChevronPanel") is UIElement chevron) chevron.Visibility = Visibility.Visible;
+                if (button.Flyout == null && FindNamed(button, "SubItemChevronPanel") is UIElement chevron) chevron.Visibility = Visibility.Visible;
             };
+        }
+
+        // a menu button hands its menu over as its Flyout before it goes into the "more" menu, where the platform
+        // opens a Flyout as a sub menu on hover; it only does so for a button that has one when it is added
+        // (the CommandBar template collapses AppBarButtonHasFlyoutChevronVisibility; set back, the button finds it first)
+        private void PlaceMenuButton(ICommandBarElement element, bool inMenu)
+        {
+            if (element is not AppBarButton button || !_menus.TryGetValue(button, out MenuFlyout? menu)) return;
+            button.Flyout = inMenu ? menu : null;
+            if (inMenu) button.Resources["AppBarButtonHasFlyoutChevronVisibility"] = Visibility.Visible;
+            else button.Resources.Remove("AppBarButtonHasFlyoutChevronVisibility");
         }
 
         private static DependencyObject? FindNamed(DependencyObject parent, string name)

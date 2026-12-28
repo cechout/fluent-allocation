@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Collections.Specialized;
 using System.ComponentModel;
 using System.Linq;
+using FluentAllocation.Persistence.Services;
 using FluentAllocation.ViewModels;
 using FluentAllocation.ViewModels.Table;
 using Microsoft.UI.Input;
@@ -236,6 +237,12 @@ namespace FluentAllocation.Controls
             _shownRows.Add(row);
         }
 
+        private void ShowAgain()
+        {
+            if (_model == null) return;
+            foreach (DataTableRow row in _shownRows) row.Reshow(this, _model.VisibleColumns);
+        }
+
         private void RowsRepeater_ElementClearing(ItemsRepeater sender, ItemsRepeaterElementClearingEventArgs args)
         {
             if (args.Element is not DataTableRow row) return;
@@ -385,6 +392,11 @@ namespace FluentAllocation.Controls
         // presses inside popups (the list of the choice editor) never reach the window content
         private void DataTable_Loaded(object sender, RoutedEventArgs e)
         {
+            // the alignment of the numbers is a setting, changed on its own tab while this one is away
+            SettingsService.Instance.NumberAlignmentChanged -= ShowAgain;
+            SettingsService.Instance.NumberAlignmentChanged += ShowAgain;
+            ShowAgain();
+
             if (_root != null || XamlRoot?.Content is not UIElement root) return;
             _root = root;
             _root.AddHandler(PointerPressedEvent, new PointerEventHandler(Root_PointerPressed), handledEventsToo: true);
@@ -392,6 +404,7 @@ namespace FluentAllocation.Controls
 
         private void DataTable_Unloaded(object sender, RoutedEventArgs e)
         {
+            SettingsService.Instance.NumberAlignmentChanged -= ShowAgain;
             _root?.RemoveHandler(PointerPressedEvent, new PointerEventHandler(Root_PointerPressed));
             _root = null;
         }
@@ -556,7 +569,7 @@ namespace FluentAllocation.Controls
         // typing on a cell replaces its text, the way a spreadsheet does
         private void DataTable_CharacterReceived(UIElement sender, CharacterReceivedRoutedEventArgs args)
         {
-            if (_editing || !HasCurrent || _model!.VisibleColumns[_column].IsReadOnly || char.IsControl(args.Character) || args.Character == ' ' || IsDown(VirtualKey.Control)) return;
+            if (_editing || !HasCurrent || _model!.IsReadOnly || _model.VisibleColumns[_column].IsReadOnly || char.IsControl(args.Character) || args.Character == ' ' || IsDown(VirtualKey.Control)) return;
             BeginEdit(args.Character.ToString());
             args.Handled = true;
         }
@@ -689,7 +702,7 @@ namespace FluentAllocation.Controls
         // typed starts it with that text instead of the text of the cell
         private void BeginEdit(string? typed)
         {
-            if (!HasCurrent || _model == null || _model.VisibleColumns[_column].IsReadOnly) return;
+            if (!HasCurrent || _model == null || _model.IsReadOnly || _model.VisibleColumns[_column].IsReadOnly) return;
             CommitEdit();
             MoveTo(_row, _column);
 

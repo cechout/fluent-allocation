@@ -1,0 +1,576 @@
+{
+  "formatVersion": 2,
+  "attributeNames": [
+    "Team"
+  ],
+  "participants": [
+    {
+      "id": "1",
+      "name": {
+        "text": "Riley Porter"
+      },
+      "attributes": {
+        "Team": {
+          "text": "Blue"
+        }
+      },
+      "priorities": [
+        "Public speaking",
+        "Data basics",
+        "Photography",
+        "Design thinking"
+      ]
+    },
+    {
+      "id": "2",
+      "name": {
+        "text": "Casey Ramsey"
+      },
+      "attributes": {
+        "Team": {
+          "text": "Green"
+        }
+      },
+      "priorities": [
+        "Photography",
+        "First aid",
+        "Data basics",
+        "Time management"
+      ]
+    },
+    {
+      "id": "3",
+      "name": {
+        "text": "Logan Baker"
+      },
+      "attributes": {
+        "Team": {
+          "text": "Orange"
+        }
+      },
+      "priorities": [
+        "Design thinking",
+        "Public speaking",
+        "Photography",
+        "Negotiation"
+      ]
+    },
+    {
+      "id": "4",
+      "name": {
+        "text": "Emerson Young"
+      },
+      "attributes": {
+        "Team": {
+          "text": "Blue"
+        }
+      },
+      "priorities": [
+        "Negotiation",
+        "Design thinking",
+        "Public speaking",
+        "Time management"
+      ]
+    },
+    {
+      "id": "5",
+      "name": {
+        "text": "Finley Nolan"
+      },
+      "attributes": {
+        "Team": {
+          "text": "Green"
+        }
+      },
+      "priorities": [
+        "Design thinking",
+        "Negotiation",
+        "Photography",
+        "Public speaking"
+      ]
+    },
+    {
+      "id": "6",
+      "name": {
+        "text": "Jordan Young"
+      },
+      "attributes": {
+        "Team": {
+          "text": "Orange"
+        }
+      },
+      "priorities": [
+        "Design thinking",
+        "Public speaking",
+        "Time management",
+        "Data basics"
+      ]
+    },
+    {
+      "id": "7",
+      "name": {
+        "text": "Casey Coleman"
+      },
+      "attributes": {
+        "Team": {
+          "text": "Blue"
+        }
+      },
+      "priorities": [
+        "Public speaking",
+        "Negotiation",
+        "Design thinking",
+        "First aid"
+      ]
+    },
+    {
+      "id": "8",
+      "name": {
+        "text": "Sam Foster"
+      },
+      "attributes": {
+        "Team": {
+          "text": "Green"
+        }
+      },
+      "priorities": [
+        "First aid",
+        "Design thinking",
+        "Data basics",
+        "Time management"
+      ]
+    },
+    {
+      "id": "9",
+      "name": {
+        "text": "Robin Grant"
+      },
+      "attributes": {
+        "Team": {
+          "text": "Orange"
+        }
+      },
+      "priorities": [
+        "Public speaking",
+        "Design thinking",
+        "Time management",
+        "Photography"
+      ]
+    },
+    {
+      "id": "10",
+      "name": {
+        "text": "Logan Sutton"
+      },
+      "attributes": {
+        "Team": {
+          "text": "Blue"
+        }
+      },
+      "priorities": [
+        "Design thinking",
+        "Negotiation",
+        "Time management",
+        "First aid"
+      ]
+    },
+    {
+      "id": "11",
+      "name": {
+        "text": "Charlie Turner"
+      },
+      "attributes": {
+        "Team": {
+          "text": "Green"
+        }
+      },
+      "priorities": [
+        "Public speaking",
+        "Negotiation",
+        "Design thinking",
+        "Data basics"
+      ]
+    },
+    {
+      "id": "12",
+      "name": {
+        "text": "Drew Young"
+      },
+      "attributes": {
+        "Team": {
+          "text": "Orange"
+        }
+      },
+      "priorities": [
+        "Design thinking",
+        "Negotiation",
+        "Public speaking",
+        "Photography"
+      ]
+    },
+    {
+      "id": "13",
+      "name": {
+        "text": "Alex Turner"
+      },
+      "attributes": {
+        "Team": {
+          "text": "Blue"
+        }
+      },
+      "priorities": [
+        "Public speaking",
+        "Data basics",
+        "Photography",
+        "Negotiation"
+      ]
+    },
+    {
+      "id": "14",
+      "name": {
+        "text": "Quinn Ellis"
+      },
+      "attributes": {
+        "Team": {
+          "text": "Green"
+        }
+      },
+      "priorities": [
+        "Data basics",
+        "Photography",
+        "First aid",
+        "Design thinking"
+      ]
+    },
+    {
+      "id": "15",
+      "name": {
+        "text": "Remy Walsh"
+      },
+      "attributes": {
+        "Team": {
+          "text": "Orange"
+        }
+      },
+      "priorities": [
+        "Data basics",
+        "Negotiation",
+        "Time management",
+        "Design thinking"
+      ]
+    },
+    {
+      "id": "16",
+      "name": {
+        "text": "Hayden Ramsey"
+      },
+      "attributes": {
+        "Team": {
+          "text": "Blue"
+        }
+      },
+      "priorities": [
+        "Design thinking",
+        "Photography",
+        "Negotiation",
+        "Public speaking"
+      ]
+    },
+    {
+      "id": "17",
+      "name": {
+        "text": "Micah Walsh"
+      },
+      "attributes": {
+        "Team": {
+          "text": "Green"
+        }
+      },
+      "priorities": [
+        "Public speaking",
+        "Design thinking",
+        "Data basics",
+        "Negotiation"
+      ]
+    },
+    {
+      "id": "18",
+      "name": {
+        "text": "Micah Vance"
+      },
+      "attributes": {
+        "Team": {
+          "text": "Orange"
+        }
+      },
+      "priorities": [
+        "Data basics",
+        "Photography",
+        "Design thinking",
+        "Public speaking"
+      ]
+    },
+    {
+      "id": "19",
+      "name": {
+        "text": "Rowan Abbott"
+      },
+      "attributes": {
+        "Team": {
+          "text": "Blue"
+        }
+      },
+      "priorities": [
+        "Data basics",
+        "Public speaking",
+        "First aid",
+        "Negotiation"
+      ]
+    },
+    {
+      "id": "20",
+      "name": {
+        "text": "Harper Quincy"
+      },
+      "attributes": {
+        "Team": {
+          "text": "Green"
+        }
+      },
+      "priorities": [
+        "Photography",
+        "Data basics",
+        "Time management",
+        "Public speaking"
+      ]
+    },
+    {
+      "id": "21",
+      "name": {
+        "text": "Morgan Walsh"
+      },
+      "attributes": {
+        "Team": {
+          "text": "Orange"
+        }
+      },
+      "priorities": [
+        "Public speaking",
+        "Data basics",
+        "Design thinking",
+        "First aid"
+      ]
+    },
+    {
+      "id": "22",
+      "name": {
+        "text": "Jordan Jensen"
+      },
+      "attributes": {
+        "Team": {
+          "text": "Blue"
+        }
+      },
+      "priorities": [
+        "Design thinking",
+        "Public speaking",
+        "Negotiation",
+        "Data basics"
+      ]
+    },
+    {
+      "id": "23",
+      "name": {
+        "text": "Micah Moreno"
+      },
+      "attributes": {
+        "Team": {
+          "text": "Green"
+        }
+      },
+      "priorities": [
+        "Design thinking",
+        "Negotiation",
+        "Data basics",
+        "Public speaking"
+      ]
+    },
+    {
+      "id": "24",
+      "name": {
+        "text": "Charlie Irving"
+      },
+      "attributes": {
+        "Team": {
+          "text": "Orange"
+        }
+      },
+      "priorities": [
+        "Photography",
+        "Negotiation",
+        "Design thinking",
+        "First aid"
+      ]
+    },
+    {
+      "id": "25",
+      "name": {
+        "text": "Rowan Turner"
+      },
+      "attributes": {
+        "Team": {
+          "text": "Blue"
+        }
+      },
+      "priorities": [
+        "Public speaking",
+        "Design thinking",
+        "Negotiation",
+        "Data basics"
+      ]
+    },
+    {
+      "id": "26",
+      "name": {
+        "text": "Alex Brooks"
+      },
+      "attributes": {
+        "Team": {
+          "text": "Green"
+        }
+      },
+      "priorities": [
+        "Photography",
+        "Time management",
+        "Design thinking",
+        "Data basics"
+      ]
+    },
+    {
+      "id": "27",
+      "name": {
+        "text": "Noel Nolan"
+      },
+      "attributes": {
+        "Team": {
+          "text": "Orange"
+        }
+      },
+      "priorities": [
+        "Design thinking",
+        "Time management",
+        "Data basics",
+        "Public speaking"
+      ]
+    },
+    {
+      "id": "28",
+      "name": {
+        "text": "Remy Sutton"
+      },
+      "attributes": {
+        "Team": {
+          "text": "Blue"
+        }
+      },
+      "priorities": [
+        "Design thinking",
+        "Public speaking",
+        "Data basics",
+        "Negotiation"
+      ]
+    },
+    {
+      "id": "29",
+      "name": {
+        "text": "Noel Ramsey"
+      },
+      "attributes": {
+        "Team": {
+          "text": "Green"
+        }
+      },
+      "priorities": [
+        "Public speaking",
+        "Data basics",
+        "Photography",
+        "Negotiation"
+      ]
+    },
+    {
+      "id": "30",
+      "name": {
+        "text": "Morgan Carter"
+      },
+      "attributes": {
+        "Team": {
+          "text": "Orange"
+        }
+      },
+      "priorities": [
+        "Data basics",
+        "Public speaking",
+        "Negotiation",
+        "Time management"
+      ]
+    }
+  ],
+  "options": [
+    {
+      "id": "1",
+      "name": {
+        "text": "Design thinking"
+      },
+      "capacity": "10"
+    },
+    {
+      "id": "2",
+      "name": {
+        "text": "Public speaking"
+      },
+      "capacity": "8"
+    },
+    {
+      "id": "3",
+      "name": {
+        "text": "Data basics"
+      },
+      "capacity": "10"
+    },
+    {
+      "id": "4",
+      "name": {
+        "text": "Negotiation"
+      },
+      "capacity": "8"
+    },
+    {
+      "id": "5",
+      "name": {
+        "text": "Time management"
+      },
+      "capacity": "10"
+    },
+    {
+      "id": "6",
+      "name": {
+        "text": "First aid"
+      },
+      "capacity": "8"
+    },
+    {
+      "id": "7",
+      "name": {
+        "text": "Photography"
+      },
+      "capacity": "8"
+    }
+  ],
+  "settings": {
+    "priorityCount": 4,
+    "optionsPerParticipant": 2,
+    "procedure": "LotteryNumber",
+    "fillFreeSeats": true,
+    "groupAttribute": null
+  }
+}

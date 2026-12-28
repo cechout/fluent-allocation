@@ -1,3 +1,4 @@
+using FluentAllocation.Controls;
 using FluentAllocation.ViewModels;
 using Microsoft.UI.Xaml.Controls;
 
@@ -11,6 +12,8 @@ namespace FluentAllocation.Views
         public SettingsPage()
         {
             this.InitializeComponent();
+            SettingsExpanderRepaintFix.Attach(AppInfoExpander);
+            SettingsExpanderRepaintFix.Attach(LibrariesExpander);
         }
     }
 }

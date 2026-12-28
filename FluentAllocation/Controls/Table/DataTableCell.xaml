@@ -47,6 +47,32 @@
             TextTrimming="CharacterEllipsis"
             TextWrapping="NoWrap" />
 
+        <!--  a bar cell: the parts on a small track like the choice bar over the result, its text beside it  -->
+        <Grid
+            x:Name="BarArea"
+            ColumnSpacing="10"
+            Visibility="Collapsed">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <Border
+                x:Name="BarTrack"
+                VerticalAlignment="Center"
+                Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                BorderBrush="{ThemeResource ControlStrokeColorSecondaryBrush}"
+                BorderThickness="1"
+                CornerRadius="4"
+                SizeChanged="BarTrack_SizeChanged">
+                <StackPanel x:Name="BarParts" Orientation="Horizontal" />
+            </Border>
+            <TextBlock
+                x:Name="BarLabel"
+                Grid.Column="1"
+                VerticalAlignment="Center"
+                TextWrapping="NoWrap" />
+        </Grid>
+
         <VisualStateManager.VisualStateGroups>
             <VisualStateGroup x:Name="ProblemStates">
                 <VisualState x:Name="NoProblem" />

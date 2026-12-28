@@ -34,6 +34,11 @@ namespace FluentAllocation.Views
         private const string PageTitleMargin = "8,0,8,0";
 
 
+        // the scroll viewer of the tab strip and the part of it that shows the tabs, from its template
+        private ScrollViewer? _tabScroller;
+        private FrameworkElement? _tabView;
+
+
         // === constructor ===
 
         public ProjectsPage()
@@ -42,6 +47,15 @@ namespace FluentAllocation.Views
             Tabs.Loaded += (_, _) =>
             {
                 if (Find(Tabs, "TabContainerGrid") is FrameworkElement strip) strip.SizeChanged += (_, _) => StripChanged?.Invoke();
+                if (_tabScroller != null || Find(Tabs, "TabListView") is not FrameworkElement list) return;
+                _tabScroller = Find(list, "ScrollViewer") as ScrollViewer;
+                _tabView = _tabScroller != null ? Find(_tabScroller, "ScrollContentPresenter") : null;
+                // a click on the tab that is selected already changes no selection, but a cut one still scrolls; only
+                // a click on a tab, or the scroll arrows of the strip, which sit in the list too, would scroll back
+                list.AddHandler(TappedEvent, new TappedEventHandler((_, args) =>
+                {
+                    if (IsOnTab(args.OriginalSource as DependencyObject)) RevealSelected();
+                }), handledEventsToo: true);
             };
             StripFooter.SizeChanged += (_, _) => StripChanged?.Invoke();
             AddStartTab();
@@ -154,6 +168,25 @@ namespace FluentAllocation.Views
         {
             UpdateSelectedName();
             StripChanged?.Invoke();
+            RevealSelected();
+        }
+
+        // scrolls the strip exactly as far as it takes to show the selected tab whole, as the Files app does, and not
+        // at all while it is whole already; after the layout, so a tab just added has its place
+        private void RevealSelected()
+        {
+            DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, () =>
+            {
+                if (Tabs.SelectedItem is not TabViewItem tab || !tab.IsLoaded || _tabScroller is not ScrollViewer strip || _tabView is not FrameworkElement view) return;
+
+                double left = tab.TransformToVisual(view).TransformPoint(default).X;
+                double right = left + tab.ActualWidth;
+                double offset = strip.HorizontalOffset;
+                if (left < 0) offset += left;
+                else if (right > view.ActualWidth) offset += right - view.ActualWidth;
+                else return;
+                strip.ChangeView(Math.Max(0, offset), null, null);
+            });
         }
 
         // the help and the settings open in a tab of their own, once; a second click moves to it
@@ -310,6 +343,15 @@ namespace FluentAllocation.Views
                 """);
             host.Child = child;
             return host;
+        }
+
+        private static bool IsOnTab(DependencyObject? element)
+        {
+            for (; element != null; element = VisualTreeHelper.GetParent(element))
+            {
+                if (element is TabViewItem) return true;
+            }
+            return false;
         }
 
         private static FrameworkElement? Find(DependencyObject parent, string name)

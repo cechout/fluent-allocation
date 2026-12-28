@@ -20,8 +20,6 @@ namespace FluentAllocation.ViewModels
         Failed
     }
 
-    public sealed record ListRow(string Title, string Detail);
-
     // the project page and its four tabs:
     // the participants and the options to edit, the lottery settings and the run, and the result with its export;
     // every edit and every setting is written to the project file the moment it changes, and can be undone
@@ -32,7 +30,6 @@ namespace FluentAllocation.ViewModels
         // === fields ===
 
         public const int ResultTab = 3;
-        private const string NoGrouping = "None";
 
         private readonly ProjectSession _session;
         private readonly IFileDialogService _fileDialogs;
@@ -55,6 +52,10 @@ namespace FluentAllocation.ViewModels
             OptionTable.Edited += SaveTables;
             ParticipantTable.Table.Rename = RenameAttribute;
             ParticipantTable.Table.Remove = RemoveColumn;
+            Result.ParticipantTable.PropertyChanged += (_, e) =>
+            {
+                if (e.PropertyName == nameof(TableModel.GroupColumn)) SaveGroup();
+            };
 
             _session.Opened += Load;
             _session.Reverted += Revert;
@@ -233,8 +234,7 @@ namespace FluentAllocation.ViewModels
 
         // === result ===
 
-        public ObservableCollection<ListRow> ResultRows { get; } = [];
-        public ObservableCollection<string> GroupChoices { get; } = [];
+        public ResultViewModel Result { get; } = new();
 
         [ObservableProperty]
         [NotifyPropertyChangedFor(nameof(HasNoResult))]
@@ -242,20 +242,6 @@ namespace FluentAllocation.ViewModels
         public partial bool HasResult { get; set; }
 
         public bool HasNoResult => !HasResult;
-
-        [ObservableProperty]
-        public partial string ResultSummary { get; set; } = string.Empty;
-
-        [ObservableProperty]
-        public partial int GroupIndex { get; set; }
-
-        partial void OnGroupIndexChanged(int value)
-        {
-            if (_loading || value < 0 || value >= GroupChoices.Count) return;
-
-            string? attribute = value == 0 ? null : GroupChoices[value];
-            Save(project => project with { GroupAttribute = attribute });
-        }
 
         [ObservableProperty]
         [NotifyPropertyChangedFor(nameof(HasExportMessage))]
@@ -284,12 +270,13 @@ namespace FluentAllocation.ViewModels
             State = RunState.Running;
             try
             {
-                var random = new Random(_newSeed());
+                int seed = _newSeed();
+                var random = new Random(seed);
                 AllocationInput input = project.Data.ToInput();
                 AllocationResult result = await Task.Run(() => AllocationEngine.Allocate(input, project.Rules, random));
 
-                _session.Update(current => current with { Result = ProjectResult.From(result) });
-                ShowResult();
+                _session.Update(current => current with { Result = ProjectResult.From(result, seed) });
+                ShowResult(keepView: true);
                 State = RunState.Idle;
                 SelectedTabIndex = ResultTab;
             }
@@ -355,22 +342,18 @@ namespace FluentAllocation.ViewModels
             OptionTable.Load(project, keepView: true);
             ParticipantTable.Load(project, keepView: true);
             ParticipantTable.SetOptions(OptionTable.Options);
-            ShowResult();
+            ShowResult(keepView: true);
             _loading = false;
         }
 
         private void LoadRules(Project? project)
         {
-            GroupChoices.Clear();
-            GroupChoices.Add(NoGrouping);
             if (project == null) return;
 
-            foreach (string name in project.Data.AttributeNames) GroupChoices.Add(name);
             PriorityCount = project.Rules.PriorityCount;
             OptionsPerParticipant = project.Rules.OptionsPerParticipant;
             ProcedureIndex = project.Rules.Procedure == AllocationProcedure.RankByRank ? 1 : 0;
             FillFreeSeats = project.Rules.FillFreeSeats;
-            GroupIndex = project.GroupAttribute == null ? 0 : Math.Max(0, GroupChoices.IndexOf(project.GroupAttribute));
         }
 
         private void UpdateHistory()
@@ -379,34 +362,26 @@ namespace FluentAllocation.ViewModels
             CanRedo = _session.CanRedo;
         }
 
-        // the result over the data as it is now; the numbers of the summary are those of the run
-        private void ShowResult()
+        // the result over the data as it is now, grouped by the attribute the export groups by
+        private void ShowResult(bool keepView = false)
         {
-            ResultRows.Clear();
             Project? project = _session.Project;
-            ProjectResult? saved = project?.Result;
-            HasResult = saved != null;
             ExportMessage = string.Empty;
-            if (project == null || saved == null)
-            {
-                ResultSummary = string.Empty;
-                return;
-            }
+            bool loading = _loading;
+            _loading = true;
+            Result.Show(project, keepView);
+            Result.ParticipantTable.GroupColumn = Result.GroupColumns.FirstOrDefault(column => column.Header == project?.GroupAttribute);
+            _loading = loading;
+            HasResult = Result.HasResult;
+        }
 
-            AllocationInput input = project.Data.ToInput();
-            AllocationResult result = saved.For(input);
-            foreach (Participant participant in input.Participants)
-            {
-                IReadOnlyList<Option> given = result.Assignments[participant];
-                string detail = given.Count == 0 ? "Nothing allocated" : string.Join(", ", given.Select(option => NameOf(option.Name)));
-                ResultRows.Add(new ListRow(NameOf(participant.Name), detail));
-            }
+        // the result grouped by another attribute: the export groups by it too
+        private void SaveGroup()
+        {
+            if (_loading || _session.Project is not Project project) return;
 
-            int all = saved.Assignments.Count;
-            string summary = saved.Unallocated.Count == 0
-                ? $"Every participant got all their options ({saved.Complete} of {all})."
-                : $"{saved.Complete} of {all} participants got all their options; {(saved.Unallocated.Count == 1 ? "1 is" : $"{saved.Unallocated.Count} are")} short.";
-            ResultSummary = saved.DataChanged ? $"{summary} The participants or the options changed since; allocate again to include the changes." : summary;
+            string? attribute = Result.ParticipantTable.GroupColumn?.Header;
+            if (attribute != project.GroupAttribute) Save(current => current with { GroupAttribute = attribute });
         }
 
 
@@ -431,6 +406,7 @@ namespace FluentAllocation.ViewModels
                 FillFreeSeats = FillFreeSeats
             };
             Save(project => project with { Rules = rules });
+            ShowResult(keepView: true); // the ranks of the granted wishes follow the priority count
 
             // the participants show as many priority columns as the count asks for
             Project? saved = _session.Project;
@@ -442,7 +418,7 @@ namespace FluentAllocation.ViewModels
         {
             var data = new ProjectData(ParticipantTable.AttributeNames, ParticipantTable.Entries(), OptionTable.Entries());
             Save(project => project.WithData(data));
-            ShowResult();
+            ShowResult(keepView: true);
         }
 
         private void Save(Func<Project, Project> change) => Try(() => _session.Update(change));
@@ -497,12 +473,5 @@ namespace FluentAllocation.ViewModels
                 ExportMessage = exception.Message;
             }
         }
-
-
-        // === private helpers ===
-
-        private static string NameOf(SheetValue name) => name.Text.Length == 0 ? "(no name)" : name.Text;
-
-        private static string Count(int count, string one) => count == 1 ? $"1 {one}" : $"{count} {one}s";
     }
 }

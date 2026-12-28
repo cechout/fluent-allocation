@@ -1,0 +1,457 @@
+{
+  "formatVersion": 2,
+  "attributeNames": [
+    "Department"
+  ],
+  "participants": [
+    {
+      "id": "1",
+      "name": {
+        "text": "Robin Keller"
+      },
+      "attributes": {
+        "Department": {
+          "text": "Sales"
+        }
+      },
+      "priorities": [
+        "Week 28",
+        "Week 30",
+        "Week 27"
+      ]
+    },
+    {
+      "id": "2",
+      "name": {
+        "text": "Casey Young"
+      },
+      "attributes": {
+        "Department": {
+          "text": "Support"
+        }
+      },
+      "priorities": [
+        "Week 29",
+        "Week 28",
+        "Week 30"
+      ]
+    },
+    {
+      "id": "3",
+      "name": {
+        "text": "Lane Foster"
+      },
+      "attributes": {
+        "Department": {
+          "text": "Finance"
+        }
+      },
+      "priorities": [
+        "Week 31",
+        "Week 32",
+        "Week 29"
+      ]
+    },
+    {
+      "id": "4",
+      "name": {
+        "text": "Parker Dalton"
+      },
+      "attributes": {
+        "Department": {
+          "text": "Engineering"
+        }
+      },
+      "priorities": [
+        "Week 30",
+        "Week 31",
+        "Week 32"
+      ]
+    },
+    {
+      "id": "5",
+      "name": {
+        "text": "Jordan Foster"
+      },
+      "attributes": {
+        "Department": {
+          "text": "Sales"
+        }
+      },
+      "priorities": [
+        "Week 33",
+        "Week 29",
+        "Week 32"
+      ]
+    },
+    {
+      "id": "6",
+      "name": {
+        "text": "Charlie Ellis"
+      },
+      "attributes": {
+        "Department": {
+          "text": "Support"
+        }
+      },
+      "priorities": [
+        "Week 31",
+        "Week 33",
+        "Week 30"
+      ]
+    },
+    {
+      "id": "7",
+      "name": {
+        "text": "Oakley Lambert"
+      },
+      "attributes": {
+        "Department": {
+          "text": "Finance"
+        }
+      },
+      "priorities": [
+        "Week 27",
+        "Week 28",
+        "Week 32"
+      ]
+    },
+    {
+      "id": "8",
+      "name": {
+        "text": "Emerson Sutton"
+      },
+      "attributes": {
+        "Department": {
+          "text": "Engineering"
+        }
+      },
+      "priorities": [
+        "Week 29",
+        "Week 31",
+        "Week 27"
+      ]
+    },
+    {
+      "id": "9",
+      "name": {
+        "text": "Shawn Hughes"
+      },
+      "attributes": {
+        "Department": {
+          "text": "Sales"
+        }
+      },
+      "priorities": [
+        "Week 31",
+        "Week 29",
+        "Week 30"
+      ]
+    },
+    {
+      "id": "10",
+      "name": {
+        "text": "Oakley Coleman"
+      },
+      "attributes": {
+        "Department": {
+          "text": "Support"
+        }
+      },
+      "priorities": [
+        "Week 27",
+        "Week 33",
+        "Week 32"
+      ]
+    },
+    {
+      "id": "11",
+      "name": {
+        "text": "Sage Lambert"
+      },
+      "attributes": {
+        "Department": {
+          "text": "Finance"
+        }
+      },
+      "priorities": [
+        "Week 32",
+        "Week 30",
+        "Week 28"
+      ]
+    },
+    {
+      "id": "12",
+      "name": {
+        "text": "Riley Porter"
+      },
+      "attributes": {
+        "Department": {
+          "text": "Engineering"
+        }
+      },
+      "priorities": [
+        "Week 29",
+        "Week 32",
+        "Week 30"
+      ]
+    },
+    {
+      "id": "13",
+      "name": {
+        "text": "Harper Moreno"
+      },
+      "attributes": {
+        "Department": {
+          "text": "Sales"
+        }
+      },
+      "priorities": [
+        "Week 30",
+        "Week 33",
+        "Week 29"
+      ]
+    },
+    {
+      "id": "14",
+      "name": {
+        "text": "Shawn Ellis"
+      },
+      "attributes": {
+        "Department": {
+          "text": "Support"
+        }
+      },
+      "priorities": [
+        "Week 34",
+        "Week 28",
+        "Week 32"
+      ]
+    },
+    {
+      "id": "15",
+      "name": {
+        "text": "Morgan Dalton"
+      },
+      "attributes": {
+        "Department": {
+          "text": "Finance"
+        }
+      },
+      "priorities": [
+        "Week 29",
+        "Week 28",
+        "Week 31"
+      ]
+    },
+    {
+      "id": "16",
+      "name": {
+        "text": "Rowan Coleman"
+      },
+      "attributes": {
+        "Department": {
+          "text": "Engineering"
+        }
+      },
+      "priorities": [
+        "Week 32",
+        "Week 28",
+        "Week 31"
+      ]
+    },
+    {
+      "id": "17",
+      "name": {
+        "text": "Kai Dalton"
+      },
+      "attributes": {
+        "Department": {
+          "text": "Sales"
+        }
+      },
+      "priorities": [
+        "Week 32",
+        "Week 27",
+        "Week 30"
+      ]
+    },
+    {
+      "id": "18",
+      "name": {
+        "text": "Alex Abbott"
+      },
+      "attributes": {
+        "Department": {
+          "text": "Support"
+        }
+      },
+      "priorities": [
+        "Week 29",
+        "Week 31",
+        "Week 33"
+      ]
+    },
+    {
+      "id": "19",
+      "name": {
+        "text": "Dakota Porter"
+      },
+      "attributes": {
+        "Department": {
+          "text": "Finance"
+        }
+      },
+      "priorities": [
+        "Week 30",
+        "Week 29",
+        "Week 28"
+      ]
+    },
+    {
+      "id": "20",
+      "name": {
+        "text": "Taylor Brooks"
+      },
+      "attributes": {
+        "Department": {
+          "text": "Engineering"
+        }
+      },
+      "priorities": [
+        "Week 32",
+        "Week 28",
+        "Week 31"
+      ]
+    },
+    {
+      "id": "21",
+      "name": {
+        "text": "Micah Owens"
+      },
+      "attributes": {
+        "Department": {
+          "text": "Sales"
+        }
+      },
+      "priorities": [
+        "Week 34",
+        "Week 31",
+        "Week 33"
+      ]
+    },
+    {
+      "id": "22",
+      "name": {
+        "text": "Morgan Lambert"
+      },
+      "attributes": {
+        "Department": {
+          "text": "Support"
+        }
+      },
+      "priorities": [
+        "Week 28",
+        "Week 31",
+        "Week 30"
+      ]
+    },
+    {
+      "id": "23",
+      "name": {
+        "text": "Sage Young"
+      },
+      "attributes": {
+        "Department": {
+          "text": "Finance"
+        }
+      },
+      "priorities": [
+        "Week 27",
+        "Week 30",
+        "Week 29"
+      ]
+    },
+    {
+      "id": "24",
+      "name": {
+        "text": "Avery Young"
+      },
+      "attributes": {
+        "Department": {
+          "text": "Engineering"
+        }
+      },
+      "priorities": [
+        "Week 28",
+        "Week 30",
+        "Week 27"
+      ]
+    }
+  ],
+  "options": [
+    {
+      "id": "1",
+      "name": {
+        "text": "Week 27"
+      },
+      "capacity": "3"
+    },
+    {
+      "id": "2",
+      "name": {
+        "text": "Week 28"
+      },
+      "capacity": "3"
+    },
+    {
+      "id": "3",
+      "name": {
+        "text": "Week 29"
+      },
+      "capacity": "3"
+    },
+    {
+      "id": "4",
+      "name": {
+        "text": "Week 30"
+      },
+      "capacity": "2"
+    },
+    {
+      "id": "5",
+      "name": {
+        "text": "Week 31"
+      },
+      "capacity": "2"
+    },
+    {
+      "id": "6",
+      "name": {
+        "text": "Week 32"
+      },
+      "capacity": "3"
+    },
+    {
+      "id": "7",
+      "name": {
+        "text": "Week 33"
+      },
+      "capacity": "4"
+    },
+    {
+      "id": "8",
+      "name": {
+        "text": "Week 34"
+      },
+      "capacity": "6"
+    }
+  ],
+  "settings": {
+    "priorityCount": 3,
+    "optionsPerParticipant": 1,
+    "procedure": "LotteryNumber",
+    "fillFreeSeats": false,
+    "groupAttribute": null
+  }
+}

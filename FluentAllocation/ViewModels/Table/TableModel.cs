@@ -49,6 +49,9 @@ namespace FluentAllocation.ViewModels.Table
 
         public IReadOnlyList<TableColumn> VisibleColumns => _visibleColumns;
 
+        // a table to look at (a result): sorted, filtered, searched and copied, never typed into, pasted over or cleared
+        public bool IsReadOnly { get; init; }
+
         // raised when the columns, or which of them show, changed
         public event Action? ColumnsChanged;
 
@@ -385,6 +388,7 @@ namespace FluentAllocation.ViewModels.Table
 
         public void Clear(TableRange range)
         {
+            if (IsReadOnly) return;
             BeginChange();
             try
             {
@@ -407,7 +411,7 @@ namespace FluentAllocation.ViewModels.Table
         public TableRange Paste(int row, int column, string text, int? lastRow = null)
         {
             List<string[]> lines = Lines(text);
-            if (lines.Count == 0 || _visibleColumns.Count == 0) return new TableRange(row, column, row, column);
+            if (IsReadOnly || lines.Count == 0 || _visibleColumns.Count == 0) return new TableRange(row, column, row, column);
 
             int right = column;
             if (lastRow != null) lines = [.. lines.Take(Math.Max(1, lastRow.Value - row + 1))];
