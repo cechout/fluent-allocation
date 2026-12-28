@@ -660,6 +660,34 @@
                                 Value="{x:Bind ViewModel.CountedWishes, Mode=TwoWay}" />
                         </StackPanel>
                     </toolkit:SettingsCard>
+
+                    <!--  reproduce: the same lottery again, from a fixed seed  -->
+                    <!--  (the seed box shows only while the switch is on; it starts with the seed of the last run)  -->
+                    <TextBlock
+                        Margin="4,12,0,8"
+                        Style="{StaticResource BodyStrongTextBlockStyle}"
+                        Text="Reproduce" />
+                    <toolkit:SettingsCard
+                        Description="Every run draws the same lottery again, so a result can be checked"
+                        Header="Fixed Seed"
+                        HeaderIcon="{ui:FontIcon Glyph=&#xE72C;}">
+                        <StackPanel Orientation="Horizontal" Spacing="12">
+                            <NumberBox
+                                x:Name="FixedSeedBox"
+                                MinWidth="150"
+                                AutomationProperties.Name="Seed"
+                                IsEnabled="{x:Bind ViewModel.IsFormEnabled, Mode=OneWay}"
+                                Minimum="0"
+                                Value="{x:Bind ViewModel.FixedSeed, Mode=TwoWay}"
+                                Visibility="{x:Bind ViewModel.UseFixedSeed, Mode=OneWay}" />
+                            <ToggleSwitch
+                                AutomationProperties.Name="Fixed seed"
+                                IsEnabled="{x:Bind ViewModel.IsFormEnabled, Mode=OneWay}"
+                                IsOn="{x:Bind ViewModel.UseFixedSeed, Mode=TwoWay}"
+                                OffContent="Off"
+                                OnContent="On" />
+                        </StackPanel>
+                    </toolkit:SettingsCard>
                 </StackPanel>
             </ScrollViewer>
 

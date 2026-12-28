@@ -89,11 +89,14 @@ FluentAllocation/
 │                 shows only its header and sorts, filters and sizes the columns of them all
 ├── Distribution/ the channel the running build came from, installer or portable: AppDistribution
 ├── Engines/      the allocation, UI-free: SourceWorkbookReader (which also finds the layout of a workbook),
-│                 CsvSource (two csv files as a workbook), AllocationEngine, ResultWorkbookWriter, ResultCsvWriter
+│                 CsvSource (two csv files as a workbook), AllocationEngine (which keeps a record of every draw),
+│                 AllocationExplanation (the run again from its seed, and why each participant got what they got),
+│                 ResultWorkbookWriter, ResultCsvWriter (both with the record of the draws)
 ├── Models/       Participant, Option, SheetValue, AllocationInput, AllocationRules, SourceLayout, Project (the
 │                 data, the rules and the last result), ProjectData (the tables as typed, read into an
 │                 AllocationInput for a run), ProjectResult (the last run by Id, with its seed and lottery
-│                 numbers), AllocationResult, AllocationException (a message meant for the user)
+│                 numbers), AllocationResult, DrawEntry (one step of the record of a run), AllocationException (a
+│                 message meant for the user)
 ├── Persistence/  what survives a restart, as json under %LocalAppData%\FluentAllocation, or in a Persistence
 │                 folder next to the exe in the portable build:
 │   ├── Models/   the file shapes, whose initial values are the defaults: AppSettingsData, and ProjectFileData,

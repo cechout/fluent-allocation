@@ -110,6 +110,7 @@ namespace FluentAllocation.Persistence.Services
                     FillFreeSeats = data.Settings.FillFreeSeats
                 },
                 GroupAttribute = data.AttributeNames.FirstOrDefault(name => string.Equals(name, data.Settings.GroupAttribute, StringComparison.OrdinalIgnoreCase)),
+                FixedSeed = data.Settings.FixedSeed,
                 Result = data.Result == null ? null : new ProjectResult(
                     data.Result.Assignments.ToDictionary(pair => pair.Key, pair => (IReadOnlyList<int>)pair.Value),
                     data.Result.Unallocated,
@@ -169,6 +170,7 @@ namespace FluentAllocation.Persistence.Services
                     Procedure = project.Rules.Procedure,
                     FillFreeSeats = project.Rules.FillFreeSeats,
                     GroupAttribute = project.GroupAttribute,
+                    FixedSeed = project.FixedSeed,
                     Unknown = previous?.Settings.Unknown
                 },
                 Result = project.Result == null ? null : new ResultData

@@ -286,6 +286,25 @@ namespace FluentAllocation.Tests
         }
 
         [Fact]
+        public async Task AFixedSeedStartsWithTheSeedOfTheLastRunAndRepeatsIt()
+        {
+            await Import();
+            await _project.AllocateCommand.ExecuteAsync(null);
+
+            _project.UseFixedSeed = true;
+            Assert.Equal(1, _project.FixedSeed);
+            Assert.Equal(1, _session.Project!.FixedSeed);
+
+            _project.FixedSeed = 42;
+            await _project.AllocateCommand.ExecuteAsync(null);
+            Assert.Equal(42, _session.Project!.Result!.Seed);
+
+            // off, a run draws a fresh seed again
+            _project.UseFixedSeed = false;
+            Assert.Null(_session.Project!.FixedSeed);
+        }
+
+        [Fact]
         public async Task TheExportWritesTheGroupedWorkbookAndTheCsv()
         {
             await Import();
@@ -299,8 +318,9 @@ namespace FluentAllocation.Tests
             await _project.ExportCsvCommand.ExecuteAsync(null);
 
             using var workbook = new XLWorkbook(InFolder("result.xlsx"));
-            Assert.Equal(new[] { "Participants", "Options", "Groups" }, workbook.Worksheets.Select(sheet => sheet.Name));
+            Assert.Equal(new[] { "Participants", "Options", "Groups", "Lottery record" }, workbook.Worksheets.Select(sheet => sheet.Name));
             Assert.Equal(3, File.ReadAllLines(InFolder("result.csv")).Length);
+            Assert.True(File.Exists(InFolder("result lottery record.csv")));
             Assert.Equal("save Csv staff result", _dialogs.Calls.Last());
             Assert.False(_project.ExportFailed);
         }

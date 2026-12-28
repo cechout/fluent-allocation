@@ -25,6 +25,9 @@ namespace FluentAllocation.ViewModels
 
         public SheetValue Value => Source != null && Source.Text == Text ? Source : Text.Length == 0 ? SheetValue.Empty : new SheetValue(Text, Text);
 
+        // the text as lines, for the hover of a cell whose text is cut short (one wish per line); null shows the text
+        public string? Detail { get; init; }
+
         [ObservableProperty]
         public partial string Text { get; set; }
 

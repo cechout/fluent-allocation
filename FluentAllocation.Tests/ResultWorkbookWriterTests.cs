@@ -50,8 +50,8 @@ namespace FluentAllocation.Tests
             using XLWorkbook plain = Build();
             using XLWorkbook grouped = Build("class");
 
-            Assert.Equal(new[] { "Participants", "Options", "Unallocated" }, plain.Worksheets.Select(sheet => sheet.Name));
-            Assert.Equal(new[] { "Participants", "Options", "Groups", "Unallocated" }, grouped.Worksheets.Select(sheet => sheet.Name));
+            Assert.Equal(new[] { "Participants", "Options", "Unallocated", "Lottery record" }, plain.Worksheets.Select(sheet => sheet.Name));
+            Assert.Equal(new[] { "Participants", "Options", "Groups", "Unallocated", "Lottery record" }, grouped.Worksheets.Select(sheet => sheet.Name));
         }
 
         [Fact]
@@ -64,7 +64,7 @@ namespace FluentAllocation.Tests
 
             using XLWorkbook workbook = ResultWorkbookWriter.Build(input, result, 1, null);
 
-            Assert.Equal(new[] { "Participants", "Options" }, workbook.Worksheets.Select(sheet => sheet.Name));
+            Assert.Equal(new[] { "Participants", "Options", "Lottery record" }, workbook.Worksheets.Select(sheet => sheet.Name));
         }
 
         // the attributes alphabetically, the options in the order given

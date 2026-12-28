@@ -63,6 +63,7 @@ namespace FluentAllocation.Views
             // a number box of the lottery lets go of the focus on Enter or Esc, and a press beside the controls takes it
             // away, so the caret is never stuck in it (the box handles Enter itself, so these see handled events too)
             OptionsPerParticipantBox.AddHandler(KeyDownEvent, new KeyEventHandler(LotteryNumber_KeyDown), true);
+            FixedSeedBox.AddHandler(KeyDownEvent, new KeyEventHandler(LotteryNumber_KeyDown), true);
             LotteryScroller.AddHandler(PointerPressedEvent, new PointerEventHandler(LotteryScroller_PointerPressed), true);
             LotteryScroller.LostFocus += (_, _) => LotteryScroller.IsTabStop = false;
 

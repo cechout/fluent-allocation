@@ -119,7 +119,7 @@ namespace FluentAllocation.Controls
         // the parts of a bar; otherwise the whole text while it is cut short, and what is wrong with the cell
         private void UpdateToolTip()
         {
-            string? full = Label.IsTextTrimmed && Label.Text.Length > 0 ? Label.Text : null;
+            string? full = Label.IsTextTrimmed && Label.Text.Length > 0 ? _cell?.Detail ?? Label.Text : null;
             string? tip = _cell is BarCell bar ? PartsText(bar) : full != null && _cell?.Problem != null ? $"{full}\n{_cell.Problem}" : full ?? _cell?.Problem;
             ToolTipService.SetToolTip(this, tip);
         }

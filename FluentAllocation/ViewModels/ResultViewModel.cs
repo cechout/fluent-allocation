@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using CommunityToolkit.Mvvm.ComponentModel;
+using FluentAllocation.Engines;
 using FluentAllocation.Models;
 using FluentAllocation.ViewModels.Table;
 
@@ -129,7 +130,8 @@ namespace FluentAllocation.ViewModels
                 return rank < 0 ? ChoicePart.FreeSeat : rank;
             }
 
-            ShowParticipants(project, input, result, KindOf, keepView);
+            AllocationResult? run = AllocationExplanation.Reproduce(input, project.Rules, saved);
+            ShowParticipants(project, input, result, run, saved.Seed != null, KindOf, keepView);
             ShowOptions(input, result, KindOf, keepView);
             ShowFacts(input, result, KindOf, needed);
 
@@ -137,7 +139,8 @@ namespace FluentAllocation.ViewModels
             RunText = saved.Seed is int seed ? $"{procedure}, seed {seed.ToString(CultureInfo.CurrentCulture)}" : procedure;
         }
 
-        private void ShowParticipants(Project project, AllocationInput input, AllocationResult result, Func<Participant, Option, int> kindOf, bool keepView)
+        // run is the run again with its seed, which tells why; null when it no longer comes out as stored
+        private void ShowParticipants(Project project, AllocationInput input, AllocationResult result, AllocationResult? run, bool seeded, Func<Participant, Option, int> kindOf, bool keepView)
         {
             IReadOnlyList<string> attributes = project.Data.AttributeNames;
             bool numbered = result.LotteryNumbers != null;
@@ -153,7 +156,12 @@ namespace FluentAllocation.ViewModels
             columns.Add(new TableColumn("Allocated", allocatedCell, 2, startsGroup: true));
             columns.Add(new TableColumn("Choice", allocatedCell + 1, 1));
             if (numbered) columns.Add(new TableColumn("Lottery number", allocatedCell + 2, 1, isNumber: true, startsGroup: true));
+            columns.Add(new TableColumn("Why", allocatedCell + (numbered ? 3 : 2), 3, startsGroup: true));
             ParticipantTable.SetColumns(columns);
+
+            Dictionary<int, Option> optionsById = input.Options.ToDictionary(option => option.Id);
+            string unknown = seeded ? "Changed since the run" : "Allocate again to see why";
+            string unknownDetail = seeded ? "The data or the settings changed since the run, so its draws can no longer be retraced." : "This result was made before the draws were kept. Allocate again to see why.";
 
             HashSet<Participant> shortOfPlaces = [.. result.Unallocated];
             IEnumerable<TableRow> rows = input.Participants.Select(participant =>
@@ -177,6 +185,14 @@ namespace FluentAllocation.ViewModels
                 {
                     cells.Add(new TableCell(result.LotteryNumbers!.TryGetValue(participant, out int number) ? number.ToString(CultureInfo.CurrentCulture) : string.Empty));
                 }
+
+                // what happened to every wish, one line each on hover
+                if (run != null && run.Assignments.Keys.FirstOrDefault(key => key.Id == participant.Id) is Participant again)
+                {
+                    IReadOnlyList<string> lines = AllocationExplanation.Lines(again, project.Rules, run, optionsById, project.Rules.OptionsPerParticipant);
+                    cells.Add(new TableCell(string.Join(" \u00B7 ", lines)) { Detail = string.Join("\n", lines) });
+                }
+                else cells.Add(new TableCell(unknown) { Detail = unknownDetail });
                 return new TableRow(cells);
             });
 
@@ -260,17 +276,7 @@ namespace FluentAllocation.ViewModels
         public static string ChoiceText(int kind) => kind == ChoicePart.FreeSeat ? "Free seat" : Ordinal(kind + 1);
 
         // 1st, 2nd, 3rd, 4th, 11th, 21st
-        public static string Ordinal(int number)
-        {
-            string suffix = (number % 100) is 11 or 12 or 13 ? "th" : (number % 10) switch
-            {
-                1 => "st",
-                2 => "nd",
-                3 => "rd",
-                _ => "th"
-            };
-            return $"{number.ToString(CultureInfo.CurrentCulture)}{suffix}";
-        }
+        public static string Ordinal(int number) => AllocationExplanation.Ordinal(number);
 
         private static string Number(int value) => value.ToString(CultureInfo.CurrentCulture);
 
