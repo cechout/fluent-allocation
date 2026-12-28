@@ -95,8 +95,8 @@
                 </Button>
                 <TextBox
                     x:Name="TitleEditor"
-                    MinWidth="240"
                     Height="32"
+                    MinWidth="240"
                     Padding="7,5,6,6"
                     VerticalAlignment="Center"
                     AutomationProperties.Name="Project name"
@@ -105,9 +105,9 @@
                     Visibility="Collapsed" />
                 <TeachingTip
                     x:Name="RenameProblem"
-                    Target="{x:Bind TitleEditor}"
                     Title="The project was not renamed"
-                    PreferredPlacement="Bottom" />
+                    PreferredPlacement="Bottom"
+                    Target="{x:Bind TitleEditor}" />
             </Grid>
 
             <Button
@@ -790,7 +790,7 @@
                         <Grid x:Name="ResultTiles" Margin="0,16,0,0" />
                         <controls:ChoiceBar
                             Title="Choices granted"
-                            Margin="0,16,0,0"
+                            Margin="0,16,0,8"
                             Parts="{x:Bind ViewModel.Result.Choices, Mode=OneWay}"
                             TotalText="{x:Bind ViewModel.Result.ChoicesTotalText, Mode=OneWay}" />
                     </StackPanel>
