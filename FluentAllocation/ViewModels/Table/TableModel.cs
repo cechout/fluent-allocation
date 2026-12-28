@@ -26,6 +26,7 @@ namespace FluentAllocation.ViewModels.Table
         private HashSet<int> _readOnlyCells = []; // the cell indexes of the worked out columns, whose text is no edit
         private int _batch; // the depth of the changes in progress; Edited waits for the outermost to end
         private bool _edited; // something changed inside the batch
+        private int _checking; // the depth of the tick changes in progress; the counts wait for the outermost to end
         private bool _loading; // rows set from the data are no edit
         private bool _applyingView; // a saved view put back is no change of the view
         private readonly HashSet<string> _collapsed = new(StringComparer.CurrentCultureIgnoreCase); // groups closed, by title
@@ -386,9 +387,20 @@ namespace FluentAllocation.ViewModels.Table
         // === ticked rows ===
 
         // ticks or clears every shown row; a hidden row keeps its tick
-        public void CheckAll(bool value)
+        public void CheckAll(bool value) => SetChecked(VisibleRows.Select(row => (row, value)));
+
+        // ticks and clears rows in one go; the counts follow once, at the end
+        public void SetChecked(IEnumerable<(TableRow Row, bool Value)> ticks)
         {
-            foreach (TableRow row in VisibleRows) row.IsChecked = value;
+            _checking++;
+            try
+            {
+                foreach ((TableRow row, bool value) in ticks) row.IsChecked = value;
+            }
+            finally
+            {
+                if (--_checking == 0) UpdateChecked();
+            }
         }
 
         public void RemoveChecked()
@@ -624,7 +636,7 @@ namespace FluentAllocation.ViewModels.Table
 
         private void Row_PropertyChanged(object? sender, PropertyChangedEventArgs e)
         {
-            if (e.PropertyName == nameof(TableRow.IsChecked)) UpdateChecked();
+            if (e.PropertyName == nameof(TableRow.IsChecked) && _checking == 0) UpdateChecked();
         }
 
         private void Column_PropertyChanged(object? sender, PropertyChangedEventArgs e)

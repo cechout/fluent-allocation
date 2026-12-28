@@ -2,15 +2,18 @@ using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Linq;
+using System.Numerics;
 using FluentAllocation.Controls;
 using FluentAllocation.Persistence.Services;
 using FluentAllocation.Services;
 using FluentAllocation.ViewModels;
 using FluentAllocation.ViewModels.Table;
+using Microsoft.UI.Composition;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Controls.Primitives;
+using Microsoft.UI.Xaml.Hosting;
 using Microsoft.UI.Xaml.Input;
 using Windows.ApplicationModel.DataTransfer;
 
@@ -32,6 +35,13 @@ namespace FluentAllocation.Views
         private static readonly Thickness TilePadding = new(12, 10, 12, 12);
         private const double TileValueGap = 2; // from the name down to the value
         private const double UnitBaselineShift = 2; // lifts the smaller unit onto the baseline of the value
+
+        // a step chosen in the selector bar slides in from its side, as a frame slides in a page; a first cut, not
+        // measured against the frame yet
+        private const float StepSlide = 120; // how far out it starts
+        private static readonly TimeSpan StepSlideDuration = TimeSpan.FromMilliseconds(300);
+
+        private int _shownStep = -1;
 
         private readonly CommandBarOverflow _participantOverflow;
         private readonly CommandBarOverflow _optionOverflow;
@@ -184,10 +194,24 @@ namespace FluentAllocation.Views
         {
             index = Math.Clamp(index, 0, Steps.Items.Count - 1);
             if (Steps.SelectedItem != Steps.Items[index]) Steps.SelectedItem = Steps.Items[index];
-            ParticipantsPanel.Visibility = index == 0 ? Visibility.Visible : Visibility.Collapsed;
-            OptionsPanel.Visibility = index == 1 ? Visibility.Visible : Visibility.Collapsed;
-            LotteryPanel.Visibility = index == 2 ? Visibility.Visible : Visibility.Collapsed;
-            ResultPanel.Visibility = index == 3 ? Visibility.Visible : Visibility.Collapsed;
+            UIElement[] panels = [ParticipantsPanel, OptionsPanel, LotteryPanel, ResultPanel];
+            for (int step = 0; step < panels.Length; step++) panels[step].Visibility = step == index ? Visibility.Visible : Visibility.Collapsed;
+
+            // the step the page opens on shows at once; a change slides in from the right going on, from the left back
+            if (_shownStep >= 0 && _shownStep != index) SlideIn(panels[index], index > _shownStep ? 1 : -1);
+            _shownStep = index;
+        }
+
+        private static void SlideIn(UIElement panel, int direction)
+        {
+            ElementCompositionPreview.SetIsTranslationEnabled(panel, true);
+            Visual visual = ElementCompositionPreview.GetElementVisual(panel);
+            Compositor compositor = visual.Compositor;
+            Vector3KeyFrameAnimation slide = compositor.CreateVector3KeyFrameAnimation();
+            slide.InsertKeyFrame(0, new Vector3(StepSlide * direction, 0, 0));
+            slide.InsertKeyFrame(1, Vector3.Zero, compositor.CreateCubicBezierEasingFunction(new Vector2(0.1f, 0.9f), new Vector2(0.2f, 1)));
+            slide.Duration = StepSlideDuration;
+            visual.StartAnimation("Translation", slide);
         }
 
 
