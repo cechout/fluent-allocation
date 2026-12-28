@@ -98,7 +98,8 @@ FluentAllocation/
 │   ├── Models/   the file shapes, whose initial values are the defaults: AppSettingsData, and ProjectFileData,
 │   │             the shape of an .allocation project file
 │   └── Services/ PersistenceService (the disk), AppDataFolder, the live SettingsService (which keeps the
-│                 recent projects), and ProjectFile, which reads and writes a project file
+│                 recent projects, the window, the open tabs and, behind IProjectViews, how each project was
+│                 looked at), and ProjectFile, which reads and writes a project file
 ├── Properties/   PublishProfiles, launchSettings
 ├── Services/     IFileDialogService and the Windows App SDK pickers behind it, so no view model touches a
 │                 picker; ProjectSession, the project open in one tab, saved after every change and renamed in its
@@ -134,14 +135,17 @@ Setup/            the Inno Setup scripts of both versions, the marker of the por
 ```
 
 `MainWindow` holds nothing but the tabs, the way the Files app is built: their strip lies in the title bar and is
-the only navigation. The window carries Mica, applies the theme, sizes itself through `WinUIEx.WindowManager` and sets
+the only navigation. The window carries Mica, applies the theme, sizes itself through `WinUIEx.WindowManager`, comes back
+where it closed (its bounds and whether it was maximized, through `Get` and `SetWindowPlacement`) and sets
 the drag area by hand (the whole strip, but for the tabs and its buttons) rather than through `SetTitleBar`. Every tab
 sits on a `ProjectSession` of its own: a new tab (the plus button, Ctrl+T) starts on the start page and becomes the
 project opened, created or imported there; a project that is open in another tab already moves there instead. The
 help and the settings open from the two buttons at the right end of the strip as tabs of their own, once each.
 Ctrl+W closes a tab, Ctrl+Tab moves on, and closing the last one leaves a start tab. A project file dropped onto the
 window opens in a tab of its own, and a dropped workbook or csv files open the import dialog filled in. The window
-title, seen in the taskbar, names the project of the selected tab. The page under the tabs takes the fill of the
+title, seen in the taskbar, names the project of the selected tab. The tabs are saved on every change and open
+again at the next start; each project comes back on its step, with the widths, hidden columns, sort, grouping and
+closed groups of its tables and the view of its result, kept in the settings by its path, not in the project file. The page under the tabs takes the fill of the
 selected tab and starts at the foot of the strip, so tab and page are one surface.
 
 `.github/` holds the workflows, the issue and pull request templates and the public README.

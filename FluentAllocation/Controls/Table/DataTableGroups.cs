@@ -23,7 +23,6 @@ namespace FluentAllocation.Controls
 
         private TableModel? _model;
         private readonly List<(SettingsExpander Expander, DataTable Table, TableGroup? Group)> _parts = [];
-        private readonly HashSet<string> _collapsed = new(StringComparer.CurrentCultureIgnoreCase); // groups the user closed
         private DataTable? _current; // the table that had the focus last
         private bool _refreshQueued; // an edit moves its row once the input that made it is handled
 
@@ -216,7 +215,7 @@ namespace FluentAllocation.Controls
             var expander = new SettingsExpander
             {
                 Margin = new Thickness(0, ExpanderGap, 0, 0),
-                IsExpanded = !_collapsed.Contains(title),
+                IsExpanded = !_model!.IsCollapsed(title), // the model keeps the groups closed, so they are saved with its view
                 HeaderIcon = new FontIcon { Glyph = Glyph },
                 Header = Line(title),
                 Description = description.Length > 0 ? Line(description) : null!, // none, so the title sits in the middle
@@ -235,8 +234,8 @@ namespace FluentAllocation.Controls
 
             expander.Items.Add(card);
             SettingsExpanderRepaintFix.Attach(expander);
-            expander.Expanded += (_, _) => _collapsed.Remove(title);
-            expander.Collapsed += (_, _) => _collapsed.Add(title);
+            expander.Expanded += (_, _) => _model?.SetCollapsed(title, false);
+            expander.Collapsed += (_, _) => _model?.SetCollapsed(title, true);
 
             _parts.Add((expander, table, group));
             Children.Add(expander);

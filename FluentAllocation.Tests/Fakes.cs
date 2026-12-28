@@ -40,4 +40,27 @@ namespace FluentAllocation.Tests
 
         public void RemoveRecent(string path) => _items.RemoveAll(item => item.Path == path);
     }
+
+    // the views of the projects in memory, as the settings keep them
+    public sealed class FakeViews : IProjectViews
+    {
+        public Dictionary<string, ProjectViewData> Views { get; } = [];
+
+        public int Saves { get; private set; }
+
+        public ProjectViewData? ViewOf(string path) => Views.GetValueOrDefault(path);
+
+        public void SaveView(ProjectViewData view)
+        {
+            Views[view.Path] = view;
+            Saves++;
+        }
+
+        public void MoveView(string oldPath, string newPath)
+        {
+            if (!Views.Remove(oldPath, out ProjectViewData? view)) return;
+            view.Path = newPath;
+            Views[newPath] = view;
+        }
+    }
 }

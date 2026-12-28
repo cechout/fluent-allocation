@@ -22,6 +22,7 @@
         CanDragTabs="False"
         CanReorderTabs="True"
         SelectionChanged="Tabs_SelectionChanged"
+        TabItemsChanged="Tabs_TabItemsChanged"
         TabCloseRequested="Tabs_TabCloseRequested"
         TabWidthMode="SizeToContent">
 

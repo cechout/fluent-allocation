@@ -1,5 +1,6 @@
 using System;
 using System.Linq;
+using System.Runtime.InteropServices;
 using FluentAllocation.Persistence.Models;
 using FluentAllocation.Persistence.Services;
 using FluentAllocation.Services;
@@ -62,10 +63,88 @@ namespace FluentAllocation
             _windowManager = WindowManager.Get(this);
             _windowManager.MinWidth = MinWidth;
             _windowManager.MinHeight = MinHeight;
-            this.SetWindowSize(StartWidth, StartHeight);
+            RestorePlacement();
+            AppWindow.Closing += (_, _) => SavePlacement();
         }
 
         private void ShowProjectName(string name) => this.Title = name.Length > 0 ? $"{name} · {AppName}" : AppName;
+
+
+        // === placement ===
+
+        // the window comes back where it closed, with the bounds it had before it was maximized; the first start, or a
+        // saved size that makes no sense, gets the start size; SetWindowPlacement moves a window that would lie off
+        // every screen (its monitor gone) back onto one by itself
+        private void RestorePlacement()
+        {
+            if (SettingsService.Instance.Window is not WindowData saved || saved.Right <= saved.Left || saved.Bottom <= saved.Top)
+            {
+                this.SetWindowSize(StartWidth, StartHeight);
+                return;
+            }
+
+            var placement = new NativeMethods.WindowPlacement
+            {
+                Length = Marshal.SizeOf<NativeMethods.WindowPlacement>(),
+                ShowCommand = NativeMethods.ShowHide, // the bounds only; Activate shows the window
+                NormalPosition = new NativeMethods.Rect { Left = saved.Left, Top = saved.Top, Right = saved.Right, Bottom = saved.Bottom }
+            };
+            IntPtr handle = this.GetWindowHandle();
+            NativeMethods.SetWindowPlacement(handle, ref placement);
+            if (saved.IsMaximized && AppWindow.Presenter is OverlappedPresenter presenter) presenter.Maximize();
+        }
+
+        // a window closed while minimized comes back as it was before it was minimized
+        private void SavePlacement()
+        {
+            var placement = new NativeMethods.WindowPlacement { Length = Marshal.SizeOf<NativeMethods.WindowPlacement>() };
+            if (!NativeMethods.GetWindowPlacement(this.GetWindowHandle(), ref placement)) return;
+
+            bool maximized = placement.ShowCommand == NativeMethods.ShowMaximized
+                || (placement.ShowCommand == NativeMethods.ShowMinimized && (placement.Flags & NativeMethods.RestoreToMaximized) != 0);
+            NativeMethods.Rect bounds = placement.NormalPosition;
+            SettingsService.Instance.SaveWindow(new WindowData { Left = bounds.Left, Top = bounds.Top, Right = bounds.Right, Bottom = bounds.Bottom, IsMaximized = maximized });
+        }
+
+        private static class NativeMethods
+        {
+            public const int ShowHide = 0; // SW_HIDE
+            public const int ShowMinimized = 2; // SW_SHOWMINIMIZED
+            public const int ShowMaximized = 3; // SW_SHOWMAXIMIZED
+            public const int RestoreToMaximized = 2; // WPF_RESTORETOMAXIMIZED
+
+            [StructLayout(LayoutKind.Sequential)]
+            public struct Rect
+            {
+                public int Left, Top, Right, Bottom;
+            }
+
+            [StructLayout(LayoutKind.Sequential)]
+            public struct Point
+            {
+                public int X, Y;
+            }
+
+            // WINDOWPLACEMENT; the normal position is in workspace coordinates, both ways
+            [StructLayout(LayoutKind.Sequential)]
+            public struct WindowPlacement
+            {
+                public int Length;
+                public int Flags;
+                public int ShowCommand;
+                public Point MinPosition;
+                public Point MaxPosition;
+                public Rect NormalPosition;
+            }
+
+            [DllImport("user32.dll", SetLastError = true)]
+            [return: MarshalAs(UnmanagedType.Bool)]
+            public static extern bool GetWindowPlacement(IntPtr handle, ref WindowPlacement placement);
+
+            [DllImport("user32.dll", SetLastError = true)]
+            [return: MarshalAs(UnmanagedType.Bool)]
+            public static extern bool SetWindowPlacement(IntPtr handle, ref WindowPlacement placement);
+        }
 
 
         // === title bar ===

@@ -6,6 +6,7 @@ using System.ComponentModel;
 using System.Globalization;
 using System.Linq;
 using CommunityToolkit.Mvvm.ComponentModel;
+using FluentAllocation.Persistence.Models;
 
 namespace FluentAllocation.ViewModels.Table
 {
@@ -26,6 +27,8 @@ namespace FluentAllocation.ViewModels.Table
         private int _batch; // the depth of the changes in progress; Edited waits for the outermost to end
         private bool _edited; // something changed inside the batch
         private bool _loading; // rows set from the data are no edit
+        private bool _applyingView; // a saved view put back is no change of the view
+        private readonly HashSet<string> _collapsed = new(StringComparer.CurrentCultureIgnoreCase); // groups closed, by title
 
 
         public TableModel(string one, string many, Func<TableRow> newRow)
@@ -78,6 +81,7 @@ namespace FluentAllocation.ViewModels.Table
                 _groupColumn = value;
                 OnPropertyChanged();
                 Refresh();
+                OnViewChanged();
             }
         }
 
@@ -176,6 +180,65 @@ namespace FluentAllocation.ViewModels.Table
         {
             foreach ((TableColumn column, double weight) in weights) column.Weight = weight;
             WidthsChanged?.Invoke();
+            OnViewChanged();
+        }
+
+
+        // === view ===
+
+        // raised when the user changed how the table looks: a width, a hidden column, the sort, the grouping, a group
+        // opened or closed; not when a saved view is put back
+        public event Action? ViewChanged;
+
+        // a group closed by its title; the one block of a table not grouped has the title of its expander
+        public bool IsCollapsed(string group) => _collapsed.Contains(group);
+
+        public void SetCollapsed(string group, bool collapsed)
+        {
+            if (collapsed ? _collapsed.Add(group) : _collapsed.Remove(group)) OnViewChanged();
+        }
+
+        public TableViewData CaptureView()
+        {
+            TableColumn? sorted = Columns.FirstOrDefault(column => column.SortDirection != TableSortDirection.None);
+            return new TableViewData
+            {
+                Widths = Columns.GroupBy(column => column.Header).ToDictionary(group => group.Key, group => group.First().Weight),
+                Hidden = [.. Columns.Where(column => !column.IsVisible).Select(column => column.Header)],
+                SortColumn = sorted?.Header,
+                SortDescending = sorted?.SortDirection == TableSortDirection.Descending,
+                GroupColumn = _groupColumn?.Header,
+                Collapsed = [.. _collapsed]
+            };
+        }
+
+        // puts a saved view back on the columns of the same titles; a column the view does not know keeps its own;
+        // withGroup false leaves the grouping to its owner (the result groups by a setting of the project)
+        public void ApplyView(TableViewData view, bool withGroup = true)
+        {
+            _applyingView = true;
+            foreach (TableColumn column in Columns)
+            {
+                if (view.Widths.TryGetValue(column.Header, out double weight) && weight > 0) column.Weight = weight;
+                column.IsVisible = !view.Hidden.Contains(column.Header);
+            }
+            if (!Columns.Any(column => column.IsVisible) && Columns.Count > 0) Columns[0].IsVisible = true;
+            foreach (TableColumn column in Columns)
+            {
+                column.SortDirection = column.Header != view.SortColumn ? TableSortDirection.None
+                    : view.SortDescending ? TableSortDirection.Descending : TableSortDirection.Ascending;
+            }
+            _collapsed.Clear();
+            _collapsed.UnionWith(view.Collapsed);
+            if (withGroup) GroupColumn = Columns.FirstOrDefault(column => column.Header == view.GroupColumn);
+            WidthsChanged?.Invoke();
+            Refresh();
+            _applyingView = false;
+        }
+
+        private void OnViewChanged()
+        {
+            if (!_applyingView) ViewChanged?.Invoke();
         }
 
         public void SetRows(IEnumerable<TableRow> rows)
@@ -271,6 +334,7 @@ namespace FluentAllocation.ViewModels.Table
         {
             foreach (TableColumn other in Columns) other.SortDirection = other == column ? direction : TableSortDirection.None;
             Refresh();
+            OnViewChanged();
         }
 
         // a click on a header: ascending, descending, unsorted
@@ -568,6 +632,7 @@ namespace FluentAllocation.ViewModels.Table
             if (e.PropertyName != nameof(TableColumn.IsVisible)) return;
             _visibleColumns = [.. Columns.Where(column => column.IsVisible)];
             ColumnsChanged?.Invoke();
+            OnViewChanged();
         }
 
         // numbers by their value and before texts, texts without case; empty cells after the rest

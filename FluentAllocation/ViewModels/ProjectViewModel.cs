@@ -8,6 +8,8 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using FluentAllocation.Engines;
 using FluentAllocation.Models;
+using FluentAllocation.Persistence.Models;
+using FluentAllocation.Persistence.Services;
 using FluentAllocation.Services;
 using FluentAllocation.ViewModels.Table;
 
@@ -35,16 +37,20 @@ namespace FluentAllocation.ViewModels
         private readonly IFileDialogService _fileDialogs;
         private readonly Func<int> _newSeed;
         private bool _loading; // while the properties are filled from the project, they write nothing back
+        private readonly IProjectViews? _views;
+        private string? _viewPath; // the file the view is kept for; follows a rename
 
 
         // === constructor ===
 
-        // newSeed gives the seed of a run; the app draws a fresh one each time, a test a fixed one
-        public ProjectViewModel(ProjectSession session, IFileDialogService fileDialogs, Func<int>? newSeed = null)
+        // newSeed gives the seed of a run; the app draws a fresh one each time, a test a fixed one; views keeps how
+        // each project was looked at, none in a test that does not ask for it
+        public ProjectViewModel(ProjectSession session, IFileDialogService fileDialogs, Func<int>? newSeed = null, IProjectViews? views = null)
         {
             _session = session;
             _fileDialogs = fileDialogs;
             _newSeed = newSeed ?? (() => Random.Shared.Next());
+            _views = views;
 
             OptionTable.OptionsChanged += () => ParticipantTable.SetOptions(OptionTable.Options);
             ParticipantTable.Checked += () => OptionTable.CountWishes(ParticipantTable.Priorities(), ParticipantTable.Table.Rows.Count);
@@ -57,10 +63,20 @@ namespace FluentAllocation.ViewModels
                 if (e.PropertyName == nameof(TableModel.GroupColumn)) SaveGroup();
             };
 
+            foreach ((string _, TableModel table) in ViewTables) table.ViewChanged += SaveView;
+            Result.PropertyChanged += (_, e) =>
+            {
+                if (e.PropertyName == nameof(ResultViewModel.View)) SaveView();
+            };
+
             _session.Opened += Load;
             _session.Reverted += Revert;
             _session.Changed += UpdateHistory;
-            _session.Renamed += () => Name = _session.Name;
+            _session.Renamed += () =>
+            {
+                Name = _session.Name;
+                MoveView();
+            };
             Load();
         }
 
@@ -69,6 +85,8 @@ namespace FluentAllocation.ViewModels
 
         [ObservableProperty]
         public partial int SelectedTabIndex { get; set; }
+
+        partial void OnSelectedTabIndexChanged(int value) => SaveView();
 
         // the name of the project, from its file
         [ObservableProperty]
@@ -330,6 +348,7 @@ namespace FluentAllocation.ViewModels
             SelectedTabIndex = 0;
             ShowResult();
             UpdateHistory();
+            ApplyView();
             _loading = false;
         }
 
@@ -382,6 +401,53 @@ namespace FluentAllocation.ViewModels
 
             string? attribute = Result.ParticipantTable.GroupColumn?.Header;
             if (attribute != project.GroupAttribute) Save(current => current with { GroupAttribute = attribute });
+        }
+
+
+        // === view ===
+
+        // the tables whose view is kept, by the name it is kept under
+        private (string Name, TableModel Table)[] ViewTables => new[]
+        {
+            ("participants", ParticipantTable.Table),
+            ("options", OptionTable.Table),
+            ("result participants", Result.ParticipantTable),
+            ("result options", Result.OptionTable)
+        };
+
+        // the project as it was last looked at: its step, the view of the result and its tables; the grouping of the
+        // result is a setting of the project, so it stays as the project says
+        private void ApplyView()
+        {
+            _viewPath = _session.FilePath;
+            if (_views == null || _viewPath == null || _views.ViewOf(_viewPath) is not ProjectViewData view) return;
+
+            foreach ((string name, TableModel table) in ViewTables)
+            {
+                if (view.Tables.TryGetValue(name, out TableViewData? tableView)) table.ApplyView(tableView, withGroup: table != Result.ParticipantTable);
+            }
+            if (Enum.TryParse(view.ResultView, out ResultView resultView)) Result.View = resultView;
+            SelectedTabIndex = Math.Clamp(view.Step, 0, ResultTab);
+        }
+
+        private void SaveView()
+        {
+            if (_loading || _views == null || _viewPath == null) return;
+
+            _views.SaveView(new ProjectViewData
+            {
+                Path = _viewPath,
+                Step = SelectedTabIndex,
+                ResultView = Result.View.ToString(),
+                Tables = ViewTables.ToDictionary(part => part.Name, part => part.Table.CaptureView())
+            });
+        }
+
+        private void MoveView()
+        {
+            if (_session.FilePath is not string path) return;
+            if (_views != null && _viewPath != null) _views.MoveView(_viewPath, path);
+            _viewPath = path;
         }
 
 
