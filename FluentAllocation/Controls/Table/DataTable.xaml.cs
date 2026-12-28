@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Collections.Specialized;
 using System.ComponentModel;
 using System.Linq;
+using FluentAllocation.Persistence.Services;
 using FluentAllocation.ViewModels;
 using FluentAllocation.ViewModels.Table;
 using Microsoft.UI.Input;
@@ -236,6 +237,12 @@ namespace FluentAllocation.Controls
             _shownRows.Add(row);
         }
 
+        private void ShowAgain()
+        {
+            if (_model == null) return;
+            foreach (DataTableRow row in _shownRows) row.Reshow(this, _model.VisibleColumns);
+        }
+
         private void RowsRepeater_ElementClearing(ItemsRepeater sender, ItemsRepeaterElementClearingEventArgs args)
         {
             if (args.Element is not DataTableRow row) return;
@@ -385,6 +392,11 @@ namespace FluentAllocation.Controls
         // presses inside popups (the list of the choice editor) never reach the window content
         private void DataTable_Loaded(object sender, RoutedEventArgs e)
         {
+            // the alignment of the numbers is a setting, changed on its own tab while this one is away
+            SettingsService.Instance.NumberAlignmentChanged -= ShowAgain;
+            SettingsService.Instance.NumberAlignmentChanged += ShowAgain;
+            ShowAgain();
+
             if (_root != null || XamlRoot?.Content is not UIElement root) return;
             _root = root;
             _root.AddHandler(PointerPressedEvent, new PointerEventHandler(Root_PointerPressed), handledEventsToo: true);
@@ -392,6 +404,7 @@ namespace FluentAllocation.Controls
 
         private void DataTable_Unloaded(object sender, RoutedEventArgs e)
         {
+            SettingsService.Instance.NumberAlignmentChanged -= ShowAgain;
             _root?.RemoveHandler(PointerPressedEvent, new PointerEventHandler(Root_PointerPressed));
             _root = null;
         }

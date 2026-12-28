@@ -37,6 +37,9 @@ namespace FluentAllocation.Controls
             UpdateState();
         }
 
+        // shows the same row again, after a setting changed how its cells look
+        public void Reshow(DataTable owner, IReadOnlyList<TableColumn> columns) => Show(owner, _row, columns);
+
         // lays the cells out again after the column widths changed
         public void Relayout() => Cells.Relayout();
 

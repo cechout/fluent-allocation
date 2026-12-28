@@ -45,11 +45,11 @@ namespace FluentAllocation.ViewModels
             OptionTable = new TableModel("option", "options", () => new TableRow(Array.Empty<string>())) { IsReadOnly = true };
             OptionTable.SetColumns(new TableColumn[]
             {
-                new TableColumn("Id", 0, 0.6, fitsContent: true),
-                new TableColumn("Name", 1, 2),
-                new TableColumn("Capacity", 2, 1),
+                new TableColumn("Id", 0, 0.6, isNumber: true, fitsContent: true),
+                new TableColumn("Name", 1, 2, startsGroup: true),
+                new TableColumn("Capacity", 2, 1, isNumber: true),
                 new TableColumn("Filled", 3, 3, startsGroup: true),
-                new TableColumn("Free", 4, 1, alignRight: true)
+                new TableColumn("Free", 4, 1, isNumber: true)
             });
         }
 
@@ -146,13 +146,13 @@ namespace FluentAllocation.ViewModels
 
             var columns = new List<TableColumn>
             {
-                new TableColumn("Id", IdCell, 0.6, fitsContent: true),
-                new TableColumn("Name", NameCell, 2)
+                new TableColumn("Id", IdCell, 0.6, isNumber: true, fitsContent: true),
+                new TableColumn("Name", NameCell, 2, startsGroup: true)
             };
             columns.AddRange(attributes.Select((name, index) => new TableColumn(name, AttributeCells + index, 1)));
             columns.Add(new TableColumn("Allocated", allocatedCell, 2, startsGroup: true));
             columns.Add(new TableColumn("Choice", allocatedCell + 1, 1));
-            if (numbered) columns.Add(new TableColumn("Lottery number", allocatedCell + 2, 1, alignRight: true));
+            if (numbered) columns.Add(new TableColumn("Lottery number", allocatedCell + 2, 1, isNumber: true, startsGroup: true));
             ParticipantTable.SetColumns(columns);
 
             HashSet<Participant> shortOfPlaces = [.. result.Unallocated];

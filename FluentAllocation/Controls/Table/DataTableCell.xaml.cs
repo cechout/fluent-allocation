@@ -1,6 +1,8 @@
 using System;
 using System.ComponentModel;
 using System.Linq;
+using FluentAllocation.Persistence.Models;
+using FluentAllocation.Persistence.Services;
 using FluentAllocation.ViewModels;
 using FluentAllocation.ViewModels.Table;
 using Microsoft.UI.Xaml;
@@ -32,7 +34,8 @@ namespace FluentAllocation.Controls
 
         public void Show(TableCell? cell, TableColumn? column)
         {
-            Label.HorizontalAlignment = column?.AlignRight == true ? HorizontalAlignment.Right : HorizontalAlignment.Left;
+            bool right = column?.IsNumber == true && SettingsService.Instance.NumberAlignment == NumberAlignment.Right;
+            Label.HorizontalAlignment = right ? HorizontalAlignment.Right : HorizontalAlignment.Left;
             VisualStateManager.GoToState(this, column?.IsReadOnly == true ? "Counted" : "Typed", false);
 
             if (ReferenceEquals(cell, _cell)) return;

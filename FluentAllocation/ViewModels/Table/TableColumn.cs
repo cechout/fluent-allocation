@@ -22,7 +22,7 @@ namespace FluentAllocation.ViewModels.Table
     // filtered and edited
     public sealed partial class TableColumn : ObservableObject
     {
-        public TableColumn(string header, int cellIndex, double weight, TableColumnKind kind = TableColumnKind.Text, IReadOnlyList<string>? choices = null, bool isReadOnly = false, bool alignRight = false, bool startsGroup = false, bool fitsContent = false, bool canRename = false, bool canRemove = false)
+        public TableColumn(string header, int cellIndex, double weight, TableColumnKind kind = TableColumnKind.Text, IReadOnlyList<string>? choices = null, bool isReadOnly = false, bool isNumber = false, bool startsGroup = false, bool fitsContent = false, bool canRename = false, bool canRemove = false)
         {
             Header = header;
             CellIndex = cellIndex;
@@ -30,7 +30,7 @@ namespace FluentAllocation.ViewModels.Table
             Kind = kind;
             Choices = choices ?? Array.Empty<string>();
             IsReadOnly = isReadOnly;
-            AlignRight = alignRight;
+            IsNumber = isNumber;
             StartsGroup = startsGroup;
             FitsContent = fitsContent;
             CanRename = canRename;
@@ -63,8 +63,8 @@ namespace FluentAllocation.ViewModels.Table
         // worked out from other data: shown, sorted and filtered, never typed into, pasted over or cleared
         public bool IsReadOnly { get; }
 
-        // numbers that are counted line up on the right
-        public bool AlignRight { get; }
+        // holds whole numbers, which stand on the side of the cell the settings say (right by default)
+        public bool IsNumber { get; }
 
         // a line before it sets it and the columns after it apart from those before
         public bool StartsGroup { get; }

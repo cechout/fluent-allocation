@@ -23,7 +23,13 @@ namespace FluentAllocation.Views
         private const double RunAreaHeight = 72; // 16 + a 40 high button + 16, the page padding
 
         private const double SearchGap = 8; // between a command bar and its search box
-        private const double FactInset = 7.4; // the value tiles over the result, on the title of the choice bar
+        private const double FactInset = 7.4; // the hint before a first run, on the title of the choice bar
+
+        // the value tiles over the result, as the mockup draws them; a first cut
+        private const double TileGap = 8;
+        private static readonly Thickness TilePadding = new(12, 10, 12, 12);
+        private const double TileValueGap = 2; // from the name down to the value
+        private const double UnitBaselineShift = 2; // lifts the smaller unit onto the baseline of the value
 
         private readonly CommandBarOverflow _participantOverflow;
         private readonly CommandBarOverflow _optionOverflow;
@@ -297,23 +303,40 @@ namespace FluentAllocation.Views
         }
 
         // the value tiles: the name secondary in caption, the value in body large with its unit secondary
+        // one card per tile, all as wide as each other and as tall as the tallest
         private void ShowTiles()
         {
             ResultTiles.Children.Clear();
-            var bodyLarge = (Style)Application.Current.Resources["BodyLargeTextBlockStyle"];
+            ResultTiles.ColumnDefinitions.Clear();
+            ResultTiles.ColumnSpacing = TileGap;
+            var subtitle = (Style)Application.Current.Resources["SubtitleTextBlockStyle"];
+            var card = (Style)Resources["TileStyle"];
             var label = (Style)Resources["TileLabelStyle"];
             var unit = (Style)Resources["TileUnitStyle"];
 
             foreach (ResultTile tile in ViewModel.Result.Tiles)
             {
                 var value = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 4 };
-                value.Children.Add(new TextBlock { Style = bodyLarge, Text = tile.Value });
-                if (tile.Unit.Length > 0) value.Children.Add(new TextBlock { Style = unit, Text = tile.Unit });
+                value.Children.Add(new TextBlock { Style = subtitle, Text = tile.Value, VerticalAlignment = VerticalAlignment.Bottom });
+                if (tile.Unit.Length > 0)
+                {
+                    value.Children.Add(new TextBlock
+                    {
+                        Style = unit,
+                        Text = tile.Unit,
+                        VerticalAlignment = VerticalAlignment.Bottom,
+                        Margin = new Thickness(0, 0, 0, UnitBaselineShift)
+                    });
+                }
 
-                var panel = new StackPanel { Spacing = 2 };
-                panel.Children.Add(new TextBlock { Style = label, Text = tile.Label });
+                var panel = new StackPanel { Spacing = TileValueGap };
+                panel.Children.Add(new TextBlock { Style = label, Text = tile.Label, TextTrimming = TextTrimming.CharacterEllipsis });
                 panel.Children.Add(value);
-                ResultTiles.Children.Add(panel);
+
+                var box = new Border { Style = card, Padding = TilePadding, Child = panel };
+                Grid.SetColumn(box, ResultTiles.ColumnDefinitions.Count);
+                ResultTiles.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+                ResultTiles.Children.Add(box);
             }
         }
 

@@ -138,7 +138,7 @@ namespace FluentAllocation.ViewModels
         // the Id narrow, the name wide; first cut
         private static List<TableColumn> Columns(IReadOnlyList<string> attributeNames, int priorityColumns, IReadOnlyList<string> optionNames)
         {
-            List<TableColumn> columns = [new TableColumn("Id", 0, 0.6, fitsContent: true), new TableColumn("Name", 1, 2)];
+            List<TableColumn> columns = [new TableColumn("Id", 0, 0.6, isNumber: true, fitsContent: true), new TableColumn("Name", 1, 2, startsGroup: true)];
             columns.AddRange(attributeNames.Select((name, index) => new TableColumn(name, FixedColumns + index, 1, canRename: true, canRemove: true)));
             columns.AddRange(Enumerable.Range(0, priorityColumns).Select(rank =>
                 new TableColumn($"Priority {rank + 1}", FixedColumns + attributeNames.Count + rank, 1, TableColumnKind.Choice, optionNames, startsGroup: rank == 0, canRemove: true)));

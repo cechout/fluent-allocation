@@ -19,12 +19,15 @@ namespace FluentAllocation.Persistence.Services
         private const int RecentProjectLimit = 10;
 
         private AppTheme _appTheme = AppTheme.System;
+        private NumberAlignment _numberAlignment = NumberAlignment.Right;
         private List<RecentProjectData> _recentProjects = [];
 
 
         // === events ===
 
         public event Action<AppTheme>? ThemeChanged;
+
+        public event Action? NumberAlignmentChanged;
 
 
         // === settings ===
@@ -39,6 +42,19 @@ namespace FluentAllocation.Persistence.Services
                 _appTheme = value;
                 Save();
                 ThemeChanged?.Invoke(value);
+            }
+        }
+
+        public NumberAlignment NumberAlignment
+        {
+            get => _numberAlignment;
+            set
+            {
+                if (_numberAlignment == value) return;
+
+                _numberAlignment = value;
+                Save();
+                NumberAlignmentChanged?.Invoke();
             }
         }
 
@@ -64,14 +80,15 @@ namespace FluentAllocation.Persistence.Services
 
         // === load and save ===
 
-        // an unknown theme in the file falls back to the system one
+        // an unknown theme or alignment in the file falls back to the default
         public void LoadFromData(AppSettingsData data)
         {
             _appTheme = Enum.IsDefined(data.AppTheme) ? data.AppTheme : AppTheme.System;
+            _numberAlignment = Enum.IsDefined(data.NumberAlignment) ? data.NumberAlignment : NumberAlignment.Right;
             _recentProjects = data.RecentProjects.Where(item => !string.IsNullOrWhiteSpace(item.Path)).Take(RecentProjectLimit).ToList();
         }
 
-        public AppSettingsData ToData() => new AppSettingsData { AppTheme = _appTheme, RecentProjects = _recentProjects.ToList() };
+        public AppSettingsData ToData() => new AppSettingsData { AppTheme = _appTheme, NumberAlignment = _numberAlignment, RecentProjects = _recentProjects.ToList() };
 
         private void Save() => PersistenceService.Instance.SaveSettings(ToData());
     }

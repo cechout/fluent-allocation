@@ -7,8 +7,14 @@
 
     <Page.Resources>
         <ResourceDictionary>
-            <!--  the value tiles over the result, built in code: the name, the value and its unit  -->
+            <!--  the value tiles over the result, built in code: a card with the name, the value and its unit  -->
             <!--  (the brushes as theme resources in styles, so they follow the theme of the page)  -->
+            <Style x:Key="TileStyle" TargetType="Border">
+                <Setter Property="Background" Value="{ThemeResource CardBackgroundFillColorDefaultBrush}" />
+                <Setter Property="BorderBrush" Value="{ThemeResource CardStrokeColorDefaultBrush}" />
+                <Setter Property="BorderThickness" Value="1" />
+                <Setter Property="CornerRadius" Value="{ThemeResource ControlCornerRadius}" />
+            </Style>
             <Style
                 x:Key="TileLabelStyle"
                 BasedOn="{StaticResource CaptionTextBlockStyle}"
@@ -17,7 +23,7 @@
             </Style>
             <Style
                 x:Key="TileUnitStyle"
-                BasedOn="{StaticResource BodyLargeTextBlockStyle}"
+                BasedOn="{StaticResource BodyTextBlockStyle}"
                 TargetType="TextBlock">
                 <Setter Property="Foreground" Value="{ThemeResource TextFillColorSecondaryBrush}" />
             </Style>
@@ -785,13 +791,9 @@
                         Severity="{x:Bind ExportSeverity(ViewModel.ExportFailed), Mode=OneWay}"
                         Visibility="{x:Bind ViewModel.HasExportMessage, Mode=OneWay}" />
 
-                    <!--  facts: the value tiles, and the choices granted as a bar  -->
+                    <!--  facts: the value tiles side by side in equal shares, and the choices granted as a bar  -->
                     <StackPanel Visibility="{x:Bind ViewModel.HasResult, Mode=OneWay}">
-                        <controls:LegendWrapPanel
-                            x:Name="ResultTiles"
-                            Margin="{x:Bind GetFactInset(16)}"
-                            HorizontalSpacing="32"
-                            VerticalSpacing="8" />
+                        <Grid x:Name="ResultTiles" Margin="0,16,0,0" />
                         <controls:ChoiceBar
                             Title="Choices granted"
                             Margin="0,16,0,0"
