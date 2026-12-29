@@ -35,10 +35,10 @@ namespace FluentAllocation.Controls
         public const double MinColumnWidth = 64;
         public const double TextInset = 12; // the text of a cell from its left edge, as in the headers
         public const double TextSize = 12; // caption
-        // what a header needs beside its title, so a column that fits its content still shows title, arrow and menu:
-        // 4 margin, 8 padding, 6 and 12 for the sort arrow, 4 padding, 2 for the border, 28 menu, 4 margin, and 7 of room
-        // behind the arrow (first cut)
-        public const double HeaderChrome = 75;
+        // what a header needs beside its title, so a column that fits its content still shows title and arrow; the
+        // menu button takes the place of the arrow while it shows: 4 margin, 1 border and 8 padding before the title,
+        // then 5 of room, 28 menu and 4 margin (first cut)
+        public const double HeaderChrome = 50;
         // the text of the editor on the line of the cell text; first cut
         public static readonly Thickness EditorPadding = new(10, 8, 6, 3);
         public static readonly Thickness ChoicePadding = new(10, 8, 0, 4); // the same for the choice editor; first cut

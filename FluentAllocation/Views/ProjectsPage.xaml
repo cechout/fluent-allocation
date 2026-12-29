@@ -72,7 +72,7 @@
             <Border Width="4" />
         </TabView.TabStripHeader>
 
-        <!--  strip footer: a separator and the settings button, right after the add button  -->
+        <!--  strip footer: the settings button, right after the add button  -->
         <!--
             (the free part of the strip after them moves the window; the gap to the caption buttons keeps the 40 the
             Files app leaves there to drag the window)
@@ -85,15 +85,6 @@
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition x:Name="CaptionGapColumn" Width="0" />
                 </Grid.ColumnDefinitions>
-
-                <!--  separator: the line between the tabs, centered on the 24 high buttons that sit 3 above the foot  -->
-                <!--  (right against the add button and the settings button, with no gap)  -->
-                <Border
-                    Width="1"
-                    Height="16"
-                    Margin="0,0,0,7"
-                    VerticalAlignment="Bottom"
-                    Background="{ThemeResource TabViewItemSeparator}" />
 
                 <!--  settings button  -->
                 <Button

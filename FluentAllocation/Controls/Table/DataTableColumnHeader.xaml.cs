@@ -62,7 +62,6 @@ namespace FluentAllocation.Controls
             Title.Text = Column.Header;
             AutomationProperties.SetName(SortButton, $"Sort by {Column.Header}");
             AutomationProperties.SetName(MenuButton, $"{Column.Header} options");
-            SortIcon.Visibility = Column.SortDirection == TableSortDirection.None ? Visibility.Collapsed : Visibility.Visible;
             SortIcon.Glyph = Column.SortDirection == TableSortDirection.Descending ? "\uE74B" : "\uE74A"; // down, up
             MenuIcon.Visibility = Column.IsFiltered ? Visibility.Collapsed : Visibility.Visible;
             FilterIcon.Visibility = Column.IsFiltered ? Visibility.Visible : Visibility.Collapsed;
@@ -76,7 +75,16 @@ namespace FluentAllocation.Controls
         {
             bool shown = !_owner.LabelsOnly && RenameBox.Visibility == Visibility.Collapsed && (_pointerIn || _menuOpen || Column.IsFiltered);
             MenuButton.Visibility = shown ? Visibility.Visible : Visibility.Collapsed;
-            SortButton.Margin = new Thickness(4, 0, shown ? 0 : 4, 0);
+
+            // a column that fits its content is as narrow as its title and arrow, so the menu button lies over the
+            // place of the arrow and the arrow gives way; any other column gives the menu button its own room
+            bool overlays = Column.FitsContent;
+            Grid.SetColumn(MenuButton, overlays ? 0 : 1);
+            Grid.SetColumnSpan(MenuButton, overlays ? 2 : 1);
+            MenuButton.HorizontalAlignment = overlays ? HorizontalAlignment.Right : HorizontalAlignment.Stretch;
+            SortButton.Margin = new Thickness(4, 0, shown && !overlays ? 0 : 4, 0);
+            bool sorted = Column.SortDirection != TableSortDirection.None;
+            SortIcon.Visibility = sorted && !(shown && overlays) ? Visibility.Visible : Visibility.Collapsed;
         }
 
         private void Header_PointerEntered(object sender, PointerRoutedEventArgs e)

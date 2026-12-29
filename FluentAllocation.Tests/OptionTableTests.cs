@@ -49,10 +49,10 @@ namespace FluentAllocation.Tests
             Assert.Equal(1, music.Share);
             Assert.Equal(new[] { 1, 1 }, music.Parts.Where(part => part.Kind >= 0).Select(part => part.Count));
             Assert.Empty(music.Overflow);
-            Assert.Equal("2 of 3", options.SeatsNeededText);
-            Assert.Equal(new[] { new ChoicePart("Needed", 2, 0), new ChoicePart("To spare", 1, ChoicePart.NotAllocated) }, options.SeatParts);
+            Assert.Equal("2 of 3 available seats", options.SeatsNeededText);
+            Assert.Equal(new[] { new ChoicePart("Needed", 2, ChoicePart.Covered), new ChoicePart("To spare", 1, ChoicePart.NotAllocated) }, options.SeatParts);
             Assert.Empty(options.SeatOverflow);
-            Assert.False(options.HasCrowdedText);
+            Assert.False(options.HasCrowded);
 
             // with no seat left in Art its one first wish is too many and goes into the bar past the capacity
             options.Table.Rows[0].Cells[2].Text = "0";
@@ -60,13 +60,14 @@ namespace FluentAllocation.Tests
             Assert.Equal("1 / 0", art.Text);
             Assert.Equal(0, art.Parts.Sum(part => part.Count));
             Assert.Equal(new[] { 1 }, art.Overflow.Select(part => part.Count));
-            Assert.Equal("Wished first beyond capacity: 1 of 2 options\nArt: 1 first wish for 0 seats", options.CrowdedText);
+            Assert.Equal("1 of 2 options", options.CrowdedCountText);
+            Assert.Equal(new[] { new CrowdedOption("Art", "1 first wish for 0 seats") }, options.Crowded);
 
             // two options each make 4 needed for 2 seats
             project.OptionsPerParticipant = 2;
 
-            Assert.Equal("4 of 2", options.SeatsNeededText);
-            Assert.Equal(new[] { new ChoicePart("Covered", 2, 0) }, options.SeatParts);
+            Assert.Equal("4 of 2 available seats", options.SeatsNeededText);
+            Assert.Equal(new[] { new ChoicePart("Covered", 2, ChoicePart.Covered) }, options.SeatParts);
             Assert.Equal(new[] { new ChoicePart("Missing", 2, ChoicePart.Missing) }, options.SeatOverflow);
         }
 

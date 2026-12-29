@@ -26,6 +26,7 @@ namespace FluentAllocation.Views
         // === fields ===
 
         // the run below the separator, which stays in place while the settings scroll; a first cut
+        private const double CrowdedNameMaxWidth = 320; // a long option name ends in the ellipsis; first cut
         private const double RunAreaHeight = 72; // 16 + a 40 high button + 16, the page padding
 
         private const double SearchGap = 8; // between a command bar and its search box
@@ -117,12 +118,22 @@ namespace FluentAllocation.Views
             {
                 if (e.PropertyName == nameof(ResultViewModel.Tiles)) ShowTiles();
             };
+            ViewModel.OptionTable.PropertyChanged += (_, e) =>
+            {
+                if (e.PropertyName == nameof(OptionTableViewModel.Crowded)) ShowCrowded();
+            };
             ShowTiles();
+            ShowCrowded();
             ShowStep(ViewModel.SelectedTabIndex);
         }
 
 
         // === function bindings ===
+
+        // the crowded options on the insets of the status row of the bar above them (7.4, a graph title), a section gap
+        // under its legend; first cut
+        private Thickness GetCrowdedMargin() => new(7.4, 16, 7.4, 0);
+        private double GetCrowdedColumnGap() => 24;
 
         public InfoBarSeverity ExportSeverity(bool failed) => failed ? InfoBarSeverity.Error : InfoBarSeverity.Success;
 
@@ -309,6 +320,31 @@ namespace FluentAllocation.Views
             var item = new RadioMenuFlyoutItem { Text = text, GroupName = "GroupBy", IsChecked = table.GroupColumn == column };
             item.Click += (_, _) => table.GroupColumn = column;
             return item;
+        }
+
+        // one row per crowded option, the names in one column so the details start on one line
+        private void ShowCrowded()
+        {
+            IReadOnlyList<CrowdedOption> crowded = ViewModel.OptionTable.Crowded;
+            CrowdedRows.Children.Clear();
+            CrowdedRows.RowDefinitions.Clear();
+            if (CrowdedRows.ColumnDefinitions.Count == 0)
+            {
+                CrowdedRows.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+                CrowdedRows.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            }
+            var detailStyle = (Style)Resources["CrowdedDetailStyle"];
+            for (int index = 0; index < crowded.Count; index++)
+            {
+                CrowdedRows.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+                var name = new TextBlock { Text = crowded[index].Name, TextTrimming = TextTrimming.CharacterEllipsis, MaxWidth = CrowdedNameMaxWidth };
+                var detail = new TextBlock { Text = crowded[index].Detail, Style = detailStyle };
+                Grid.SetRow(name, index);
+                Grid.SetRow(detail, index);
+                Grid.SetColumn(detail, 1);
+                CrowdedRows.Children.Add(name);
+                CrowdedRows.Children.Add(detail);
+            }
         }
 
         private static void FollowGroupColumn(TableModel table, Action update)

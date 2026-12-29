@@ -31,6 +31,13 @@
                 TargetType="TextBlock">
                 <Setter Property="Foreground" Value="{ThemeResource TextFillColorSecondaryBrush}" />
             </Style>
+            <!--  the detail of a crowded option, secondary  -->
+            <Style
+                x:Key="CrowdedDetailStyle"
+                BasedOn="{StaticResource BodyTextBlockStyle}"
+                TargetType="TextBlock">
+                <Setter Property="Foreground" Value="{ThemeResource TextFillColorSecondaryBrush}" />
+            </Style>
             <!--  a value that says enough or not enough, in the success or the critical color  -->
             <Style
                 x:Key="TileValueEnoughStyle"
@@ -592,12 +599,27 @@
                         Overflow="{x:Bind ViewModel.OptionTable.SeatOverflow, Mode=OneWay}"
                         Parts="{x:Bind ViewModel.OptionTable.SeatParts, Mode=OneWay}"
                         TotalText="{x:Bind ViewModel.OptionTable.SeatsNeededText, Mode=OneWay}" />
-                    <TextBlock
-                        Margin="4,8,4,0"
-                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                        Text="{x:Bind ViewModel.OptionTable.CrowdedText, Mode=OneWay}"
-                        TextWrapping="Wrap"
-                        Visibility="{x:Bind ViewModel.OptionTable.HasCrowdedText, Mode=OneWay}" />
+
+                    <!--  crowded: a head like the status row of the bar, the options under it in two aligned columns  -->
+                    <!--  (the name primary, how far it is over secondary; the rows built in code)  -->
+                    <StackPanel
+                        Margin="{x:Bind GetCrowdedMargin()}"
+                        Spacing="4"
+                        Visibility="{x:Bind ViewModel.OptionTable.HasCrowded, Mode=OneWay}">
+                        <Grid>
+                            <TextBlock Style="{StaticResource CaptionTextBlockStyle}" Text="Wished first beyond capacity" />
+                            <TextBlock
+                                HorizontalAlignment="Right"
+                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                Style="{StaticResource CaptionTextBlockStyle}"
+                                Text="{x:Bind ViewModel.OptionTable.CrowdedCountText, Mode=OneWay}"
+                                Typography.NumeralAlignment="Tabular" />
+                        </Grid>
+                        <Grid
+                            x:Name="CrowdedRows"
+                            ColumnSpacing="{x:Bind GetCrowdedColumnGap()}"
+                            RowSpacing="2" />
+                    </StackPanel>
 
                     <!--  (a full width line between the demand and the settings, two parts of another kind)  -->
                     <Rectangle
