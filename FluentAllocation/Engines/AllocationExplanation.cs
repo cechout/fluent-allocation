@@ -1,12 +1,22 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using FluentAllocation.Models;
 
 namespace FluentAllocation.Engines
 {
-    // one line of why: the wish ("1st Week 30") and what came of it ("full")
-    public sealed record ReasonLine(string Label, string Status)
+    public enum ReasonKind
+    {
+        Granted, // the wish or a free seat was given
+        Missed, // full, or not drawn
+        Unused, // not needed any more
+        Short // the options still missing
+    }
+
+    // one line of why: the wish ("1st Week 30") and what came of it ("full"), with the number of the wish ("1", empty
+    // for a free seat or what is missing) and its title on their own for a box per wish
+    public sealed record ReasonLine(string Label, string Status, string Number, string Title, ReasonKind Kind)
     {
         public string Text => $"{Label}: {Status}";
     }
@@ -47,14 +57,21 @@ namespace FluentAllocation.Engines
             {
                 if (!options.TryGetValue(wishes[rank], out Option? option)) continue;
                 DrawEntry? last = own.LastOrDefault(entry => entry.Rank == rank);
-                lines.Add(new ReasonLine($"{Ordinal(rank + 1)} {option.Name.Text}", Status(last)));
+                ReasonKind kind = last?.Outcome switch
+                {
+                    DrawOutcome.Granted or DrawOutcome.Drawn => ReasonKind.Granted,
+                    DrawOutcome.Full or DrawOutcome.NotDrawn => ReasonKind.Missed,
+                    _ => ReasonKind.Unused
+                };
+                lines.Add(new ReasonLine($"{Ordinal(rank + 1)} {option.Name.Text}", Status(last), (rank + 1).ToString(CultureInfo.CurrentCulture), option.Name.Text, kind));
             }
 
             foreach (DrawEntry free in own.Where(entry => entry.Outcome == DrawOutcome.FreeSeat))
-                lines.Add(new ReasonLine($"Free seat {free.Option.Name.Text}", "drawn"));
+                lines.Add(new ReasonLine($"Free seat {free.Option.Name.Text}", "drawn", string.Empty, free.Option.Name.Text, ReasonKind.Granted));
 
             int missing = needed - run.Assignments[participant].Count;
-            if (missing > 0) lines.Add(new ReasonLine("Short", missing == 1 ? "1 option missing" : $"{missing} options missing"));
+            string missingText = missing == 1 ? "1 option missing" : $"{missing} options missing";
+            if (missing > 0) lines.Add(new ReasonLine("Short", missingText, string.Empty, missingText, ReasonKind.Short));
             return lines;
         }
 

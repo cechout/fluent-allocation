@@ -15,6 +15,8 @@ namespace FluentAllocation.Controls
         private readonly DataTable _owner;
         private (TableColumn? Column, TableSortDirection Direction) _sortBefore; // the sort before a double click
         private long _lastClick = long.MinValue / 2;
+        private bool _pointerIn; // the pointer is over the header
+        private bool _menuOpen;
 
         private const long DoubleClickTime = 500; // ms, the Windows default
 
@@ -33,14 +35,9 @@ namespace FluentAllocation.Controls
             Grip.Ended = owner.EndResize;
             Grip.Visibility = owner.CanResize(index) && !owner.LabelsOnly ? Visibility.Visible : Visibility.Collapsed;
 
-            // under the header over all groups the title is a label: in place, but with no button and no menu
-            if (owner.LabelsOnly)
-            {
-                SortButton.IsHitTestVisible = false;
-                MenuButton.Opacity = 0;
-                MenuButton.IsHitTestVisible = false;
-                AutomationProperties.SetAccessibilityView(MenuButton, Microsoft.UI.Xaml.Automation.Peers.AccessibilityView.Raw);
-            }
+            // under the header over all groups the title is a label: in place, but with no button and no menu, so it
+            // always takes the whole width
+            if (owner.LabelsOnly) SortButton.IsHitTestVisible = false;
             // the Unloaded of an old place can arrive after the Loaded of a new one (the table moving into its expander
             // as a file opens), so subscribe at most once and drop the handler only while really not loaded
             Loaded += (_, _) =>
@@ -69,7 +66,29 @@ namespace FluentAllocation.Controls
             SortIcon.Glyph = Column.SortDirection == TableSortDirection.Descending ? "\uE74B" : "\uE74A"; // down, up
             MenuIcon.Visibility = Column.IsFiltered ? Visibility.Collapsed : Visibility.Visible;
             FilterIcon.Visibility = Column.IsFiltered ? Visibility.Visible : Visibility.Collapsed;
+            UpdateMenuButton();
             SortPanel.InvalidateMeasure(); // the panel sizes the title by the arrow
+        }
+
+        // the menu button shows while the pointer is in the header or its menu is open, and stays while the column is
+        // filtered, so a filter that is on is always seen
+        private void UpdateMenuButton()
+        {
+            bool shown = !_owner.LabelsOnly && RenameBox.Visibility == Visibility.Collapsed && (_pointerIn || _menuOpen || Column.IsFiltered);
+            MenuButton.Visibility = shown ? Visibility.Visible : Visibility.Collapsed;
+            SortButton.Margin = new Thickness(4, 0, shown ? 0 : 4, 0);
+        }
+
+        private void Header_PointerEntered(object sender, PointerRoutedEventArgs e)
+        {
+            _pointerIn = true;
+            UpdateMenuButton();
+        }
+
+        private void Header_PointerExited(object sender, PointerRoutedEventArgs e)
+        {
+            _pointerIn = false;
+            UpdateMenuButton();
         }
 
         // the first click of a pair remembers the sort, so a double click that renames can put it back
@@ -131,11 +150,20 @@ namespace FluentAllocation.Controls
             RenameProblem.IsOpen = false;
             RenameBox.Visibility = Visibility.Collapsed;
             SortButton.Visibility = Visibility.Visible;
-            MenuButton.Visibility = Visibility.Visible;
+            UpdateMenuButton();
             _owner.FocusTable();
         }
 
-        private void MenuButton_Click(object sender, RoutedEventArgs e) => _owner.ShowColumnMenu(Column, MenuButton, this);
+        private void MenuButton_Click(object sender, RoutedEventArgs e)
+        {
+            if (_owner.ShowColumnMenu(Column, MenuButton, this) is not MenuFlyout menu) return;
+            _menuOpen = true;
+            menu.Closed += (_, _) =>
+            {
+                _menuOpen = false;
+                UpdateMenuButton();
+            };
+        }
 
         private void UpdateTitleTip() => ToolTipService.SetToolTip(SortButton, Title.IsTextTrimmed ? Title.Text : null);
     }

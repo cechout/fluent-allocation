@@ -24,7 +24,8 @@ namespace FluentAllocation.ViewModels
     }
 
     // a value tile over the result: its name, the value, and its unit in secondary text
-    public sealed record ResultTile(string Label, string Value, string Unit);
+    // Enough colors the value green or red, null leaves it plain
+    public sealed record ResultTile(string Label, string Value, string Unit, bool? Enough = null);
 
     // why one participant got what they got, for the reasons beside the result: the name, "Id 3 · lottery number 7",
     // and one line per wish
@@ -124,6 +125,22 @@ namespace FluentAllocation.ViewModels
         // by Id, for every participant of the run
         private readonly Dictionary<int, ParticipantReasons> _reasons = [];
 
+        // the seed of the run, to copy
+        [ObservableProperty]
+        [NotifyPropertyChangedFor(nameof(HasSeed))]
+        public partial string SeedText { get; private set; } = string.Empty;
+
+        public bool HasSeed => SeedText.Length > 0;
+
+        // someone got fewer options than they need
+        [ObservableProperty]
+        public partial bool HasProblems { get; private set; }
+
+        private HashSet<int> _shortIds = [];
+
+        // ticks every participant who got fewer options than they need, and only them
+        public void SelectProblems() => ParticipantTable.SetChecked(ParticipantTable.Rows.Select(row => (row, _shortIds.Contains(IdOf(row)))));
+
 
         // === showing ===
 
@@ -142,7 +159,9 @@ namespace FluentAllocation.ViewModels
                 OptionTable.SetRows([]);
                 Tiles = [];
                 Choices = [];
-                ChoicesTotalText = RunText = string.Empty;
+                ChoicesTotalText = RunText = SeedText = string.Empty;
+                _shortIds = [];
+                HasProblems = false;
                 return;
             }
 
@@ -165,6 +184,7 @@ namespace FluentAllocation.ViewModels
 
             string procedure = result.LotteryNumbers != null ? "Lottery number" : "Rank by rank";
             RunText = saved.Seed is int seed ? $"{procedure}, seed {seed.ToString(CultureInfo.CurrentCulture)}" : procedure;
+            SeedText = saved.Seed is int copied ? copied.ToString(CultureInfo.InvariantCulture) : string.Empty;
         }
 
         // run is the run again with its seed, which tells why; null when it no longer comes out as stored
@@ -235,7 +255,9 @@ namespace FluentAllocation.ViewModels
 
             // the rows ticked before an edit stay ticked; a fresh result ticks those who got less than they need, so
             // their reasons show at once
-            if (tickShort) ticked = [.. result.Unallocated.Select(participant => participant.Id)];
+            _shortIds = [.. result.Unallocated.Select(participant => participant.Id)];
+            HasProblems = _shortIds.Count > 0;
+            if (tickShort) ticked = [.. _shortIds];
             if (ticked.Count > 0) ParticipantTable.SetChecked(ParticipantTable.Rows.Where(row => ticked.Contains(IdOf(row))).Select(row => (row, true)));
             UpdateReasons();
         }

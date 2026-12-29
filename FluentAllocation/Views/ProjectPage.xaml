@@ -31,6 +31,19 @@
                 TargetType="TextBlock">
                 <Setter Property="Foreground" Value="{ThemeResource TextFillColorSecondaryBrush}" />
             </Style>
+            <!--  a value that says enough or not enough, in the success or the critical color  -->
+            <Style
+                x:Key="TileValueEnoughStyle"
+                BasedOn="{StaticResource SubtitleTextBlockStyle}"
+                TargetType="TextBlock">
+                <Setter Property="Foreground" Value="{ThemeResource SystemFillColorSuccessBrush}" />
+            </Style>
+            <Style
+                x:Key="TileValueShortStyle"
+                BasedOn="{StaticResource SubtitleTextBlockStyle}"
+                TargetType="TextBlock">
+                <Setter Property="Foreground" Value="{ThemeResource SystemFillColorCriticalBrush}" />
+            </Style>
 
             <!--  command bars of the tables: no fill and no frame, also while open  -->
             <StaticResource x:Key="CommandBarBackground" ResourceKey="SubtleFillColorTransparentBrush" />
@@ -678,10 +691,9 @@
                                 x:Name="FixedSeedBox"
                                 MinWidth="150"
                                 AutomationProperties.Name="Seed"
-                                IsEnabled="{x:Bind ViewModel.IsFormEnabled, Mode=OneWay}"
+                                IsEnabled="{x:Bind Both(ViewModel.IsFormEnabled, ViewModel.UseFixedSeed), Mode=OneWay}"
                                 Minimum="0"
-                                Value="{x:Bind ViewModel.FixedSeed, Mode=TwoWay}"
-                                Visibility="{x:Bind ViewModel.UseFixedSeed, Mode=OneWay}" />
+                                Value="{x:Bind ViewModel.FixedSeed, Mode=TwoWay}" />
                             <ToggleSwitch
                                 AutomationProperties.Name="Fixed seed"
                                 IsEnabled="{x:Bind ViewModel.IsFormEnabled, Mode=OneWay}"
@@ -941,7 +953,7 @@
                 </StackPanel>
             </ScrollViewer>
 
-            <!--  foot: the count of the view and how the run drew  -->
+            <!--  foot: the counts and how the run drew on the left, its seed to copy, the ticks of the problems on the right  -->
             <Border
                 Grid.Row="3"
                 Padding="16,1,16,1"
@@ -951,7 +963,9 @@
                 <Grid MinHeight="{ThemeResource AppBarThemeCompactHeight}" ColumnSpacing="16">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="Auto" />
                         <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
                     <TextBlock
                         VerticalAlignment="Center"
@@ -963,8 +977,53 @@
                         VerticalAlignment="Center"
                         Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                         Style="{StaticResource CaptionTextBlockStyle}"
-                        Text="{x:Bind ViewModel.Result.RunText, Mode=OneWay}"
-                        TextTrimming="CharacterEllipsis" />
+                        Text="{x:Bind ViewModel.Result.ParticipantTable.CheckedText, Mode=OneWay}"
+                        Visibility="{x:Bind ViewModel.Result.IsParticipantView, Mode=OneWay}" />
+
+                    <!--  how the run drew, and a flat button that copies its seed and shows a check for a moment  -->
+                    <StackPanel
+                        Grid.Column="2"
+                        VerticalAlignment="Center"
+                        Orientation="Horizontal"
+                        Spacing="4">
+                        <TextBlock
+                            VerticalAlignment="Center"
+                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                            Style="{StaticResource CaptionTextBlockStyle}"
+                            Text="{x:Bind ViewModel.Result.RunText, Mode=OneWay}" />
+                        <Button
+                            x:Name="CopySeedButton"
+                            Width="32"
+                            Height="32"
+                            Padding="0"
+                            AutomationProperties.Name="Copy the seed"
+                            Click="CopySeed_Click"
+                            Style="{StaticResource SubtleButtonStyle}"
+                            ToolTipService.ToolTip="Copy the seed"
+                            Visibility="{x:Bind ViewModel.Result.HasSeed, Mode=OneWay}">
+                            <FontIcon
+                                x:Name="CopySeedIcon"
+                                FontSize="14"
+                                Glyph="&#xE8C8;" />
+                        </Button>
+                    </StackPanel>
+
+                    <CommandBar
+                        Grid.Column="3"
+                        VerticalAlignment="Center"
+                        DefaultLabelPosition="Right"
+                        IsDynamicOverflowEnabled="False"
+                        Visibility="{x:Bind ViewModel.Result.IsParticipantView, Mode=OneWay}">
+                        <AppBarButton
+                            Click="SelectProblems_Click"
+                            IsEnabled="{x:Bind ViewModel.Result.HasProblems, Mode=OneWay}"
+                            Label="Select problems"
+                            ToolTipService.ToolTip="Tick every participant who got fewer options than they need">
+                            <AppBarButton.Icon>
+                                <FontIcon Glyph="&#xE7BA;" />
+                            </AppBarButton.Icon>
+                        </AppBarButton>
+                    </CommandBar>
                 </Grid>
             </Border>
 
@@ -993,7 +1052,7 @@
                             </ItemsRepeater.Layout>
                             <ItemsRepeater.ItemTemplate>
                                 <DataTemplate x:DataType="vm:ParticipantReasons">
-                                    <StackPanel Spacing="12">
+                                    <StackPanel Spacing="8">
                                         <!--  who: the name, the Id and the lottery number  -->
                                         <StackPanel Spacing="2">
                                             <TextBlock
@@ -1006,24 +1065,14 @@
                                                 Text="{x:Bind Meta}"
                                                 TextWrapping="Wrap" />
                                         </StackPanel>
-                                        <!--  why: every wish as a fact, its name above what came of it  -->
+                                        <!--  why: every wish as a box like a cell of the table, green when given, red when missed  -->
                                         <ItemsRepeater ItemsSource="{x:Bind Lines}">
                                             <ItemsRepeater.Layout>
-                                                <StackLayout Spacing="12" />
+                                                <StackLayout Spacing="8" />
                                             </ItemsRepeater.Layout>
                                             <ItemsRepeater.ItemTemplate>
                                                 <DataTemplate x:DataType="engines:ReasonLine">
-                                                    <StackPanel Spacing="2">
-                                                        <TextBlock
-                                                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                                            Style="{ThemeResource CaptionTextBlockStyle}"
-                                                            Text="{x:Bind Label}"
-                                                            TextWrapping="Wrap" />
-                                                        <TextBlock
-                                                            Style="{ThemeResource BodyTextBlockStyle}"
-                                                            Text="{x:Bind Status}"
-                                                            TextWrapping="Wrap" />
-                                                    </StackPanel>
+                                                    <controls:ReasonBox Line="{x:Bind}" />
                                                 </DataTemplate>
                                             </ItemsRepeater.ItemTemplate>
                                         </ItemsRepeater>

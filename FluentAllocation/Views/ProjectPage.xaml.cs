@@ -34,6 +34,8 @@ namespace FluentAllocation.Views
         private const double ReasonsStartWidth = 280;
         private const double ReasonsMinWidth = 200;
         private const double ReasonsMaxShare = 0.5; // of the result step
+
+        private const int CopiedCheckTime = 1500; // ms the copy button shows its check; first cut
         private const double FactInset = 7.4; // the hint before a first run, on the title of the choice bar
 
         // the value tiles over the result, as the mockup draws them; a first cut
@@ -139,6 +141,8 @@ namespace FluentAllocation.Views
         public Thickness GetFactInset(double top) => new(FactInset, top, 0, 0);
 
         public Visibility ResultTableVisibility(bool hasResult, bool isView) => hasResult && isView ? Visibility.Visible : Visibility.Collapsed;
+
+        public bool Both(bool first, bool second) => first && second;
 
         public Visibility ReasonsVisibility(bool hasResult, bool isParticipantView, bool shows) => hasResult && isParticipantView && shows ? Visibility.Visible : Visibility.Collapsed;
 
@@ -253,6 +257,19 @@ namespace FluentAllocation.Views
         private void OptionTools_SizeChanged(object sender, SizeChangedEventArgs e) => _optionOverflow.Update();
 
         private void ResultTools_SizeChanged(object sender, SizeChangedEventArgs e) => _resultOverflow.Update();
+
+        // the seed of the run to the clipboard; the button shows a check for a moment, as a copy button does
+        private async void CopySeed_Click(object sender, RoutedEventArgs e)
+        {
+            var package = new Windows.ApplicationModel.DataTransfer.DataPackage();
+            package.SetText(ViewModel.Result.SeedText);
+            Windows.ApplicationModel.DataTransfer.Clipboard.SetContent(package);
+            CopySeedIcon.Glyph = "\uE73E"; // check
+            await System.Threading.Tasks.Task.Delay(CopiedCheckTime);
+            CopySeedIcon.Glyph = "\uE8C8"; // copy
+        }
+
+        private void SelectProblems_Click(object sender, RoutedEventArgs e) => ViewModel.Result.SelectProblems();
 
         // a narrower window takes the reasons down with it, never past half the step
         private void ResultPanel_SizeChanged(object sender, SizeChangedEventArgs e) => ReasonsPane.Width = ClampReasons(ReasonsPane.Width);
@@ -378,7 +395,13 @@ namespace FluentAllocation.Views
                 var value = new Grid { ColumnSpacing = 4 };
                 value.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
                 value.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-                value.Children.Add(new TextBlock { Style = subtitle, Text = tile.Value, VerticalAlignment = VerticalAlignment.Bottom });
+                Style valueStyle = tile.Enough switch
+                {
+                    true => (Style)Resources["TileValueEnoughStyle"],
+                    false => (Style)Resources["TileValueShortStyle"],
+                    null => subtitle
+                };
+                value.Children.Add(new TextBlock { Style = valueStyle, Text = tile.Value, VerticalAlignment = VerticalAlignment.Bottom });
                 if (tile.Unit.Length > 0)
                 {
                     var unitText = new TextBlock

@@ -3,6 +3,7 @@ using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 using ClosedXML.Excel;
+using FluentAllocation.Engines;
 using FluentAllocation.Models;
 using FluentAllocation.Persistence.Services;
 using FluentAllocation.Services;
@@ -296,12 +297,20 @@ namespace FluentAllocation.Tests
             ParticipantReasons reasons = Assert.Single(_project.Result.Reasons);
             Assert.Equal(loser.Cells[1].Text, reasons.Name);
             Assert.Equal(new[] { "1st Art: full", "Short: 1 option missing" }, reasons.Lines.Select(line => line.Text));
+            Assert.Equal(new[] { ReasonKind.Missed, ReasonKind.Short }, reasons.Lines.Select(line => line.Kind));
+            Assert.Equal("1", _project.Result.SeedText);
+            Assert.True(_project.Result.HasProblems);
 
             // every ticked row shows, in the order of the table, and none shows the hint
             _project.Result.ParticipantTable.CheckAll(true);
             Assert.Equal(new[] { "Ada", "Ben" }, _project.Result.Reasons.Select(item => item.Name));
             _project.Result.ParticipantTable.CheckAll(false);
             Assert.True(_project.Result.HasNoReasons);
+
+            // the button at the foot ticks the problems again, and only them
+            _project.Result.ParticipantTable.CheckAll(true);
+            _project.Result.SelectProblems();
+            Assert.Equal(loser.Cells[1].Text, Assert.Single(_project.Result.Reasons).Name);
         }
 
         [Fact]

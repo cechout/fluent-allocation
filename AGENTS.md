@@ -81,6 +81,8 @@ FluentAllocation/
 ├── Controls/     SheetPreview, a few rows of a worksheet drawn in XAML for the import dialog, laid out by SheetGrid;
 │                 CommandBarOverflow, which moves the commands of a bar into its "more" menu as the room shrinks;
 │                 SettingsExpanderRepaintFix, which redraws the items of an expander a quick collapse left blank;
+│   ├── Reasons/  ReasonBox, one wish of a participant beside the result as a box like a table cell, green when
+│   │             given and red when missed
 │   ├── ChoiceBar/ ChoiceBar, the places of a result split by the wish they were granted for, drawn like a graph
 │   │             card with a colored legend under it; ChoiceBarParts draws the parts, also into a bar cell of a table
 │   └── Table/    DataTable, the editable table of the app: its rows, cells and column headers, the filter flyout

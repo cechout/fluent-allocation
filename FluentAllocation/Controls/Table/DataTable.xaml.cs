@@ -486,6 +486,7 @@ namespace FluentAllocation.Controls
         // click on empty space does in File Explorer (a button keeps them, so Delete still has its rows)
         private void Root_PointerPressed(object sender, PointerRoutedEventArgs e)
         {
+            if (!IsPrimaryPress(e)) return;
             bool onControl = false;
             for (DependencyObject? element = e.OriginalSource as DependencyObject; element != null; element = VisualTreeHelper.GetParent(element))
             {
@@ -497,6 +498,10 @@ namespace FluentAllocation.Controls
             CommitEdit(refocus: false); // the press gave the focus to what it hit
             ClearCurrent();
         }
+
+        // only the left button of a mouse marks and ticks; the middle and the right one leave the ticks as they are
+        private bool IsPrimaryPress(PointerRoutedEventArgs e) =>
+            e.Pointer.PointerDeviceType != Microsoft.UI.Input.PointerDeviceType.Mouse || e.GetCurrentPoint(this).Properties.IsLeftButtonPressed;
 
         // the cell under a point of the rows; column -1 is the check column, row past the end means no row
         private (int Row, int Column) HitTest(Point point)
@@ -514,7 +519,7 @@ namespace FluentAllocation.Controls
 
         private void Body_PointerPressed(object sender, PointerRoutedEventArgs e)
         {
-            if (_model == null) return;
+            if (_model == null || !IsPrimaryPress(e)) return;
             (int row, int column) = HitTest(e.GetCurrentPoint(Body).Position);
             if (row < 0 || row >= RowCount) return;
 
@@ -1185,9 +1190,9 @@ namespace FluentAllocation.Controls
         // opens the column menu: sort, filter and hide, from the button at the right of a header;
         // constrained to the window, since a menu in a popup window of its own shows the busy cursor until the pointer
         // moves
-        public void ShowColumnMenu(TableColumn column, FrameworkElement button, FrameworkElement header)
+        public MenuFlyout? ShowColumnMenu(TableColumn column, FrameworkElement button, FrameworkElement header)
         {
-            if (_model == null) return;
+            if (_model == null) return null;
             CommitEdit();
             TableModel model = _model;
 
@@ -1205,6 +1210,7 @@ namespace FluentAllocation.Controls
             if (rename) menu.Items.Add(Item("Rename", "\uE8AC", ((DataTableColumnHeader)header).BeginRename));
             if (remove) menu.Items.Add(Item("Remove column", "\uE74D", () => model.Remove?.Invoke(column)));
             menu.ShowAt(button, new FlyoutShowOptions { Placement = FlyoutPlacementMode.BottomEdgeAlignedRight });
+            return menu;
         }
 
         private void ShowFilter(TableColumn column, FrameworkElement header)

@@ -227,7 +227,7 @@ namespace FluentAllocation.ViewModels
             DemandTiles = new ResultTile[]
             {
                 new("Seats in total", Number(seats), $"in {Count(Table.Rows.Count, "option")}"),
-                new("Seats needed", Number(needed), _neededEach == 1 ? $"for {Count(participants, "participant")}" : $"{Count(participants, "participant")} \u00D7 {Number(_neededEach)}"),
+                new("Seats needed", Number(needed), _neededEach == 1 ? $"for {Count(participants, "participant")}" : $"{Count(participants, "participant")} \u00D7 {Number(_neededEach)}", seats >= needed),
                 seats >= needed ? new("Seats to spare", Number(seats - needed), string.Empty) : new("Seats missing", Number(needed - seats), string.Empty)
             };
 

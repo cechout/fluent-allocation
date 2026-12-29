@@ -20,27 +20,28 @@ namespace FluentAllocation.Controls
         private const byte AreaAlpha = 35; // the fill of a part, as the area under a graph
         private const byte EdgeAlpha = 204; // the line that closes a part off
 
-        // the colors after the first choice, which takes the accent; first cut
-        private static readonly Color[] LaterChoices =
+        // the colors of the choices from the first on, all close in perceived lightness and about as strong, so no
+        // part stands out; one value for both themes
+        private static readonly Color[] Choices =
         [
-            Color.FromArgb(255, 0x6B, 0x69, 0xD6), // indigo
-            Color.FromArgb(255, 0xF7, 0x63, 0x0C), // orange
-            Color.FromArgb(255, 0xB1, 0x46, 0xC2), // purple
-            Color.FromArgb(255, 0x10, 0x89, 0x3E), // green
-            Color.FromArgb(255, 0xE3, 0x00, 0x8C) // pink
+            Color.FromArgb(255, 0x58, 0xA8, 0xFE), // blue
+            Color.FromArgb(255, 0xBA, 0x93, 0xFB), // violet
+            Color.FromArgb(255, 0xEC, 0x78, 0x5B), // coral
+            Color.FromArgb(255, 0xE2, 0x74, 0xAB), // pink
+            Color.FromArgb(255, 0x4F, 0xCE, 0x74), // green
+            Color.FromArgb(255, 0x05, 0xB3, 0xC1), // teal
+            Color.FromArgb(255, 0xA9, 0xBD, 0x40) // lime
         ];
-        private static readonly Color FreeSeatColor = Color.FromArgb(255, 0xE8, 0xB0, 0x00); // yellow, set apart from the wishes and the empty track; first cut
+        private static readonly Color FreeSeatColor = Color.FromArgb(255, 0xE7, 0xAC, 0x2A); // amber, on the same lightness, set apart from the wishes
 
 
         // === colors ===
 
-        // the first choice in the accent as an accent fill has it in the theme, the later ones from the list, the
-        // drawn free seats yellow
+        // each choice from the list, the drawn free seats amber; the same in both themes
         public static Color ColorOf(int kind, bool isDark)
         {
-            if (kind == 0) return (Color)Application.Current.Resources[isDark ? "SystemAccentColorLight2" : "SystemAccentColorDark1"];
             if (kind == ChoicePart.FreeSeat) return FreeSeatColor;
-            return LaterChoices[Math.Max(0, kind - 1) % LaterChoices.Length];
+            return Choices[Math.Max(0, kind) % Choices.Length];
         }
 
         public static SolidColorBrush AreaBrush(Color color) => new(Color.FromArgb(AreaAlpha, color.R, color.G, color.B));
