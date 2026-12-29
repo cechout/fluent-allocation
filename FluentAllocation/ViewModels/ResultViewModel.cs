@@ -70,6 +70,7 @@ namespace FluentAllocation.ViewModels
                 new TableColumn("Free", 4, 1, isNumber: true)
             });
             ParticipantTable.TicksChanged += UpdateReasons;
+            OptionTable.TicksChanged += UpdateReasons;
         }
 
 
@@ -88,14 +89,15 @@ namespace FluentAllocation.ViewModels
         public partial bool HasResult { get; private set; }
 
         [ObservableProperty]
-        [NotifyPropertyChangedFor(nameof(IsParticipantView), nameof(IsOptionView), nameof(ViewLabel))]
+        [NotifyPropertyChangedFor(nameof(IsParticipantView), nameof(IsOptionView))]
         public partial ResultView View { get; set; }
 
         public bool IsParticipantView => View == ResultView.Participants;
 
         public bool IsOptionView => View == ResultView.Options;
 
-        public string ViewLabel => $"View: {View}";
+        partial void OnViewChanged(ResultView value) => UpdateReasons();
+
 
         [ObservableProperty]
         public partial IReadOnlyList<ResultTile> Tiles { get; private set; } = [];
@@ -116,11 +118,12 @@ namespace FluentAllocation.ViewModels
         [ObservableProperty]
         public partial bool DataChanged { get; private set; }
 
-        // the reasons beside the participants, shown or not
+        // the details beside the table, shown or not: the reasons of the ticked participants, or who got the ticked
+        // options
         [ObservableProperty]
         public partial bool ShowsReasons { get; set; } = true;
 
-        // the reasons of the ticked participants, in the order of the table
+        // the details of the ticked rows of the table shown, in its order
         [ObservableProperty]
         [NotifyPropertyChangedFor(nameof(HasNoReasons))]
         public partial IReadOnlyList<ParticipantReasons> Reasons { get; private set; } = [];
@@ -131,11 +134,13 @@ namespace FluentAllocation.ViewModels
         [ObservableProperty]
         public partial string ReasonsUnknownText { get; private set; } = string.Empty;
 
-        // what the empty reasons say
-        public string ReasonsHint => ReasonsUnknownText.Length > 0 ? ReasonsUnknownText : "Tick participants to see why they got what they got.";
+        // what the empty details say
+        public string ReasonsHint => IsOptionView ? "Tick options to see who got them."
+            : ReasonsUnknownText.Length > 0 ? ReasonsUnknownText : "Tick participants to see why they got what they got.";
 
-        // by Id, for every participant of the run
+        // by Id, for every participant of the run, and who got every option
         private readonly Dictionary<int, ParticipantReasons> _reasons = [];
+        private readonly Dictionary<int, ParticipantReasons> _takers = [];
 
         // the seed of the run, to copy
         [ObservableProperty]
@@ -182,6 +187,7 @@ namespace FluentAllocation.ViewModels
             if (project == null || saved == null)
             {
                 _reasons.Clear();
+                _takers.Clear();
                 ReasonsUnknownText = string.Empty;
                 ParticipantTable.SetRows([]);
                 OptionTable.SetRows([]);
@@ -277,7 +283,10 @@ namespace FluentAllocation.ViewModels
                     meta.Add(project.Result.SetByHand(again.Id).Count > 0
                         ? $"{now.ToString(CultureInfo.CurrentCulture)}/{Math.Max(needed, now).ToString(CultureInfo.CurrentCulture)}, changed by hand"
                         : AllocationExplanation.Summary(again, run, needed));
-                    _reasons[again.Id] = new ParticipantReasons(again.Name.Text, string.Join(" \u00B7 ", meta), AllocationExplanation.Lines(again, project.Rules, run, optionsById));
+                    // the wishes, then every option set by hand
+                    IEnumerable<ReasonLine> byHand = project.Result.SetByHand(again.Id).Where(optionsById.ContainsKey)
+                        .Select(id => new ReasonLine("Set by hand", optionsById[id].Name.Text, string.Empty, optionsById[id].Name.Text, ReasonKind.ByHand));
+                    _reasons[again.Id] = new ParticipantReasons(again.Name.Text, string.Join(" \u00B7 ", meta), [.. AllocationExplanation.Lines(again, project.Rules, run, optionsById), .. byHand]);
                 }
             }
             ReasonsUnknownText = run != null ? string.Empty : seeded
@@ -360,6 +369,27 @@ namespace FluentAllocation.ViewModels
             _crowdedIds = [.. input.Options.Where(option => seats[option].Count > Math.Max(0, option.Capacity)).Select(option => option.Id)];
             _options = [.. input.Options.Select(option => (option.Id, option.Name.Text, Math.Max(0, option.Capacity)))];
             _taken = input.Options.ToDictionary(option => option.Id, option => seats[option].Count);
+
+            // who got every option: their wish number and what it was, a pencil for one set by hand
+            _takers.Clear();
+            foreach (Option option in input.Options)
+            {
+                List<ReasonLine> lines = [];
+                foreach ((Participant participant, IReadOnlyList<Option> given) in result.Assignments)
+                {
+                    if (!given.Contains(option)) continue;
+                    if (_saved?.SetByHand(participant.Id).Contains(option.Id) == true)
+                    {
+                        lines.Add(new ReasonLine(participant.Name.Text, "set by hand", string.Empty, participant.Name.Text, ReasonKind.ByHand));
+                        continue;
+                    }
+                    int kind = kindOf(participant, option);
+                    string number = kind >= 0 ? (kind + 1).ToString(CultureInfo.CurrentCulture) : string.Empty;
+                    lines.Add(new ReasonLine(participant.Name.Text, ChoiceText(kind), number, participant.Name.Text, ReasonKind.Listed));
+                }
+                string meta = $"Id {option.Id.ToString(CultureInfo.CurrentCulture)} \u00B7 {seats[option].Count.ToString(CultureInfo.CurrentCulture)}/{Math.Max(0, option.Capacity).ToString(CultureInfo.CurrentCulture)}";
+                _takers[option.Id] = new ParticipantReasons(option.Name.Text, meta, lines);
+            }
             int largest = input.Options.Select(option => option.Capacity).DefaultIfEmpty(0).Max();
             string widest = input.Options.Select(Filled).OrderByDescending(text => text.Length).FirstOrDefault() ?? string.Empty;
 
@@ -455,7 +485,8 @@ namespace FluentAllocation.ViewModels
 
         private void UpdateReasons()
         {
-            Reasons = [.. ParticipantTable.Rows.Where(row => row.IsChecked).Select(row => _reasons.GetValueOrDefault(IdOf(row))).OfType<ParticipantReasons>()];
+            (TableModel table, Dictionary<int, ParticipantReasons> details) = IsOptionView ? (OptionTable, _takers) : (ParticipantTable, _reasons);
+            Reasons = [.. table.Rows.Where(row => row.IsChecked).Select(row => details.GetValueOrDefault(IdOf(row))).OfType<ParticipantReasons>()];
             OnPropertyChanged(nameof(ReasonsHint));
         }
 

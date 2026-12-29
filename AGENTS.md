@@ -83,7 +83,7 @@ FluentAllocation/
 │                 SettingsExpanderRepaintFix, which redraws the items of an expander a quick collapse left blank;
 │                 TileValuePanel, the value of a tile with its unit beside it or, when narrow, whole under it;
 │   ├── Reasons/  ReasonBox, one wish of a participant beside the result as a box like a table cell, green when
-│   │             given and red when missed
+│   │             given, red when missed, orange with a pencil for an option set by hand
 │   ├── ChoiceBar/ ChoiceBar, the places of a result split by the wish they were granted for, drawn like a graph
 │   │             card with a colored legend under it and what goes past the whole as a dashed bar beside it; ChoiceBarParts draws the parts, also into a bar cell of a table
 │   └── Table/    DataTable, the editable table of the app: its rows, cells and column headers, the filter flyout
@@ -123,10 +123,11 @@ FluentAllocation/
 │                 ResultViewModel (the value tiles, the choice bar and the participants or the options of the
 │                 last run, in tables only looked at but for the options of a participant, which are set by hand
 │                 there from a list that shows how full every option is and takes none that is full, with the
-│                 reasons of the ticked participants beside them),
+│                 details of the ticked rows beside them: why a participant got what they got, who got an option),
 │                 SettingsViewModel
 └── Views/        ProjectsPage (the tabs in the title bar), StartPage (the start of a new tab, its sections folding),
-                  ImportDialog, ProjectPage (Participants, Options, Lottery and Result in a selector bar), SettingsPage
+                  ImportDialog, ProjectPage (Participants, Options, Lottery and Result in a selector bar), SettingsPage;
+                  AccentAppBarButton, the brushes that make a bar button an accent button
 
 Kurszuteilung/
 ├── Classes/      the allocation pipeline and its helpers: EvaluateC runs it, Functions1 reads the workbook

@@ -29,9 +29,11 @@ namespace FluentAllocation.Controls
             NumberText.Text = line.Number;
             NumberText.Visibility = line.Number.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
 
-            // without a number the title takes its place, or the column gap would still push it in
-            Grid.SetColumn(TitleText, line.Number.Length > 0 ? 1 : 0);
-            Grid.SetColumnSpan(TitleText, line.Number.Length > 0 ? 1 : 2);
+            // without a number (or the pencil of one set by hand) the title takes its place, or the column gap would
+            // still push it in
+            bool lead = line.Number.Length > 0 || line.Kind == ReasonKind.ByHand;
+            Grid.SetColumn(TitleText, lead ? 1 : 0);
+            Grid.SetColumnSpan(TitleText, lead ? 1 : 2);
             TitleText.Text = line.Title;
             ToolTipService.SetToolTip(this, line.Text);
             AutomationProperties.SetName(this, line.Text);

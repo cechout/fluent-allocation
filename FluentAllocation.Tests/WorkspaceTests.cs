@@ -294,6 +294,16 @@ namespace FluentAllocation.Tests
             Assert.Equal(new ResultTile("Changed by hand", "1", "of 2"), _project.Result.Tiles[4]);
             Assert.Equal(new[] { 2 }, Saved(InFolder("staff.allocation")).Result!.ByHand[loserId]);
 
+            // the details: an orange box for the option set by hand, and Music in the options view lists them so
+            _project.Result.ParticipantTable.SetChecked([(moved, true)]);
+            Assert.Contains(Assert.Single(_project.Result.Reasons).Lines, line => line.Kind == ReasonKind.ByHand && line.Title == "Music");
+            _project.Result.View = ResultView.Options;
+            _project.Result.OptionTable.SetChecked([(_project.Result.OptionTable.Rows[1], true)]);
+            ParticipantReasons takers = Assert.Single(_project.Result.Reasons);
+            Assert.Equal("Music", takers.Name);
+            Assert.Equal(ReasonKind.ByHand, Assert.Single(takers.Lines).Kind);
+            _project.Result.View = ResultView.Participants;
+
             _project.UndoCommand.Execute(null);
             Assert.Empty(Saved(InFolder("staff.allocation")).Result!.ByHand);
             _project.RedoCommand.Execute(null);

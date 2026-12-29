@@ -57,7 +57,6 @@ namespace FluentAllocation.Views
         private readonly CommandBarOverflow _optionOverflow;
         private readonly CommandBarOverflow _resultOverflow;
         private readonly Dictionary<AppBarButton, MenuFlyout> _menus = []; // the menu of each bar button that opens one
-        private readonly Dictionary<AppBarButton, ComboBox> _lists = []; // the hidden combo box under a bar button that opens one
 
         public ProjectViewModel ViewModel { get; }
 
@@ -91,11 +90,10 @@ namespace FluentAllocation.Views
 
             foreach (CommandBarOverflow overflow in new[] { _participantOverflow, _optionOverflow, _resultOverflow }) overflow.Placing += PlaceMenuButton;
             MenuButton(ParticipantColumnsButton, menu => FillColumns(menu, ViewModel.ParticipantTable.Table));
-            MenuButton(GroupButton, FillGroup, () => GroupList(ViewModel.ParticipantTable.Table, ViewModel.ParticipantTable.GroupColumns));
+            MenuButton(GroupButton, FillGroup);
             MenuButton(OptionColumnsButton, menu => FillColumns(menu, ViewModel.OptionTable.Table));
-            MenuButton(ResultViewButton, FillResultView, ResultViewList);
             ViewModel.AskKeepByHand = AskKeepByHandAsync;
-            MenuButton(ResultGroupButton, FillResultGroup, () => GroupList(ViewModel.Result.ParticipantTable, ViewModel.Result.GroupColumns));
+            MenuButton(ResultGroupButton, FillResultGroup);
             MenuButton(ExportButton, FillExport);
 
             // each table under the header over its groups, which sorts, filters and sizes the columns of them all
@@ -150,7 +148,7 @@ namespace FluentAllocation.Views
 
         public bool Both(bool first, bool second) => first && second;
 
-        public Visibility ReasonsVisibility(bool hasResult, bool isParticipantView, bool shows) => hasResult && isParticipantView && shows ? Visibility.Visible : Visibility.Collapsed;
+        public Visibility ReasonsVisibility(bool hasResult, bool shows) => hasResult && shows ? Visibility.Visible : Visibility.Collapsed;
 
         public string ResultStatus(bool participants, string participantStatus, string optionStatus) => participants ? participantStatus : optionStatus;
 
@@ -421,15 +419,17 @@ namespace FluentAllocation.Views
 
         // === result ===
 
-        // the view menu: the participants or the options
-        private void FillResultView(MenuFlyout menu)
+        // the participants or the options: one of the two toggles is always on
+        private void ParticipantView_Click(object sender, RoutedEventArgs e)
         {
-            foreach ((ResultView view, string text) in new[] { (ResultView.Participants, "Participants"), (ResultView.Options, "Options") })
-            {
-                var item = new RadioMenuFlyoutItem { Text = text, GroupName = "ResultView", IsChecked = ViewModel.Result.View == view };
-                item.Click += (_, _) => ViewModel.Result.View = view;
-                menu.Items.Add(item);
-            }
+            ViewModel.Result.View = ResultView.Participants;
+            ParticipantViewToggle.IsChecked = true;
+        }
+
+        private void OptionView_Click(object sender, RoutedEventArgs e)
+        {
+            ViewModel.Result.View = ResultView.Options;
+            OptionViewToggle.IsChecked = true;
         }
 
         // the group menu of the result: none, or one of the attributes
@@ -581,9 +581,8 @@ namespace FluentAllocation.Views
         }
 
         // a bar button that opens a menu, filled fresh each time it opens; in the "more" menu of its bar it opens
-        // as a sub menu on hover, as a menu item with a sub menu does; with a list, in the bar it opens the list of a
-        // combo box hidden under it instead (under trial: one of its items picked, the others to pick)
-        private void MenuButton(AppBarButton button, Action<MenuFlyout> fill, Func<ButtonList>? list = null)
+        // as a sub menu on hover, as a menu item with a sub menu does
+        private void MenuButton(AppBarButton button, Action<MenuFlyout> fill)
         {
             var menu = new MenuFlyout { ShouldConstrainToRootBounds = true };
             menu.Opening += (_, _) =>
@@ -603,7 +602,6 @@ namespace FluentAllocation.Views
             button.Click += (_, _) =>
             {
                 if (button.Flyout != null) return;
-                if (list != null && OpenList(button, list())) return;
                 menu.ShowAt(button, new FlyoutShowOptions { Placement = FlyoutPlacementMode.BottomEdgeAlignedLeft });
             };
             button.Loaded += (_, _) =>
@@ -612,74 +610,80 @@ namespace FluentAllocation.Views
             };
         }
 
-        // the items of the list a bar button opens, the one picked now, and what picking one does
-        private sealed record ButtonList(IReadOnlyList<string> Items, int Selected, Action<int> Pick);
-
-        // opens the list of a combo box laid exactly over the button and hidden, so only its list shows, over the
-        // button with the picked item on it, as a combo box opens; false where the bar does not sit in a grid
-        private bool OpenList(AppBarButton button, ButtonList list)
-        {
-            if (FindAncestor<CommandBar>(button) is not { Parent: Grid host }) return false;
-            if (!_lists.TryGetValue(button, out ComboBox? box))
-            {
-                box = new ComboBox
-                {
-                    Opacity = 0,
-                    IsHitTestVisible = false,
-                    IsTabStop = false,
-                    MinWidth = 0,
-                    HorizontalAlignment = HorizontalAlignment.Left,
-                    VerticalAlignment = VerticalAlignment.Top
-                };
-                box.DropDownClosed += (_, _) => button.Focus(FocusState.Programmatic);
-                Grid.SetRowSpan(box, Math.Max(1, host.RowDefinitions.Count));
-                Grid.SetColumnSpan(box, Math.Max(1, host.ColumnDefinitions.Count));
-                host.Children.Add(box);
-                _lists[button] = box;
-            }
-
-            // filled fresh, the pick handled only once the list is up
-            AutomationProperties.SetName(box, button.Label);
-            box.SelectionChanged -= List_SelectionChanged;
-            box.ItemsSource = list.Items;
-            box.SelectedIndex = list.Selected;
-            box.Tag = list;
-            box.SelectionChanged += List_SelectionChanged;
-
-            Windows.Foundation.Point at = button.TransformToVisual(host).TransformPoint(default);
-            box.Margin = new Thickness(at.X - host.Padding.Left, at.Y - host.Padding.Top, 0, 0);
-            box.Width = button.ActualWidth;
-            box.Height = button.ActualHeight;
-            box.UpdateLayout();
-            box.Focus(FocusState.Programmatic);
-            box.IsDropDownOpen = true;
-            return true;
-        }
-
-        private static void List_SelectionChanged(object sender, SelectionChangedEventArgs e)
-        {
-            if (sender is ComboBox { Tag: ButtonList list, SelectedIndex: >= 0 and var index }) list.Pick(index);
-        }
-
-        private ButtonList ResultViewList() => new(["Participants", "Options"], ViewModel.Result.View == ResultView.Options ? 1 : 0,
-            index => ViewModel.Result.View = index == 1 ? ResultView.Options : ResultView.Participants);
-
-        // none, then the columns a table may be grouped by
-        private static ButtonList GroupList(TableModel table, IEnumerable<TableColumn> columns)
-        {
-            List<TableColumn?> choices = [null, .. columns];
-            return new([.. choices.Select(column => column?.Header ?? "None")], Math.Max(0, choices.IndexOf(table.GroupColumn)),
-                index => table.GroupColumn = choices[index]);
-        }
-
-        private static T? FindAncestor<T>(DependencyObject element) where T : DependencyObject
-        {
-            for (DependencyObject? current = element; current != null; current = Microsoft.UI.Xaml.Media.VisualTreeHelper.GetParent(current))
-            {
-                if (current is T found) return found;
-            }
-            return null;
-        }
+        // --- revisit: a combo box list under a bar button ---
+        // tried 2026-12-29 for View and Group by and taken back, kept to come back to: in the bar the button opened
+        // the list of a combo box laid exactly over it and hidden (Opacity 0; its list still shows), with the picked
+        // item over the button; MenuButton took a Func<ButtonList> and its Click called OpenList before the menu, and
+        // the boxes were kept in a Dictionary<AppBarButton, ComboBox> _lists
+        //
+        // // the items of the list a bar button opens, the one picked now, and what picking one does
+        // private sealed record ButtonList(IReadOnlyList<string> Items, int Selected, Action<int> Pick);
+        //
+        // // opens the list of a combo box laid exactly over the button and hidden, so only its list shows, over the
+        // // button with the picked item on it, as a combo box opens; false where the bar does not sit in a grid
+        // private bool OpenList(AppBarButton button, ButtonList list)
+        // {
+        //     if (FindAncestor<CommandBar>(button) is not { Parent: Grid host }) return false;
+        //     if (!_lists.TryGetValue(button, out ComboBox? box))
+        //     {
+        //         box = new ComboBox
+        //         {
+        //             Opacity = 0,
+        //             IsHitTestVisible = false,
+        //             IsTabStop = false,
+        //             MinWidth = 0,
+        //             HorizontalAlignment = HorizontalAlignment.Left,
+        //             VerticalAlignment = VerticalAlignment.Top
+        //         };
+        //         box.DropDownClosed += (_, _) => button.Focus(FocusState.Programmatic);
+        //         Grid.SetRowSpan(box, Math.Max(1, host.RowDefinitions.Count));
+        //         Grid.SetColumnSpan(box, Math.Max(1, host.ColumnDefinitions.Count));
+        //         host.Children.Add(box);
+        //         _lists[button] = box;
+        //     }
+        //
+        //     // filled fresh, the pick handled only once the list is up
+        //     AutomationProperties.SetName(box, button.Label);
+        //     box.SelectionChanged -= List_SelectionChanged;
+        //     box.ItemsSource = list.Items;
+        //     box.SelectedIndex = list.Selected;
+        //     box.Tag = list;
+        //     box.SelectionChanged += List_SelectionChanged;
+        //
+        //     Windows.Foundation.Point at = button.TransformToVisual(host).TransformPoint(default);
+        //     box.Margin = new Thickness(at.X - host.Padding.Left, at.Y - host.Padding.Top, 0, 0);
+        //     box.Width = button.ActualWidth;
+        //     box.Height = button.ActualHeight;
+        //     box.UpdateLayout();
+        //     box.Focus(FocusState.Programmatic);
+        //     box.IsDropDownOpen = true;
+        //     return true;
+        // }
+        //
+        // private static void List_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        // {
+        //     if (sender is ComboBox { Tag: ButtonList list, SelectedIndex: >= 0 and var index }) list.Pick(index);
+        // }
+        //
+        // private ButtonList ResultViewList() => new(["Participants", "Options"], ViewModel.Result.View == ResultView.Options ? 1 : 0,
+        //     index => ViewModel.Result.View = index == 1 ? ResultView.Options : ResultView.Participants);
+        //
+        // // none, then the columns a table may be grouped by
+        // private static ButtonList GroupList(TableModel table, IEnumerable<TableColumn> columns)
+        // {
+        //     List<TableColumn?> choices = [null, .. columns];
+        //     return new([.. choices.Select(column => column?.Header ?? "None")], Math.Max(0, choices.IndexOf(table.GroupColumn)),
+        //         index => table.GroupColumn = choices[index]);
+        // }
+        //
+        // private static T? FindAncestor<T>(DependencyObject element) where T : DependencyObject
+        // {
+        //     for (DependencyObject? current = element; current != null; current = VisualTreeHelper.GetParent(current))
+        //     {
+        //         if (current is T found) return found;
+        //     }
+        //     return null;
+        // }
 
         // a menu button hands its menu over as its Flyout before it goes into the "more" menu, where the platform
         // opens a Flyout as a sub menu on hover; it only does so for a button that has one when it is added

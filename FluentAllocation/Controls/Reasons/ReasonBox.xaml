@@ -5,7 +5,7 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     IsTabStop="False">
 
-    <!--  one wish of a participant as a box of a table cell: the number and the title, what came of it as the fill  -->
+    <!--  one wish of a participant as a box of a table cell: the number (or a pencil) and the title, what came of it as the fill  -->
     <!--
         (28 high with the platform radius and the text 8 in, as the problem fill of a cell; it reaches out by 8, so
         its text stands on the content line like the name above it)
@@ -27,6 +27,13 @@
             FontSize="12"
             Typography.NumeralAlignment="Tabular"
             Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+        <FontIcon
+            x:Name="HandIcon"
+            VerticalAlignment="Center"
+            FontSize="12"
+            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+            Glyph="&#xE70F;"
+            Visibility="Collapsed" />
         <TextBlock
             x:Name="TitleText"
             Grid.Column="1"
@@ -47,6 +54,15 @@
                         <Setter Target="Box.Background" Value="{ThemeResource SystemFillColorCriticalBackgroundBrush}" />
                     </VisualState.Setters>
                 </VisualState>
+                <!--  set by hand: the caution fill, the pencil in place of the number  -->
+                <VisualState x:Name="ByHand">
+                    <VisualState.Setters>
+                        <Setter Target="Box.Background" Value="{ThemeResource SystemFillColorCautionBackgroundBrush}" />
+                        <Setter Target="HandIcon.Visibility" Value="Visible" />
+                    </VisualState.Setters>
+                </VisualState>
+                <!--  only named: no fill  -->
+                <VisualState x:Name="Listed" />
                 <!--  not needed any more: no fill, the title secondary  -->
                 <VisualState x:Name="Unused">
                     <VisualState.Setters>

@@ -213,10 +213,19 @@
                         HorizontalAlignment="Left"
                         DefaultLabelPosition="Right"
                         IsDynamicOverflowEnabled="False">
+                        <!--  (an accent button, under trial)  -->
                         <AppBarButton
                             Click="AddParticipant_Click"
                             Icon="Add"
-                            Label="Add row" />
+                            Label="Add row">
+                            <AppBarButton.Resources>
+                                <ResourceDictionary>
+                                    <ResourceDictionary.MergedDictionaries>
+                                        <ResourceDictionary Source="ms-appx:///Views/AccentAppBarButton.xaml" />
+                                    </ResourceDictionary.MergedDictionaries>
+                                </ResourceDictionary>
+                            </AppBarButton.Resources>
+                        </AppBarButton>
                         <AppBarSeparator />
                         <AppBarButton
                             Click="AddPriority_Click"
@@ -404,10 +413,19 @@
                         HorizontalAlignment="Left"
                         DefaultLabelPosition="Right"
                         IsDynamicOverflowEnabled="False">
+                        <!--  (an accent button, under trial)  -->
                         <AppBarButton
                             Click="AddOption_Click"
                             Icon="Add"
-                            Label="Add row" />
+                            Label="Add row">
+                            <AppBarButton.Resources>
+                                <ResourceDictionary>
+                                    <ResourceDictionary.MergedDictionaries>
+                                        <ResourceDictionary Source="ms-appx:///Views/AccentAppBarButton.xaml" />
+                                    </ResourceDictionary.MergedDictionaries>
+                                </ResourceDictionary>
+                            </AppBarButton.Resources>
+                        </AppBarButton>
                         <AppBarSeparator />
                         <!--  (the flyout chevron set from code, as on the participants)  -->
                         <AppBarButton
@@ -848,15 +866,37 @@
                         HorizontalAlignment="Left"
                         DefaultLabelPosition="Right"
                         IsDynamicOverflowEnabled="False">
-                        <!--  (every button opens a menu; the flyout chevron set from code, as on the participants)  -->
-                        <AppBarButton
-                            x:Name="ResultViewButton"
-                            Label="{x:Bind ViewModel.Result.ViewLabel, Mode=OneWay}"
-                            ToolTipService.ToolTip="Show where every participant landed, or how every option filled">
-                            <AppBarButton.Icon>
+                        <!--  (the view: participants or options, one always on, and the details beside either)  -->
+                        <AppBarToggleButton
+                            x:Name="ParticipantViewToggle"
+                            Click="ParticipantView_Click"
+                            IsChecked="{x:Bind ViewModel.Result.IsParticipantView, Mode=OneWay}"
+                            Label="Participants"
+                            ToolTipService.ToolTip="Show where every participant landed">
+                            <AppBarToggleButton.Icon>
+                                <FontIcon Glyph="&#xE716;" />
+                            </AppBarToggleButton.Icon>
+                        </AppBarToggleButton>
+                        <AppBarToggleButton
+                            x:Name="OptionViewToggle"
+                            Click="OptionView_Click"
+                            IsChecked="{x:Bind ViewModel.Result.IsOptionView, Mode=OneWay}"
+                            Label="Options"
+                            ToolTipService.ToolTip="Show how every option filled">
+                            <AppBarToggleButton.Icon>
                                 <FontIcon Glyph="&#xE8FD;" />
-                            </AppBarButton.Icon>
-                        </AppBarButton>
+                            </AppBarToggleButton.Icon>
+                        </AppBarToggleButton>
+                        <AppBarToggleButton
+                            IsChecked="{x:Bind ViewModel.Result.ShowsReasons, Mode=TwoWay}"
+                            Label="Details"
+                            ToolTipService.ToolTip="Show beside the table why the ticked participants got what they got, or who got the ticked options">
+                            <AppBarToggleButton.Icon>
+                                <FontIcon Glyph="&#xE90D;" />
+                            </AppBarToggleButton.Icon>
+                        </AppBarToggleButton>
+                        <AppBarSeparator />
+                        <!--  (the menus: the flyout chevron set from code, as on the participants)  -->
                         <AppBarButton
                             x:Name="ResultGroupButton"
                             Label="Group by: None"
@@ -866,7 +906,6 @@
                                 <FontIcon Glyph="&#xF168;" />
                             </AppBarButton.Icon>
                         </AppBarButton>
-                        <AppBarSeparator />
                         <AppBarButton
                             x:Name="ExportButton"
                             IsEnabled="{x:Bind ViewModel.HasResult, Mode=OneWay}"
@@ -876,16 +915,6 @@
                                 <FontIcon Glyph="&#xEDE1;" />
                             </AppBarButton.Icon>
                         </AppBarButton>
-                        <AppBarSeparator Visibility="{x:Bind ViewModel.Result.IsParticipantView, Mode=OneWay}" />
-                        <AppBarToggleButton
-                            IsChecked="{x:Bind ViewModel.Result.ShowsReasons, Mode=TwoWay}"
-                            Label="Reasons"
-                            ToolTipService.ToolTip="Show beside the table why the ticked participants got what they got"
-                            Visibility="{x:Bind ViewModel.Result.IsParticipantView, Mode=OneWay}">
-                            <AppBarToggleButton.Icon>
-                                <FontIcon Glyph="&#xE90D;" />
-                            </AppBarToggleButton.Icon>
-                        </AppBarToggleButton>
                     </CommandBar>
                     <AutoSuggestBox
                         x:Name="ResultParticipantSearch"
@@ -1054,7 +1083,7 @@
             </Border>
 
 
-            <!--  reasons: why every ticked participant got what they got, beside the table  -->
+            <!--  details: why every ticked participant got what they got, or who got every ticked option, beside the table  -->
             <!--  (as the info panel of a detail page: a line on its left, the page padding inside; width in code)  -->
             <Border
                 x:Name="ReasonsPane"
@@ -1063,10 +1092,10 @@
                 Grid.Column="1"
                 BorderBrush="{ThemeResource ControlStrokeColorSecondaryBrush}"
                 BorderThickness="1,0,0,0"
-                Visibility="{x:Bind ReasonsVisibility(ViewModel.HasResult, ViewModel.Result.IsParticipantView, ViewModel.Result.ShowsReasons), Mode=OneWay}">
+                Visibility="{x:Bind ReasonsVisibility(ViewModel.HasResult, ViewModel.Result.ShowsReasons), Mode=OneWay}">
                 <ScrollViewer VerticalScrollBarVisibility="Auto" VerticalScrollMode="Auto">
                     <StackPanel Margin="16" Spacing="24">
-                        <TextBlock Style="{ThemeResource BodyStrongTextBlockStyle}" Text="Reasons" />
+                        <TextBlock Style="{ThemeResource BodyStrongTextBlockStyle}" Text="Details" />
                         <TextBlock
                             Foreground="{ThemeResource TextFillColorTertiaryBrush}"
                             Text="{x:Bind ViewModel.Result.ReasonsHint, Mode=OneWay}"
@@ -1079,7 +1108,7 @@
                             <ItemsRepeater.ItemTemplate>
                                 <DataTemplate x:DataType="vm:ParticipantReasons">
                                     <StackPanel Spacing="8">
-                                        <!--  who: the name, the Id and the lottery number  -->
+                                        <!--  who or what: the name, the Id and the lottery number or the seats  -->
                                         <StackPanel Spacing="2">
                                             <TextBlock
                                                 Style="{ThemeResource BodyStrongTextBlockStyle}"
@@ -1091,7 +1120,10 @@
                                                 Text="{x:Bind Meta}"
                                                 TextWrapping="Wrap" />
                                         </StackPanel>
-                                        <!--  why: every wish as a box like a cell of the table, green when given, red when missed  -->
+                                        <!--
+                                            why: every wish as a box like a cell of the table, green when given, red when
+                                            missed, orange with a pencil for an option set by hand; for an option, who got it
+                                        -->
                                         <ItemsRepeater ItemsSource="{x:Bind Lines}">
                                             <ItemsRepeater.Layout>
                                                 <StackLayout Spacing="4" />
@@ -1121,7 +1153,7 @@
                 Width="9"
                 Margin="-4,0,0,0"
                 HorizontalAlignment="Left"
-                Visibility="{x:Bind ReasonsVisibility(ViewModel.HasResult, ViewModel.Result.IsParticipantView, ViewModel.Result.ShowsReasons), Mode=OneWay}" />
+                Visibility="{x:Bind ReasonsVisibility(ViewModel.HasResult, ViewModel.Result.ShowsReasons), Mode=OneWay}" />
         </Grid>
     </Grid>
 </Page>

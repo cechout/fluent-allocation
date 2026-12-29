@@ -77,6 +77,7 @@ namespace FluentAllocation.Controls
         private bool _selecting; // the pointer is down on the rows
         private bool _rowDrag; // the press ticks rows; it ends with no cell marked
         private bool _clickClears; // a press on the marked cell takes its mark away, if it stays a click
+        private bool _freshDrag; // a plain press keeps the ticks; only once it drags over rows does it tick them fresh
         private int _pressRow = -1;
         private int _pressColumn = -1;
         private int _dragFrom = -1; // the row the ticked block reaches from
@@ -570,13 +571,14 @@ namespace FluentAllocation.Controls
                 return;
             }
 
-            // a plain press drops the ticks and marks the cell; it becomes a drag over rows once it leaves the cell
-            ClearTicks();
+            // a plain press marks the cell and keeps the ticks; it becomes a drag over rows once it leaves the cell,
+            // which drops them and ticks the rows it passes
             _rowAnchor = RowAt(row);
             _clickClears = !wasEditing && HasCurrent && Range.IsSingleCell && _row == row && _column == column;
             MoveTo(row, column);
             BeginRowDrag(row, inverts: false);
             _rowDrag = false;
+            _freshDrag = true;
         }
 
         // the box of a row ticks it alone and makes it the anchor; with Shift it ticks from the anchor, as a click does
@@ -600,6 +602,7 @@ namespace FluentAllocation.Controls
         private void BeginRowDrag(int from, bool inverts)
         {
             _rowDrag = true;
+            _freshDrag = false;
             _dragFrom = from;
             _dragTop = _dragBottom = -1;
             _dragInverts = inverts;
@@ -687,6 +690,11 @@ namespace FluentAllocation.Controls
                 if (row == _pressRow && column == _pressColumn) return;
                 _rowDrag = true;
                 ClearCurrent();
+                if (_freshDrag)
+                {
+                    ClearTicks();
+                    _dragBefore = [];
+                }
             }
             TickRows(row);
         }
@@ -762,15 +770,16 @@ namespace FluentAllocation.Controls
             e.Handled = true;
         }
 
+        // some ticked go to none, none to all, all to none
         private void AllCheck_Click(object sender, RoutedEventArgs e)
         {
             if (_model == null) return;
             if (_group == null)
             {
-                _model.CheckAll(_model.AllChecked != true);
+                _model.CheckAll(_model.AllChecked == false);
                 return;
             }
-            bool value = _group.Rows.Any(row => !row.IsChecked);
+            bool value = !_group.Rows.Any(row => row.IsChecked);
             foreach (TableRow row in _group.Rows) row.IsChecked = value;
             UpdateAllCheck();
         }

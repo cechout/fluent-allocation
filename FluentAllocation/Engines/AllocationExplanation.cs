@@ -10,7 +10,9 @@ namespace FluentAllocation.Engines
     {
         Granted, // the wish or a free seat was given
         Missed, // full, or not drawn
-        Unused // not needed any more
+        Unused, // not needed any more
+        ByHand, // an option set by hand
+        Listed // only named, nothing came of it (who got an option)
     }
 
     // one line of why: the wish ("1st Week 30") and what came of it ("full"), with the number of the wish and its
