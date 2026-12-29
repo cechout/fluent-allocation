@@ -1,5 +1,7 @@
 using System;
 using System.ComponentModel;
+using FluentAllocation.Persistence.Models;
+using FluentAllocation.Persistence.Services;
 using FluentAllocation.ViewModels.Table;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
@@ -44,11 +46,15 @@ namespace FluentAllocation.Controls
             {
                 column.PropertyChanged -= Column_PropertyChanged;
                 column.PropertyChanged += Column_PropertyChanged;
+                SettingsService.Instance.NumberAlignmentChanged -= Update;
+                SettingsService.Instance.NumberAlignmentChanged += Update;
                 Update();
             };
             Unloaded += (_, _) =>
             {
-                if (!IsLoaded) column.PropertyChanged -= Column_PropertyChanged;
+                if (IsLoaded) return;
+                column.PropertyChanged -= Column_PropertyChanged;
+                SettingsService.Instance.NumberAlignmentChanged -= Update;
             };
             Update();
         }
@@ -69,6 +75,10 @@ namespace FluentAllocation.Controls
             SortPanel.InvalidateMeasure(); // the panel sizes the title by the arrow
         }
 
+        // a number column follows the side its numbers stand on: right aligned, the title stands right with its arrow
+        // at the edge and the menu button moves to the left
+        private bool IsRight => Column.IsNumber && SettingsService.Instance.NumberAlignment == NumberAlignment.Right;
+
         // the menu button shows while the pointer is in the header or its menu is open, and stays while the column is
         // filtered, so a filter that is on is always seen
         private void UpdateMenuButton()
@@ -76,13 +86,24 @@ namespace FluentAllocation.Controls
             bool shown = !_owner.LabelsOnly && RenameBox.Visibility == Visibility.Collapsed && (_pointerIn || _menuOpen || Column.IsFiltered);
             MenuButton.Visibility = shown ? Visibility.Visible : Visibility.Collapsed;
 
+            // the title column and the menu column change sides with the numbers; the text stays 12 in from its edge
+            bool right = IsRight;
+            Columns.ColumnDefinitions[0].Width = right ? GridLength.Auto : new GridLength(1, GridUnitType.Star);
+            Columns.ColumnDefinitions[1].Width = right ? new GridLength(1, GridUnitType.Star) : GridLength.Auto;
+            int titleColumn = right ? 1 : 0, menuColumn = right ? 0 : 1;
+            SortButton.HorizontalContentAlignment = right ? HorizontalAlignment.Right : HorizontalAlignment.Left;
+            SortButton.Padding = right ? new Thickness(4, 0, 8, 0) : new Thickness(8, 0, 4, 0);
+            Grid.SetColumn(SortButton, titleColumn);
+
             // a column that fits its content is as narrow as its title and arrow, so the menu button lies over the
             // place of the arrow and the arrow gives way; any other column gives the menu button its own room
             bool overlays = Column.FitsContent;
-            Grid.SetColumn(MenuButton, overlays ? 0 : 1);
+            Grid.SetColumn(MenuButton, overlays ? 0 : menuColumn);
             Grid.SetColumnSpan(MenuButton, overlays ? 2 : 1);
             MenuButton.HorizontalAlignment = overlays ? HorizontalAlignment.Right : HorizontalAlignment.Stretch;
-            SortButton.Margin = new Thickness(4, 0, shown && !overlays ? 0 : 4, 0);
+            MenuButton.Margin = right && !overlays ? new Thickness(4, 0, 0, 0) : new Thickness(0, 0, 4, 0);
+            double gap = shown && !overlays ? 0 : 4; // the two buttons touch, each 4 in from its outer edge
+            SortButton.Margin = right ? new Thickness(gap, 0, 4, 0) : new Thickness(4, 0, gap, 0);
             bool sorted = Column.SortDirection != TableSortDirection.None;
             SortIcon.Visibility = sorted && !(shown && overlays) ? Visibility.Visible : Visibility.Collapsed;
         }
