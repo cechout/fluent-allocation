@@ -87,7 +87,8 @@ FluentAllocation/
 │   ├── ChoiceBar/ ChoiceBar, the places of a result split by the wish they were granted for, drawn like a graph
 │   │             card with a colored legend under it and what goes past the whole as a dashed bar beside it; ChoiceBarParts draws the parts, also into a bar cell of a table
 │   └── Table/    DataTable, the editable table of the app: its rows, cells and column headers, the filter flyout
-│                 of a column, and TrailingIconPanel, which keeps the sort arrow by the title; DataTableGroups
+│                 of a column, ChoiceComboBox, the editor of a choice cell, which lists the items it cannot take
+│                 disabled, and TrailingIconPanel, which keeps the sort arrow by the title; DataTableGroups
 │                 puts a table into one expander, or one per value while it is grouped, under one DataTable that
 │                 shows only its header and sorts, filters and sizes the columns of them all
 ├── Distribution/ the channel the running build came from, installer or portable: AppDistribution
@@ -121,7 +122,8 @@ FluentAllocation/
 │                 clipboard and the problems to walk), free of WinUI so the tests cover it,
 │                 ResultViewModel (the value tiles, the choice bar and the participants or the options of the
 │                 last run, in tables only looked at but for the options of a participant, which are set by hand
-│                 there, with the reasons of the ticked participants beside them),
+│                 there from a list that shows how full every option is and takes none that is full, with the
+│                 reasons of the ticked participants beside them),
 │                 SettingsViewModel
 └── Views/        ProjectsPage (the tabs in the title bar), StartPage (the start of a new tab, its sections folding),
                   ImportDialog, ProjectPage (Participants, Options, Lottery and Result in a selector bar), SettingsPage

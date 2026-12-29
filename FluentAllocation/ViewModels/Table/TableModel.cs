@@ -85,16 +85,6 @@ namespace FluentAllocation.ViewModels.Table
 
         public Action<TableColumn>? Remove { get; set; }
 
-        // ticked rows dragged out of this table carry this text in DragFormat (the option a drag starts on); null
-        // for a table whose rows are not dragged
-        public Func<TableRow, TableColumn, string>? DragText { get; set; }
-
-        // rows of another table dropped onto a row of this one, with the text they carry; null for a table that
-        // takes no drop
-        public Action<TableRow, string>? Dropped { get; set; }
-
-        public const string DragFormat = "FluentAllocation.TickedRows";
-
         // raised once after the weights of the columns were set together
         public event Action? WidthsChanged;
 

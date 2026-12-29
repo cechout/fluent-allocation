@@ -274,8 +274,8 @@ namespace FluentAllocation.Tests
             Assert.Equal(new ResultTile("Free seats", "0", "of 2"), _project.Result.Tiles[3]);
         }
 
-        // the one left without is moved to Music by hand: marked, warned (never wished), counted, saved, undone,
-        // and kept by a new run that is told so
+        // the one left without is given Music in their option cell: marked, warned (never wished), counted, saved,
+        // undone, full for the other one, and kept by a new run that is told so
         [Fact]
         public async Task AParticipantMovedByHandIsMarkedSavedAndKept()
         {
@@ -284,7 +284,7 @@ namespace FluentAllocation.Tests
             TableRow loser = Assert.Single(_project.Result.ParticipantTable.Rows, row => row.IsChecked);
             int loserId = int.Parse(loser.Cells[0].Text);
 
-            _project.MoveTicked(null, 2);
+            loser.Cells[3].Text = "Music";
 
             TableRow moved = _project.Result.ParticipantTable.Rows.Single(row => row.Cells[0].Text == loserId.ToString());
             Assert.Equal("Music", moved.Cells[3].Text);
@@ -298,16 +298,20 @@ namespace FluentAllocation.Tests
             Assert.Empty(Saved(InFolder("staff.allocation")).Result!.ByHand);
             _project.RedoCommand.Execute(null);
 
-            // the winner typed into Music too: Music is one past its capacity
+            // Music is full now: listed for the other one with how full it is, but not to be picked, and typed in it
+            // puts their option back
             TableRow winner = _project.Result.ParticipantTable.Rows.Single(row => row.Cells[0].Text != loserId.ToString());
+            string before = winner.Cells[3].Text;
+            TableColumn allocated = _project.Result.ParticipantTable.Columns.Single(column => column.CellIndex == 3);
+            TableChoice music = allocated.ChoicesFor!(winner).Single(choice => choice.Text == "Music");
+            Assert.Equal(new TableChoice("Music", "1 / 1", IsEnabled: false), music);
+            Assert.Contains(allocated.ChoicesFor!(winner), choice => choice.Text == before && choice.IsEnabled);
             winner.Cells[3].Text = "Music";
-            Assert.Equal("-1", _project.Result.OptionTable.Rows[1].Cells[4].Text);
-            Assert.Equal(CellSeverity.Error, _project.Result.OptionTable.Rows[1].Cells[4].Severity);
-            Assert.True(_project.Result.HasProblems);
+            winner = _project.Result.ParticipantTable.Rows.Single(row => row.Cells[0].Text != loserId.ToString());
+            Assert.Equal(before, winner.Cells[3].Text);
+            Assert.Empty(Saved(InFolder("staff.allocation")).Result!.SetByHand(int.Parse(winner.Cells[0].Text)));
 
-            // the winner reset, the loser kept by the next run
-            _project.Result.ParticipantTable.SetChecked(_project.Result.ParticipantTable.Rows.Select(row => (row, row.Cells[0].Text != loserId.ToString())));
-            _project.ResetTicked();
+            // the loser kept by the next run
             _project.AskKeepByHand = count => Task.FromResult(count == 1 ? KeepByHand.Keep : KeepByHand.Cancel);
             await _project.AllocateCommand.ExecuteAsync(null);
 

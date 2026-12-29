@@ -60,6 +60,9 @@ namespace FluentAllocation.ViewModels.Table
         // the suggestions of a choice column; they follow the data they come from, so they can change
         public IReadOnlyList<string> Choices { get; set; }
 
+        // the items of the editor for one row, with a detail and some not to be picked; null lists Choices as they are
+        public Func<TableRow, IReadOnlyList<TableChoice>>? ChoicesFor { get; init; }
+
         // worked out from other data: shown, sorted and filtered, never typed into, pasted over or cleared
         public bool IsReadOnly { get; }
 

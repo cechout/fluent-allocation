@@ -851,8 +851,6 @@
                         <!--  (every button opens a menu; the flyout chevron set from code, as on the participants)  -->
                         <AppBarButton
                             x:Name="ResultViewButton"
-                            AllowDrop="True"
-                            DragEnter="ResultViewButton_DragEnter"
                             Label="{x:Bind ViewModel.Result.ViewLabel, Mode=OneWay}"
                             ToolTipService.ToolTip="Show where every participant landed, or how every option filled">
                             <AppBarButton.Icon>
@@ -1036,40 +1034,19 @@
                         </Button>
                     </StackPanel>
 
-                    <!--  (what acts on the ticked participants: move them, put them back; the problems at the far right)  -->
+                    <!--  (the problems at the far right)  -->
                     <CommandBar
                         Grid.Column="3"
                         VerticalAlignment="Center"
                         DefaultLabelPosition="Right"
                         IsDynamicOverflowEnabled="False">
                         <AppBarButton
-                            x:Name="MoveToButton"
-                            IsEnabled="{x:Bind ViewModel.Result.ParticipantTable.HasChecked, Mode=OneWay}"
-                            Label="Move to"
-                            ToolTipService.ToolTip="Move the ticked participants to another option"
-                            Visibility="{x:Bind ViewModel.Result.IsParticipantView, Mode=OneWay}">
-                            <AppBarButton.Icon>
-                                <FontIcon Glyph="&#xE8AB;" />
-                            </AppBarButton.Icon>
-                        </AppBarButton>
-                        <AppBarButton
-                            x:Name="ResetButton"
-                            Click="ResetByHand_Click"
-                            IsEnabled="{x:Bind ViewModel.Result.ParticipantTable.HasChecked, Mode=OneWay}"
-                            Label="Reset"
-                            ToolTipService.ToolTip="Give the ticked participants back what the lottery gave them"
-                            Visibility="{x:Bind ViewModel.Result.IsParticipantView, Mode=OneWay}">
-                            <AppBarButton.Icon>
-                                <FontIcon Glyph="&#xE7A7;" />
-                            </AppBarButton.Icon>
-                        </AppBarButton>
-                        <AppBarButton
                             Click="SelectProblems_Click"
                             IsEnabled="{x:Bind ViewModel.Result.HasProblems, Mode=OneWay}"
                             Label="Select problems"
                             ToolTipService.ToolTip="Tick every row with a problem: a participant short of options or set to an option they never wished, an option past its capacity">
                             <AppBarButton.Icon>
-                                <FontIcon Glyph="&#xE7BA;" />
+                                <FontIcon Glyph="&#xEA52;" />
                             </AppBarButton.Icon>
                         </AppBarButton>
                     </CommandBar>

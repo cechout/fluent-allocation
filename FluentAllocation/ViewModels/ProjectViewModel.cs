@@ -72,7 +72,6 @@ namespace FluentAllocation.ViewModels
                 if (e.PropertyName == nameof(TableModel.GroupColumn)) SaveGroup();
             };
             Result.OptionEdited += SetOption;
-            Result.MoveDropped += MoveTicked;
 
             foreach ((string _, TableModel table) in ViewTables) table.ViewChanged += SaveView;
             Result.PropertyChanged += (_, e) =>
@@ -405,42 +404,6 @@ namespace FluentAllocation.ViewModels
 
         // asks whether a new run keeps the options set by hand for that many participants; none keeps them
         public Func<int, Task<KeepByHand>>? AskKeepByHand { get; set; }
-
-        // the ticked participants of the result to an option: with one option each it replaces theirs, with several
-        // it replaces from (or fills a missing place when from is null or they lack it); one who has it already, or
-        // has no place for it, stays as is
-        public void MoveTicked(int? from, int to) => Move(Result.TickedIds(), from, to);
-
-        public void Move(IEnumerable<int> participants, int? from, int to)
-        {
-            ProjectResult? saved = _session.Project?.Result;
-            if (saved == null) return;
-            int needed = Math.Max(1, _session.Project!.Rules.OptionsPerParticipant);
-            var changes = new Dictionary<int, IReadOnlyList<int>>();
-            foreach (int participant in participants)
-            {
-                List<int> current = [.. saved.Current(participant)];
-                if (current.Contains(to)) continue;
-                int place = from is int source ? current.IndexOf(source) : -1;
-                if (place < 0 && needed == 1 && current.Count == 1) place = 0;
-                if (place >= 0) current[place] = to;
-                else if (current.Count < needed) current.Add(to);
-                else continue;
-                changes[participant] = current;
-            }
-            if (changes.Count == 0) return;
-            Try(() => _session.Update(project => project with { Result = project.Result!.WithHand(changes) }));
-            ShowResult(keepView: true);
-        }
-
-        // the ticked participants back to what the run gave them
-        public void ResetTicked()
-        {
-            if (_session.Project?.Result == null) return;
-            IReadOnlyList<int> ticked = Result.TickedIds();
-            Try(() => _session.Update(project => project with { Result = project.Result!.WithoutHand(ticked) }));
-            ShowResult(keepView: true);
-        }
 
         // one option cell of a participant in the result, typed or picked; an option they have in another place
         // puts the cell back

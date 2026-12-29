@@ -27,7 +27,6 @@ namespace FluentAllocation.ViewModels
     }
 
     // an option a ticked participant can be moved to, with the seats it has left (below 0 past its capacity)
-    public sealed record MoveTarget(int Id, string Name, int Free);
 
     // a value tile over the result: its name, the value, and its unit in secondary text
     // Enough colors the value green or red, null leaves it plain
@@ -71,10 +70,6 @@ namespace FluentAllocation.ViewModels
                 new TableColumn("Free", 4, 1, isNumber: true)
             });
             ParticipantTable.TicksChanged += UpdateReasons;
-
-            // ticked participants dragged onto an option move there, from the option the drag started on
-            ParticipantTable.DragText = (row, column) => OptionAt(row, column)?.ToString(CultureInfo.InvariantCulture) ?? string.Empty;
-            OptionTable.Dropped = (row, text) => MoveDropped?.Invoke(int.TryParse(text, NumberStyles.Integer, CultureInfo.InvariantCulture, out int from) ? from : null, IdOf(row));
         }
 
 
@@ -169,40 +164,9 @@ namespace FluentAllocation.ViewModels
         // theirs, and the option, null for none
         public event Action<int, int, int?>? OptionEdited;
 
-        // the options to move to, with their seats left
-        [ObservableProperty]
-        public partial IReadOnlyList<MoveTarget> MoveTargets { get; private set; } = [];
-
-        // the ticked participants, and the options they have now
-        public IReadOnlyList<int> TickedIds() => [.. ParticipantTable.Rows.Where(row => row.IsChecked).Select(IdOf)];
-
-        public IReadOnlyList<MoveTarget> OptionsOfTicked()
-        {
-            HashSet<int> held = [.. TickedIds().SelectMany(id => _saved?.Current(id) ?? [])];
-            return [.. MoveTargets.Where(target => held.Contains(target.Id))];
-        }
-
-        // a ticked participant has an option set by hand that can be put back
-        public bool CanResetTicked() => _saved != null && TickedIds().Any(id => _saved.ByHand.ContainsKey(id));
-
-        // the participants changed by hand, and the options each needs, for the bar
-        [ObservableProperty]
-        public partial int OptionsNeeded { get; private set; } = 1;
-
-        // the option a participant row holds in the option cell at the column of the model, null for none or another
-        // column; for a drag that starts on it
-        public int? OptionAt(TableRow row, TableColumn column)
-        {
-            int slot = column.CellIndex - _allocatedCell;
-            if (slot < 0 || slot >= _slots) return null;
-            return _optionIds.TryGetValue(row.Cells[column.CellIndex].Text, out int id) ? id : null;
-        }
-
-        public static int IdOfRow(TableRow row) => IdOf(row);
-
-        // the ticked participants dropped onto an option: the option the drag started on (null for none), and the
-        // option they go to
-        public event Action<int?, int>? MoveDropped;
+        // every option with its seats taken, for the editor of an option cell
+        private IReadOnlyList<(int Id, string Name, int Capacity)> _options = [];
+        private Dictionary<int, int> _taken = [];
 
 
         // === showing ===
@@ -226,7 +190,8 @@ namespace FluentAllocation.ViewModels
                 ChoicesTotalText = RunText = SeedText = string.Empty;
                 _shortIds = [];
                 _crowdedIds = [];
-                MoveTargets = [];
+                _options = [];
+                _taken = [];
                 HasProblems = false;
                 return;
             }
@@ -236,7 +201,6 @@ namespace FluentAllocation.ViewModels
             int priorities = project.Rules.WishesThatCount;
             int needed = project.Rules.OptionsPerParticipant;
 
-            OptionsNeeded = needed;
             _optionIds = new Dictionary<string, int>(StringComparer.CurrentCultureIgnoreCase);
             foreach (Option option in input.Options) _optionIds.TryAdd(option.Name.Text.Trim(), option.Id);
 
@@ -291,7 +255,8 @@ namespace FluentAllocation.ViewModels
             for (int slot = 0; slot < slots; slot++)
             {
                 string header = slots == 1 ? "Allocated" : $"Allocated {(slot + 1).ToString(CultureInfo.CurrentCulture)}";
-                columns.Add(new TableColumn(header, allocatedCell + slot, 2, TableColumnKind.Choice, optionNames, startsGroup: slot == 0) { IsEditable = true });
+                int place = slot;
+                columns.Add(new TableColumn(header, allocatedCell + slot, 2, TableColumnKind.Choice, optionNames, startsGroup: slot == 0) { IsEditable = true, ChoicesFor = row => ChoicesOf(IdOf(row), place) });
             }
             int choiceCell = allocatedCell + slots;
             columns.Add(new TableColumn("Choice", choiceCell, 1));
@@ -393,7 +358,8 @@ namespace FluentAllocation.ViewModels
             // the capacity are a second bar, and a critical fill on what is free
             string Filled(Option option) => $"{seats[option].Count.ToString(CultureInfo.CurrentCulture)} / {option.Capacity.ToString(CultureInfo.CurrentCulture)}";
             _crowdedIds = [.. input.Options.Where(option => seats[option].Count > Math.Max(0, option.Capacity)).Select(option => option.Id)];
-            MoveTargets = [.. input.Options.Select(option => new MoveTarget(option.Id, option.Name.Text, Math.Max(0, option.Capacity) - seats[option].Count))];
+            _options = [.. input.Options.Select(option => (option.Id, option.Name.Text, Math.Max(0, option.Capacity)))];
+            _taken = input.Options.ToDictionary(option => option.Id, option => seats[option].Count);
             int largest = input.Options.Select(option => option.Capacity).DefaultIfEmpty(0).Max();
             string widest = input.Options.Select(Filled).OrderByDescending(text => text.Length).FirstOrDefault() ?? string.Empty;
 
@@ -423,13 +389,37 @@ namespace FluentAllocation.ViewModels
 
         // a name typed or picked in an option cell; an empty cell drops that option, a name that is no option puts
         // the cell back
+        // every option for the option cell of a participant at a place, with how full it is; one that is full, or that
+        // the participant holds at another place, is listed but cannot be picked, and the option of the cell always can
+        private IReadOnlyList<TableChoice> ChoicesOf(int participant, int slot)
+        {
+            IReadOnlyList<int> held = _saved?.Current(participant) ?? [];
+            int? own = slot < held.Count ? held[slot] : null;
+            return [.. _options.Select(option =>
+            {
+                int taken = _taken.GetValueOrDefault(option.Id);
+                string detail = $"{taken.ToString(CultureInfo.CurrentCulture)} / {option.Capacity.ToString(CultureInfo.CurrentCulture)}";
+                return new TableChoice(option.Name, detail, CanTake(option.Id, own, held));
+            })];
+        }
+
+        private bool CanTake(int option, int? own, IReadOnlyList<int> held)
+        {
+            if (option == own) return true;
+            int capacity = _options.FirstOrDefault(entry => entry.Id == option).Capacity;
+            return !held.Contains(option) && _taken.GetValueOrDefault(option) < capacity;
+        }
+
+        // an option that cannot be taken there puts the one the cell had back
         private void CellEdited(int participant, int slot, string text)
         {
             if (_showing) return;
+            IReadOnlyList<int> held = _saved?.Current(participant) ?? [];
+            int? own = slot < held.Count ? held[slot] : null;
             string name = text.Trim();
             if (name.Length == 0) OptionEdited?.Invoke(participant, slot, null);
-            else if (_optionIds.TryGetValue(name, out int id)) OptionEdited?.Invoke(participant, slot, id);
-            else OptionEdited?.Invoke(participant, slot, _saved is { } saved && slot < saved.Current(participant).Count ? saved.Current(participant)[slot] : null);
+            else if (_optionIds.TryGetValue(name, out int id) && CanTake(id, own, held)) OptionEdited?.Invoke(participant, slot, id);
+            else OptionEdited?.Invoke(participant, slot, own);
         }
 
         private void ShowFacts(AllocationInput input, AllocationResult result, Func<Participant, Option, int> kindOf, int needed, ProjectResult saved)
