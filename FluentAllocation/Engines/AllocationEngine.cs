@@ -37,7 +37,8 @@ namespace FluentAllocation.Engines
             return new AllocationResult(
                 run.Assignments.ToDictionary(pair => pair.Key, pair => (IReadOnlyList<Option>)pair.Value),
                 unallocated,
-                lotteryNumbers);
+                lotteryNumbers,
+                run.Record);
         }
 
 
@@ -61,6 +62,8 @@ namespace FluentAllocation.Engines
 
             public Dictionary<Participant, List<Option>> Assignments { get; }
 
+            public List<DrawEntry> Record { get; } = [];
+
             public bool StillNeeds(Participant participant) => Assignments[participant].Count < _rules.OptionsPerParticipant;
 
             // in rounds of one option each, the order reversed every round (snake), so the first number does not
@@ -73,12 +76,21 @@ namespace FluentAllocation.Engines
                     {
                         if (!StillNeeds(participant)) continue;
 
-                        Option? wish = participant.Priorities
-                            .Take(_rules.WishesThatCount)
-                            .Select(id => _optionsById[id])
-                            .FirstOrDefault(option => _seatsLeft[option] > 0 && !Assignments[participant].Contains(option));
-
-                        if (wish != null) Give(participant, wish);
+                        // the wishes in order, each full one recorded on the way to the first with a seat
+                        List<Option> wishes = [.. participant.Priorities.Take(_rules.WishesThatCount).Select(id => _optionsById[id])];
+                        for (int rank = 0; rank < wishes.Count; rank++)
+                        {
+                            Option option = wishes[rank];
+                            if (Assignments[participant].Contains(option)) continue;
+                            if (_seatsLeft[option] == 0)
+                            {
+                                Record.Add(new DrawEntry(round + 1, participant, rank, option, DrawOutcome.Full));
+                                continue;
+                            }
+                            Record.Add(new DrawEntry(round + 1, participant, rank, option, DrawOutcome.Granted));
+                            Give(participant, option);
+                            break;
+                        }
                     }
                 }
             }
@@ -94,7 +106,6 @@ namespace FluentAllocation.Engines
                     foreach (Option option in optionsById)
                     {
                         if (!_input.Participants.Any(StillNeeds)) return;
-                        if (_seatsLeft[option] == 0) continue;
 
                         List<Participant> candidates = _input.Participants
                             .Where(participant => StillNeeds(participant)
@@ -103,9 +114,23 @@ namespace FluentAllocation.Engines
                                 && !Assignments[participant].Contains(option))
                             .ToList();
 
-                        if (candidates.Count > _seatsLeft[option]) candidates = Draw(candidates, _seatsLeft[option], random);
+                        // a full option takes nobody; it draws no number from the random, so seeded runs stay as before
+                        int seats = _seatsLeft[option];
+                        if (seats == 0)
+                        {
+                            foreach (Participant participant in candidates) Record.Add(new DrawEntry(rank + 1, participant, rank, option, DrawOutcome.Full, candidates.Count, 0));
+                            continue;
+                        }
 
-                        foreach (Participant participant in candidates) Give(participant, option);
+                        List<Participant> winners = candidates.Count > seats ? Draw(candidates, seats, random) : candidates;
+                        bool drawn = candidates.Count > seats;
+                        foreach (Participant participant in candidates)
+                        {
+                            DrawOutcome outcome = !drawn ? DrawOutcome.Granted : winners.Contains(participant) ? DrawOutcome.Drawn : DrawOutcome.NotDrawn;
+                            Record.Add(new DrawEntry(rank + 1, participant, rank, option, outcome, candidates.Count, seats));
+                        }
+
+                        foreach (Participant participant in winners) Give(participant, option);
                     }
                 }
             }
@@ -130,6 +155,7 @@ namespace FluentAllocation.Engines
                         int seat = random.Next(free.Sum(option => _seatsLeft[option]));
                         Option drawn = free.First(option => (seat -= _seatsLeft[option]) < 0);
 
+                        Record.Add(new DrawEntry(round + 1, participant, null, drawn, DrawOutcome.FreeSeat));
                         Give(participant, drawn);
                         gaveAny = true;
                     }

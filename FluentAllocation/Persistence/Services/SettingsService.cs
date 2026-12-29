@@ -23,6 +23,7 @@ namespace FluentAllocation.Persistence.Services
         private NumberAlignment _numberAlignment = NumberAlignment.Right;
         private bool _templatesCollapsed;
         private bool _recentCollapsed;
+        private double? _reasonsWidth;
         private List<RecentProjectData> _recentProjects = [];
         private WindowData? _window;
         private List<TabData> _tabs = [];
@@ -62,6 +63,18 @@ namespace FluentAllocation.Persistence.Services
                 _numberAlignment = value;
                 Save();
                 NumberAlignmentChanged?.Invoke();
+            }
+        }
+
+        public double? ReasonsWidth
+        {
+            get => _reasonsWidth;
+            set
+            {
+                if (_reasonsWidth == value) return;
+
+                _reasonsWidth = value;
+                Save();
             }
         }
 
@@ -164,6 +177,7 @@ namespace FluentAllocation.Persistence.Services
             _numberAlignment = Enum.IsDefined(data.NumberAlignment) ? data.NumberAlignment : NumberAlignment.Right;
             _templatesCollapsed = data.TemplatesCollapsed;
             _recentCollapsed = data.RecentCollapsed;
+            _reasonsWidth = data.ReasonsWidth;
             _recentProjects = data.RecentProjects.Where(item => !string.IsNullOrWhiteSpace(item.Path)).Take(RecentProjectLimit).ToList();
             _window = data.Window;
             _tabs = data.Tabs.Where(tab => Enum.IsDefined(tab.Kind)).ToList();
@@ -177,6 +191,7 @@ namespace FluentAllocation.Persistence.Services
             NumberAlignment = _numberAlignment,
             TemplatesCollapsed = _templatesCollapsed,
             RecentCollapsed = _recentCollapsed,
+            ReasonsWidth = _reasonsWidth,
             RecentProjects = _recentProjects.ToList(),
             Window = _window,
             Tabs = _tabs.ToList(),

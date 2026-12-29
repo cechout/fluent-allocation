@@ -81,19 +81,25 @@ FluentAllocation/
 ├── Controls/     SheetPreview, a few rows of a worksheet drawn in XAML for the import dialog, laid out by SheetGrid;
 │                 CommandBarOverflow, which moves the commands of a bar into its "more" menu as the room shrinks;
 │                 SettingsExpanderRepaintFix, which redraws the items of an expander a quick collapse left blank;
+│                 TileValuePanel, the value of a tile with its unit beside it or, when narrow, whole under it;
+│   ├── Reasons/  ReasonBox, one wish of a participant beside the result as a box like a table cell, green when
+│   │             given and red when missed
 │   ├── ChoiceBar/ ChoiceBar, the places of a result split by the wish they were granted for, drawn like a graph
-│   │             card with a colored legend under it; ChoiceBarParts draws the parts, also into a bar cell of a table
+│   │             card with a colored legend under it and what goes past the whole as a dashed bar beside it; ChoiceBarParts draws the parts, also into a bar cell of a table
 │   └── Table/    DataTable, the editable table of the app: its rows, cells and column headers, the filter flyout
 │                 of a column, and TrailingIconPanel, which keeps the sort arrow by the title; DataTableGroups
 │                 puts a table into one expander, or one per value while it is grouped, under one DataTable that
 │                 shows only its header and sorts, filters and sizes the columns of them all
 ├── Distribution/ the channel the running build came from, installer or portable: AppDistribution
 ├── Engines/      the allocation, UI-free: SourceWorkbookReader (which also finds the layout of a workbook),
-│                 CsvSource (two csv files as a workbook), AllocationEngine, ResultWorkbookWriter, ResultCsvWriter
+│                 CsvSource (two csv files as a workbook), AllocationEngine (which keeps a record of every draw),
+│                 AllocationExplanation (the run again from its seed, and why each participant got what they got),
+│                 ResultWorkbookWriter, ResultCsvWriter (both with the record of the draws)
 ├── Models/       Participant, Option, SheetValue, AllocationInput, AllocationRules, SourceLayout, Project (the
 │                 data, the rules and the last result), ProjectData (the tables as typed, read into an
 │                 AllocationInput for a run), ProjectResult (the last run by Id, with its seed and lottery
-│                 numbers), AllocationResult, AllocationException (a message meant for the user)
+│                 numbers), AllocationResult, DrawEntry (one step of the record of a run), AllocationException (a
+│                 message meant for the user)
 ├── Persistence/  what survives a restart, as json under %LocalAppData%\FluentAllocation, or in a Persistence
 │                 folder next to the exe in the portable build:
 │   ├── Models/   the file shapes, whose initial values are the defaults: AppSettingsData, and ProjectFileData,
@@ -110,11 +116,12 @@ FluentAllocation/
 │                 ProjectViewModel (the steps of a project and one run at a time, on the thread pool),
 │                 ParticipantTableViewModel, OptionTableViewModel and TableCell (the editable tables, checked on
 │                 every edit; the options count the wishes of the participants and draw them per rank against the
-│                 capacity as a bar, with the seats against the need as tiles for the lottery step),
+│                 capacity as a bar, with the seats against the need as a bar for the lottery step),
 │                 and under Table/ the TableModel behind a DataTable (columns, rows, sort, filter, search, the
 │                 clipboard and the problems to walk), free of WinUI so the tests cover it,
 │                 ResultViewModel (the value tiles, the choice bar and the participants or the options of the
-│                 last run, in tables only looked at), SettingsViewModel
+│                 last run, in tables only looked at, with the reasons of the ticked participants beside them),
+│                 SettingsViewModel
 └── Views/        ProjectsPage (the tabs in the title bar), StartPage (the start of a new tab, its sections folding),
                   ImportDialog, ProjectPage (Participants, Options, Lottery and Result in a selector bar), SettingsPage
 
@@ -143,7 +150,7 @@ where it closed (its bounds and whether it was maximized, through `Get` and `Set
 the drag area by hand (the whole strip, but for the tabs and its buttons) rather than through `SetTitleBar`. Every tab
 sits on a `ProjectSession` of its own: a new tab (the plus button, Ctrl+T) starts on the start page and becomes the
 project opened, created or imported there; a project that is open in another tab already moves there instead. The
-settings open from the button right after the plus button, behind a separator, as a tab of their own, once.
+settings open from the button right after the plus button, as a tab of their own, once.
 Ctrl+W closes a tab, Ctrl+Tab moves on, and closing the last one leaves a start tab. A project file dropped onto the
 window opens in a tab of its own, and a dropped workbook or csv files open the import dialog filled in. The window
 title, seen in the taskbar, names the project of the selected tab. The tabs are saved on every change and open

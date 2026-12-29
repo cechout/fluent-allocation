@@ -17,13 +17,16 @@ namespace FluentAllocation.Engines
     {
         // === public api ===
 
+        // the record of every draw goes into a second file beside it, "<name> lottery record.csv", when there is one
         public static void Write(string path, AllocationInput input, AllocationResult result, int optionsPerParticipant)
         {
-            string text = Build(input, result, optionsPerParticipant, CultureInfo.CurrentCulture.TextInfo.ListSeparator);
+            string separator = CultureInfo.CurrentCulture.TextInfo.ListSeparator;
+            string text = Build(input, result, optionsPerParticipant, separator);
 
             try
             {
                 File.WriteAllText(path, text, new UTF8Encoding(true));
+                if (result.Record.Count > 0) File.WriteAllText(RecordPath(path), BuildRecord(result, separator), new UTF8Encoding(true));
             }
             catch (IOException exception)
             {
@@ -54,6 +57,20 @@ namespace FluentAllocation.Engines
                 AppendLine(builder, fields, separator);
             }
 
+            return builder.ToString();
+        }
+
+
+        public static string RecordPath(string path) => Path.Combine(Path.GetDirectoryName(path) ?? string.Empty, $"{Path.GetFileNameWithoutExtension(path)} lottery record{Path.GetExtension(path)}");
+
+        public static string BuildRecord(AllocationResult result, string separator)
+        {
+            var builder = new StringBuilder();
+            AppendLine(builder, AllocationExplanation.RecordHeader, separator);
+            foreach (object?[] fields in AllocationExplanation.RecordRows(result))
+            {
+                AppendLine(builder, fields.Select(field => field is int number ? number.ToString(CultureInfo.InvariantCulture) : field as string ?? string.Empty), separator);
+            }
             return builder.ToString();
         }
 

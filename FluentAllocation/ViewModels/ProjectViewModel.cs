@@ -153,6 +153,16 @@ namespace FluentAllocation.ViewModels
         [ObservableProperty]
         public partial bool FillFreeSeats { get; set; }
 
+        // --- the fixed seed ---
+        // on, every run draws with the same seed, so a lottery can be repeated; turned on it starts with the seed of
+        // the last run
+
+        [ObservableProperty]
+        public partial bool UseFixedSeed { get; set; }
+
+        [ObservableProperty]
+        public partial double FixedSeed { get; set; } = double.NaN;
+
         partial void OnPriorityCountChanged(double oldValue, double newValue)
         {
             // all counted stays all; fewer stay fewer, but never more than there are; saved with the count below
@@ -263,6 +273,32 @@ namespace FluentAllocation.ViewModels
         partial void OnProcedureIndexChanged(int value) => SaveRules();
         partial void OnFillFreeSeatsChanged(bool value) => SaveRules();
 
+        partial void OnUseFixedSeedChanged(bool value)
+        {
+            if (value && double.IsNaN(FixedSeed))
+            {
+                _followingCount = true; // saved once below, with the switch
+                FixedSeed = _session.Project?.Result?.Seed ?? _newSeed();
+                _followingCount = false;
+            }
+            SaveSeed();
+        }
+
+        partial void OnFixedSeedChanged(double value)
+        {
+            if (_followingCount) return;
+            double whole = double.IsNaN(value) ? double.NaN : Math.Clamp(Math.Round(value), 0, int.MaxValue);
+            if (!whole.Equals(value)) FixedSeed = whole; // comes back through here once whole
+            else SaveSeed();
+        }
+
+        private void SaveSeed()
+        {
+            if (_loading) return;
+            int? seed = UseFixedSeed && !double.IsNaN(FixedSeed) ? (int)FixedSeed : null;
+            if (_session.Project?.FixedSeed != seed) Save(project => project with { FixedSeed = seed });
+        }
+
         public AllocationProcedure Procedure => ProcedureIndex == 1 ? AllocationProcedure.RankByRank : AllocationProcedure.LotteryNumber;
 
 
@@ -320,13 +356,19 @@ namespace FluentAllocation.ViewModels
             State = RunState.Running;
             try
             {
-                int seed = _newSeed();
+                int seed = project.FixedSeed ?? _newSeed();
                 var random = new Random(seed);
                 AllocationInput input = project.Data.ToInput();
                 AllocationResult result = await Task.Run(() => AllocationEngine.Allocate(input, project.Rules, random));
 
                 _session.Update(current => current with { Result = ProjectResult.From(result, seed) });
-                ShowResult(keepView: true);
+                if (!UseFixedSeed)
+                {
+                    _followingCount = true; // a seed that is off follows the last run, so switching it on repeats that
+                    FixedSeed = seed;
+                    _followingCount = false;
+                }
+                ShowResult(keepView: true, freshRun: true);
                 State = RunState.Idle;
                 SelectedTabIndex = ResultTab;
             }
@@ -406,6 +448,9 @@ namespace FluentAllocation.ViewModels
             OptionsPerParticipant = project.Rules.OptionsPerParticipant;
             ProcedureIndex = project.Rules.Procedure == AllocationProcedure.RankByRank ? 1 : 0;
             FillFreeSeats = project.Rules.FillFreeSeats;
+            // the box shows a seed also while off: the fixed one, else the one of the last run, else a fresh one
+            FixedSeed = project.FixedSeed ?? project.Result?.Seed ?? _newSeed();
+            UseFixedSeed = project.FixedSeed != null;
         }
 
         private void UpdateHistory()
@@ -415,13 +460,13 @@ namespace FluentAllocation.ViewModels
         }
 
         // the result over the data as it is now, grouped by the attribute the export groups by
-        private void ShowResult(bool keepView = false)
+        private void ShowResult(bool keepView = false, bool freshRun = false)
         {
             Project? project = _session.Project;
             ExportMessage = string.Empty;
             bool loading = _loading;
             _loading = true;
-            Result.Show(project, keepView);
+            Result.Show(project, keepView, freshRun);
             Result.ParticipantTable.GroupColumn = Result.GroupColumns.FirstOrDefault(column => column.Header == project?.GroupAttribute);
             _loading = loading;
             HasResult = Result.HasResult;
@@ -553,8 +598,9 @@ namespace FluentAllocation.ViewModels
             string? path = await _fileDialogs.PickToSaveAsync(kind, $"{_session.Name} result");
             if (path == null) return;
 
+            // the run again with its seed, which carries the record of its draws, as long as it comes out as stored
             AllocationInput input = project.Data.ToInput();
-            AllocationResult result = project.Result.For(input);
+            AllocationResult result = AllocationExplanation.Reproduce(input, project.Rules, project.Result) ?? project.Result.For(input);
 
             // as many option columns as the result fills, even when the setting changed after the run
             int optionColumns = Math.Max(project.Rules.OptionsPerParticipant, result.Assignments.Values.Select(given => given.Count).DefaultIfEmpty(0).Max());

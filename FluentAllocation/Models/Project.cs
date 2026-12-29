@@ -9,6 +9,9 @@ namespace FluentAllocation.Models
         // the attribute the exported result is grouped by; null writes no group sheet
         public string? GroupAttribute { get; init; }
 
+        // the seed every run draws with, to repeat a lottery; null draws a fresh one each time
+        public int? FixedSeed { get; init; }
+
         // null until the first run
         public ProjectResult? Result { get; init; }
 

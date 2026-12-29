@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using CommunityToolkit.Mvvm.ComponentModel;
+using FluentAllocation.Engines;
 using FluentAllocation.Models;
 using FluentAllocation.ViewModels.Table;
 
@@ -20,10 +21,17 @@ namespace FluentAllocation.ViewModels
     {
         public const int FreeSeat = -1; // a seat drawn for someone whose wishes were all full
         public const int NotAllocated = -2; // the places nobody got; the empty rest of the bar
+        public const int Missing = -3; // seats needed past the seats there are
+        public const int Covered = -4; // seats needed that there are seats for
     }
 
     // a value tile over the result: its name, the value, and its unit in secondary text
-    public sealed record ResultTile(string Label, string Value, string Unit);
+    // Enough colors the value green or red, null leaves it plain
+    public sealed record ResultTile(string Label, string Value, string Unit, bool? Enough = null);
+
+    // why one participant got what they got, for the reasons beside the result: the name, "Id 3 · lottery number 7 ·
+    // 1/1", and one line per wish
+    public sealed record ParticipantReasons(string Name, string Meta, IReadOnlyList<ReasonLine> Lines);
 
     // the result step:
     // the value tiles and the choice bar over everything, then the participants or the options in a table to look at;
@@ -51,6 +59,7 @@ namespace FluentAllocation.ViewModels
                 new TableColumn("Filled", 3, 3, startsGroup: true),
                 new TableColumn("Free", 4, 1, isNumber: true)
             });
+            ParticipantTable.TicksChanged += UpdateReasons;
         }
 
 
@@ -97,23 +106,64 @@ namespace FluentAllocation.ViewModels
         [ObservableProperty]
         public partial bool DataChanged { get; private set; }
 
+        // the reasons beside the participants, shown or not
+        [ObservableProperty]
+        public partial bool ShowsReasons { get; set; } = true;
+
+        // the reasons of the ticked participants, in the order of the table
+        [ObservableProperty]
+        [NotifyPropertyChangedFor(nameof(HasNoReasons))]
+        public partial IReadOnlyList<ParticipantReasons> Reasons { get; private set; } = [];
+
+        public bool HasNoReasons => Reasons.Count == 0;
+
+        // why there are no reasons although rows are ticked: the run no longer comes back from its seed
+        [ObservableProperty]
+        public partial string ReasonsUnknownText { get; private set; } = string.Empty;
+
+        // what the empty reasons say
+        public string ReasonsHint => ReasonsUnknownText.Length > 0 ? ReasonsUnknownText : "Tick participants to see why they got what they got.";
+
+        // by Id, for every participant of the run
+        private readonly Dictionary<int, ParticipantReasons> _reasons = [];
+
+        // the seed of the run, to copy
+        [ObservableProperty]
+        [NotifyPropertyChangedFor(nameof(HasSeed))]
+        public partial string SeedText { get; private set; } = string.Empty;
+
+        public bool HasSeed => SeedText.Length > 0;
+
+        // someone got fewer options than they need
+        [ObservableProperty]
+        public partial bool HasProblems { get; private set; }
+
+        private HashSet<int> _shortIds = [];
+
+        // ticks every participant who got fewer options than they need, and only them
+        public void SelectProblems() => ParticipantTable.SetChecked(ParticipantTable.Rows.Select(row => (row, _shortIds.Contains(IdOf(row)))));
+
 
         // === showing ===
 
         // the last run of the project over its data as it is now; keepView leaves the search, the sort and the
-        // filters of both tables as they are
-        public void Show(Project? project, bool keepView = false)
+        // filters of both tables as they are, and the ticks unless a fresh run ticks those left short
+        public void Show(Project? project, bool keepView = false, bool freshRun = false)
         {
             ProjectResult? saved = project?.Result;
             HasResult = saved != null;
             DataChanged = saved?.DataChanged == true;
             if (project == null || saved == null)
             {
+                _reasons.Clear();
+                ReasonsUnknownText = string.Empty;
                 ParticipantTable.SetRows([]);
                 OptionTable.SetRows([]);
                 Tiles = [];
                 Choices = [];
-                ChoicesTotalText = RunText = string.Empty;
+                ChoicesTotalText = RunText = SeedText = string.Empty;
+                _shortIds = [];
+                HasProblems = false;
                 return;
             }
 
@@ -129,15 +179,18 @@ namespace FluentAllocation.ViewModels
                 return rank < 0 ? ChoicePart.FreeSeat : rank;
             }
 
-            ShowParticipants(project, input, result, KindOf, keepView);
+            AllocationResult? run = AllocationExplanation.Reproduce(input, project.Rules, saved);
+            ShowParticipants(project, input, result, run, saved.Seed != null, KindOf, keepView, freshRun || !keepView);
             ShowOptions(input, result, KindOf, keepView);
             ShowFacts(input, result, KindOf, needed);
 
             string procedure = result.LotteryNumbers != null ? "Lottery number" : "Rank by rank";
             RunText = saved.Seed is int seed ? $"{procedure}, seed {seed.ToString(CultureInfo.CurrentCulture)}" : procedure;
+            SeedText = saved.Seed is int copied ? copied.ToString(CultureInfo.InvariantCulture) : string.Empty;
         }
 
-        private void ShowParticipants(Project project, AllocationInput input, AllocationResult result, Func<Participant, Option, int> kindOf, bool keepView)
+        // run is the run again with its seed, which tells why; null when it no longer comes out as stored
+        private void ShowParticipants(Project project, AllocationInput input, AllocationResult result, AllocationResult? run, bool seeded, Func<Participant, Option, int> kindOf, bool keepView, bool tickShort)
         {
             IReadOnlyList<string> attributes = project.Data.AttributeNames;
             bool numbered = result.LotteryNumbers != null;
@@ -154,6 +207,25 @@ namespace FluentAllocation.ViewModels
             columns.Add(new TableColumn("Choice", allocatedCell + 1, 1));
             if (numbered) columns.Add(new TableColumn("Lottery number", allocatedCell + 2, 1, isNumber: true, startsGroup: true));
             ParticipantTable.SetColumns(columns);
+
+            // why every participant got what they got, for the reasons beside the table; nothing when the run no
+            // longer comes back from its seed
+            Dictionary<int, Option> optionsById = input.Options.ToDictionary(option => option.Id);
+            _reasons.Clear();
+            if (run != null)
+            {
+                foreach (Participant again in run.Assignments.Keys)
+                {
+                    List<string> meta = [$"Id {again.Id.ToString(CultureInfo.CurrentCulture)}"];
+                    if (run.LotteryNumbers != null && run.LotteryNumbers.TryGetValue(again, out int drawn)) meta.Add($"lottery number {drawn.ToString(CultureInfo.CurrentCulture)}");
+                    meta.Add(AllocationExplanation.Summary(again, run, project.Rules.OptionsPerParticipant));
+                    _reasons[again.Id] = new ParticipantReasons(again.Name.Text, string.Join(" \u00B7 ", meta), AllocationExplanation.Lines(again, project.Rules, run, optionsById));
+                }
+            }
+            ReasonsUnknownText = run != null ? string.Empty : seeded
+                ? "The data or the settings changed since the run, so its draws can no longer be retraced. Allocate again to see why."
+                : "This result was made before the draws were kept. Allocate again to see why.";
+            HashSet<int> ticked = keepView ? [.. ParticipantTable.Rows.Where(row => row.IsChecked).Select(IdOf)] : [];
 
             HashSet<Participant> shortOfPlaces = [.. result.Unallocated];
             IEnumerable<TableRow> rows = input.Participants.Select(participant =>
@@ -182,6 +254,14 @@ namespace FluentAllocation.ViewModels
 
             if (keepView) ParticipantTable.ReplaceRows(rows);
             else ParticipantTable.SetRows(rows);
+
+            // the rows ticked before an edit stay ticked; a fresh result ticks those who got less than they need, so
+            // their reasons show at once
+            _shortIds = [.. result.Unallocated.Select(participant => participant.Id)];
+            HasProblems = _shortIds.Count > 0;
+            if (tickShort) ticked = [.. _shortIds];
+            if (ticked.Count > 0) ParticipantTable.SetChecked(ParticipantTable.Rows.Where(row => ticked.Contains(IdOf(row))).Select(row => (row, true)));
+            UpdateReasons();
         }
 
         private void ShowOptions(AllocationInput input, AllocationResult result, Func<Participant, Option, int> kindOf, bool keepView)
@@ -225,21 +305,30 @@ namespace FluentAllocation.ViewModels
             int participants = input.Participants.Count;
             int complete = participants - result.Unallocated.Count;
             int capacity = input.Options.Sum(option => Math.Max(0, option.Capacity));
-            int firstChoices = kinds.Count(kind => kind == 0);
+            int firstGranted = result.Assignments.Count(pair => pair.Value.Any(option => kindOf(pair.Key, option) == 0)); // participants
 
             Choices = Parts(kinds, wanted - kinds.Count, "Not allocated");
             ChoicesTotalText = needed > 1 ? Count(wanted, "place") : Count(participants, "participant");
+            // counted in participants, but for the seats; the two that split the participants side by side
             Tiles = new ResultTile[]
             {
-                new ResultTile("Allocated", Number(complete), $"of {Number(participants)}"),
-                new ResultTile("First choice", Number(firstChoices), wanted > 0 ? $"\u2259 {Number((int)Math.Round(100.0 * firstChoices / wanted))} %" : string.Empty), // "corresponds to"
-                new ResultTile(needed > 1 ? "Short" : "Left without", Number(result.Unallocated.Count), string.Empty),
+                new ResultTile("Fully allocated", Number(complete), $"of {Number(participants)}"),
+                new ResultTile("Not fully allocated", Number(result.Unallocated.Count), $"of {Number(participants)}"),
+                new ResultTile("First choice granted", Number(firstGranted), $"of {Number(participants)}"),
                 new ResultTile("Free seats", Number(Math.Max(0, capacity - kinds.Count)), $"of {Number(capacity)}")
             };
         }
 
 
         // === private helpers ===
+
+        private void UpdateReasons()
+        {
+            Reasons = [.. ParticipantTable.Rows.Where(row => row.IsChecked).Select(row => _reasons.GetValueOrDefault(IdOf(row))).OfType<ParticipantReasons>()];
+            OnPropertyChanged(nameof(ReasonsHint));
+        }
+
+        private static int IdOf(TableRow row) => int.TryParse(row.Cells[IdCell].Text, NumberStyles.Integer, CultureInfo.CurrentCulture, out int id) ? id : -1;
 
         // the choices from the first up to the last one granted, then the free seats if any, then the rest under its
         // own name
@@ -260,17 +349,7 @@ namespace FluentAllocation.ViewModels
         public static string ChoiceText(int kind) => kind == ChoicePart.FreeSeat ? "Free seat" : Ordinal(kind + 1);
 
         // 1st, 2nd, 3rd, 4th, 11th, 21st
-        public static string Ordinal(int number)
-        {
-            string suffix = (number % 100) is 11 or 12 or 13 ? "th" : (number % 10) switch
-            {
-                1 => "st",
-                2 => "nd",
-                3 => "rd",
-                _ => "th"
-            };
-            return $"{number.ToString(CultureInfo.CurrentCulture)}{suffix}";
-        }
+        public static string Ordinal(int number) => AllocationExplanation.Ordinal(number);
 
         private static string Number(int value) => value.ToString(CultureInfo.CurrentCulture);
 

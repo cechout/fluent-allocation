@@ -58,6 +58,46 @@ namespace FluentAllocation.Tests
         }
 
         [Fact]
+        public void TheLotteryExplainsEveryWishAndRepeatsFromItsSeed()
+        {
+            // Art has one seat for two first wishes: the higher number finds it full and gets Music
+            var (input, result) = Allocate(
+                new[] { Row(1, "Ada", 1, 2), Row(2, "Ben", 1, 2) },
+                new[] { Row(1, "Art", 1), Row(2, "Music", 1) },
+                seed: 5, procedure: AllocationProcedure.LotteryNumber);
+            var rules = new AllocationRules { PriorityCount = 2, OptionsPerParticipant = 1, Procedure = AllocationProcedure.LotteryNumber };
+            Dictionary<int, Option> options = input.Options.ToDictionary(option => option.Id);
+            Participant first = result.LotteryNumbers!.Single(pair => pair.Value == 1).Key;
+            Participant second = result.LotteryNumbers!.Single(pair => pair.Value == 2).Key;
+
+            Assert.Equal(new[] { "1st Art: granted", "2nd Music: not needed" }, AllocationExplanation.Lines(first, rules, result, options).Select(line => line.Text));
+            Assert.Equal(new[] { "1st Art: full", "2nd Music: granted" }, AllocationExplanation.Lines(second, rules, result, options).Select(line => line.Text));
+
+            // the stored result comes back from its seed, and no longer once a capacity changed what it gives
+            ProjectResult saved = ProjectResult.From(result, 5);
+            Assert.NotNull(AllocationExplanation.Reproduce(input, rules, saved));
+            var wider = new AllocationInput(input.Participants, [new Option(1, input.Options[0].Name, 2), input.Options[1]], input.AttributeNames);
+            Assert.Null(AllocationExplanation.Reproduce(wider, rules, saved));
+            Assert.Null(AllocationExplanation.Reproduce(input, rules, saved with { Seed = null }));
+        }
+
+        [Fact]
+        public void RankByRankExplainsItsDraws()
+        {
+            var (input, result) = Allocate(
+                new[] { Row(1, "Ada", 1, 2), Row(2, "Ben", 1, 2) },
+                new[] { Row(1, "Art", 1), Row(2, "Music", 1) },
+                seed: 2);
+            var rules = new AllocationRules { PriorityCount = 2, OptionsPerParticipant = 1 };
+            Dictionary<int, Option> options = input.Options.ToDictionary(option => option.Id);
+            string[] lines = [.. input.Participants.Select(participant => string.Join(" | ", AllocationExplanation.Lines(participant, rules, result, options).Select(line => line.Text)))];
+
+            Assert.Contains("1st Art: drawn, 2 for 1 seat | 2nd Music: not needed", lines);
+            Assert.Contains("1st Art: not drawn, 2 for 1 seat | 2nd Music: granted", lines);
+            Assert.Equal(3, result.Record.Count); // two draw for Art, the one not drawn takes Music
+        }
+
+        [Fact]
         public void EveryoneGetsTheirFirstChoiceWhenItFits()
         {
             var (input, result) = Allocate(

@@ -35,10 +35,10 @@ namespace FluentAllocation.Controls
         public const double MinColumnWidth = 64;
         public const double TextInset = 12; // the text of a cell from its left edge, as in the headers
         public const double TextSize = 12; // caption
-        // what a header needs beside its title, so a column that fits its content still shows title, arrow and menu:
-        // 4 margin, 8 padding, 6 and 12 for the sort arrow, 4 padding, 2 for the border, 28 menu, 4 margin, and 7 of room
-        // behind the arrow (first cut)
-        public const double HeaderChrome = 75;
+        // what a header needs beside its title, so a column that fits its content still shows title and arrow; the
+        // menu button takes the place of the arrow while it shows: 4 margin, 1 border and 8 padding before the title,
+        // then 5 of room, 28 menu and 4 margin (first cut)
+        public const double HeaderChrome = 50;
         // the text of the editor on the line of the cell text; first cut
         public static readonly Thickness EditorPadding = new(10, 8, 6, 3);
         public static readonly Thickness ChoicePadding = new(10, 8, 0, 4); // the same for the choice editor; first cut
@@ -482,21 +482,42 @@ namespace FluentAllocation.Controls
             _root = null;
         }
 
-        // a press beside the rows takes the mark away; a plain one that hits no control drops the ticks too, as a
-        // click on empty space does in File Explorer (a button keeps them, so Delete still has its rows)
+        // a press beside the rows takes the mark away; a plain one on the empty space of the scroll area the table sits
+        // in drops the ticks too, as a click on empty space does in File Explorer; anything else keeps them: a
+        // button, a tab or a step, the title bar, a pane beside the table (so Delete still has its rows)
         private void Root_PointerPressed(object sender, PointerRoutedEventArgs e)
         {
+            if (!IsPrimaryPress(e)) return;
             bool onControl = false;
+            bool inScope = false;
+            ScrollViewer? scope = TickScope();
             for (DependencyObject? element = e.OriginalSource as DependencyObject; element != null; element = VisualTreeHelper.GetParent(element))
             {
                 if (ReferenceEquals(element, Body)) return;
-                onControl |= element is ButtonBase or TextBox or ComboBox or AutoSuggestBox or ScrollBar or Thumb or ColumnResizeGrip or DataTable;
+                inScope |= scope != null && ReferenceEquals(element, scope);
+                onControl |= element is ButtonBase or TextBox or ComboBox or AutoSuggestBox or ScrollBar or Thumb or ColumnResizeGrip or DataTable
+                    or SelectorItem or ItemContainer or ToggleSwitch or RangeBase or NumberBox;
             }
-            if (!onControl && !IsDown(VirtualKey.Shift) && !IsDown(VirtualKey.Control)) ClearTicks();
+            if (inScope && !onControl && !IsDown(VirtualKey.Shift) && !IsDown(VirtualKey.Control)) ClearTicks();
             if (!_editing && !HasCurrent) return;
             CommitEdit(refocus: false); // the press gave the focus to what it hit
             ClearCurrent();
         }
+
+        // the scroll area of the step the table is shown in, inside its page; none for the header over the groups, whose
+        // first scroll viewer up the tree is the one around the whole window (title bar and window buttons included)
+        private ScrollViewer? TickScope()
+        {
+            for (DependencyObject? element = VisualTreeHelper.GetParent(this); element != null && element is not Page; element = VisualTreeHelper.GetParent(element))
+            {
+                if (element is ScrollViewer viewer) return viewer;
+            }
+            return null;
+        }
+
+        // only the left button of a mouse marks and ticks; the middle and the right one leave the ticks as they are
+        private bool IsPrimaryPress(PointerRoutedEventArgs e) =>
+            e.Pointer.PointerDeviceType != Microsoft.UI.Input.PointerDeviceType.Mouse || e.GetCurrentPoint(this).Properties.IsLeftButtonPressed;
 
         // the cell under a point of the rows; column -1 is the check column, row past the end means no row
         private (int Row, int Column) HitTest(Point point)
@@ -514,7 +535,7 @@ namespace FluentAllocation.Controls
 
         private void Body_PointerPressed(object sender, PointerRoutedEventArgs e)
         {
-            if (_model == null) return;
+            if (_model == null || !IsPrimaryPress(e)) return;
             (int row, int column) = HitTest(e.GetCurrentPoint(Body).Position);
             if (row < 0 || row >= RowCount) return;
 
@@ -1006,6 +1027,7 @@ namespace FluentAllocation.Controls
             if (editor == NumberEditor) NumberEditor.Text = text;
             TextBox box = editor == TextEditor ? TextEditor : FindTextBox(NumberEditor) ?? TextEditor;
             box.Padding = EditorPadding;
+            if (editor == NumberEditor) HideDeleteButton(box);
             box.Text = text;
             box.Focus(FocusState.Programmatic);
             if (typed != null) box.Select(text.Length, 0);
@@ -1105,6 +1127,47 @@ namespace FluentAllocation.Controls
             return false;
         }
 
+        // --- workaround: NumberBox has no way to drop the clear button of its text box ---
+        // problem: the delete button of the inner TextBox is shown by its visual states, which override a Visibility
+        // set from code, and it took the room of the number in a narrow cell (checked in a run)
+        // fix: cap its width at 0 (Width, MinWidth and MaxWidth; the states only touch Visibility), once its template
+        // exists, which for a box just shown is after its first layout
+        private void HideDeleteButton(TextBox box)
+        {
+            box.ApplyTemplate();
+            if (FindNamed(box, "DeleteButton") is not Button delete)
+            {
+                // the template of a box just shown is built with its first layout
+                DispatcherQueue.TryEnqueue(() =>
+                {
+                    if (FindNamed(box, "DeleteButton") is Button later) Shrink(later);
+                });
+                return;
+            }
+            Shrink(delete);
+
+            static void Shrink(Button delete)
+            {
+                delete.Width = 0;
+                delete.MinWidth = 0;
+                delete.MaxWidth = 0;
+                delete.Margin = new Thickness(0);
+                delete.Padding = new Thickness(0);
+                delete.IsTabStop = false;
+            }
+        }
+
+        private static DependencyObject? FindNamed(DependencyObject parent, string name)
+        {
+            for (int index = 0; index < VisualTreeHelper.GetChildrenCount(parent); index++)
+            {
+                DependencyObject child = VisualTreeHelper.GetChild(parent, index);
+                if (child is FrameworkElement { Name: var found } && found == name) return child;
+                if (FindNamed(child, name) is DependencyObject inner) return inner;
+            }
+            return null;
+        }
+
         private static TextBox? FindTextBox(DependencyObject parent)
         {
             for (int index = 0; index < VisualTreeHelper.GetChildrenCount(parent); index++)
@@ -1185,9 +1248,9 @@ namespace FluentAllocation.Controls
         // opens the column menu: sort, filter and hide, from the button at the right of a header;
         // constrained to the window, since a menu in a popup window of its own shows the busy cursor until the pointer
         // moves
-        public void ShowColumnMenu(TableColumn column, FrameworkElement button, FrameworkElement header)
+        public MenuFlyout? ShowColumnMenu(TableColumn column, FrameworkElement button, FrameworkElement header)
         {
-            if (_model == null) return;
+            if (_model == null) return null;
             CommitEdit();
             TableModel model = _model;
 
@@ -1205,6 +1268,7 @@ namespace FluentAllocation.Controls
             if (rename) menu.Items.Add(Item("Rename", "\uE8AC", ((DataTableColumnHeader)header).BeginRename));
             if (remove) menu.Items.Add(Item("Remove column", "\uE74D", () => model.Remove?.Invoke(column)));
             menu.ShowAt(button, new FlyoutShowOptions { Placement = FlyoutPlacementMode.BottomEdgeAlignedRight });
+            return menu;
         }
 
         private void ShowFilter(TableColumn column, FrameworkElement header)

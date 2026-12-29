@@ -11,6 +11,9 @@ namespace FluentAllocation.ViewModels
     // the options table:
     // the editable options, checked on every edit; the two counts are worked out from the priorities of the
     // participant table
+    // an option wished first by more than it holds: its name, and "5 first wishes for 3 seats"
+    public sealed record CrowdedOption(string Name, string Detail);
+
     public partial class OptionTableViewModel : ObservableObject
     {
         // === fields ===
@@ -77,16 +80,27 @@ namespace FluentAllocation.ViewModels
         // the options a priority may name, those with a whole Id
         public IReadOnlyList<(int Id, string Name)> Options { get; private set; } = [];
 
-        // the demand before the lottery: seats against what the participants need, and the options wished first by
-        // more than they hold, one line each
+        // the demand before the lottery: the seats as a bar, filled by what the participants need, what they need past
+        // the seats as a second bar
         [ObservableProperty]
-        public partial IReadOnlyList<ResultTile> DemandTiles { get; set; } = [];
+        public partial IReadOnlyList<ChoicePart> SeatParts { get; set; } = [];
 
         [ObservableProperty]
-        [NotifyPropertyChangedFor(nameof(HasCrowdedText))]
-        public partial string CrowdedText { get; set; } = string.Empty;
+        public partial IReadOnlyList<ChoicePart> SeatOverflow { get; set; } = [];
 
-        public bool HasCrowdedText => CrowdedText.Length > 0;
+        // "24 of 26 available seats", the seats needed of the seats there are
+        [ObservableProperty]
+        public partial string SeatsNeededText { get; set; } = string.Empty;
+
+        // the options wished first by more than they hold, the most crowded first, and how many of all they are
+        [ObservableProperty]
+        [NotifyPropertyChangedFor(nameof(HasCrowded))]
+        public partial IReadOnlyList<CrowdedOption> Crowded { get; set; } = [];
+
+        [ObservableProperty]
+        public partial string CrowdedCountText { get; set; } = string.Empty;
+
+        public bool HasCrowded => Crowded.Count > 0;
 
         // whether the columns worked out from the wishes of the participants show, as one toggle over all three
         public bool ShowsDemand
@@ -224,16 +238,23 @@ namespace FluentAllocation.ViewModels
                 .OrderByDescending(option => (double)option.First / Math.Max(1, option.Capacity))
                 .ToList();
 
-            DemandTiles = new ResultTile[]
+            // the seats the whole, the need its fill: all of it with seats to spare, or as far as the seats go and the
+            // rest past them
+            SeatsNeededText = $"{Number(needed)} of {Number(seats)} available {(seats == 1 ? "seat" : "seats")}";
+            if (needed <= seats)
             {
-                new("Seats in total", Number(seats), $"in {Count(Table.Rows.Count, "option")}"),
-                new("Seats needed", Number(needed), _neededEach == 1 ? $"for {Count(participants, "participant")}" : $"{Count(participants, "participant")} \u00D7 {Number(_neededEach)}"),
-                seats >= needed ? new("Seats to spare", Number(seats - needed), string.Empty) : new("Seats missing", Number(needed - seats), string.Empty)
-            };
+                SeatParts = [new ChoicePart("Needed", needed, ChoicePart.Covered), new ChoicePart("To spare", seats - needed, ChoicePart.NotAllocated)];
+                SeatOverflow = [];
+            }
+            else
+            {
+                SeatParts = [new ChoicePart("Covered", seats, ChoicePart.Covered)];
+                SeatOverflow = [new ChoicePart("Missing", needed - seats, ChoicePart.Missing)];
+            }
 
-            // the options wished first by more than they hold, the most crowded first, under one line that counts them
-            string head = crowded.Count == 1 ? $"1 of {Count(Table.Rows.Count, "option")} is wished first by more than it holds:" : $"{Number(crowded.Count)} of {Count(Table.Rows.Count, "option")} are wished first by more than they hold:";
-            CrowdedText = crowded.Count == 0 ? string.Empty : string.Join("\n", crowded.Select(option => $"{option.Name}: {Count(option.First, "first wish")} for {Count(option.Capacity, "seat")}").Prepend(head));
+            // the options wished first by more than they hold, the most crowded first, under a head that counts them
+            CrowdedCountText = $"{Number(crowded.Count)} of {Count(Table.Rows.Count, "option")}";
+            Crowded = [.. crowded.Select(option => new CrowdedOption(option.Name, $"{Count(option.First, "first wish")} for {Count(option.Capacity, "seat")}"))];
         }
 
         private static int CapacityOf(TableRow row) => int.TryParse(row.Cells[CapacityColumn].Text.Trim(), NumberStyles.Integer, CultureInfo.CurrentCulture, out int capacity) && capacity > 0 ? capacity : 0;

@@ -21,6 +21,7 @@ namespace FluentAllocation.Engines
         public const string OptionsSheet = "Options";
         public const string GroupsSheet = "Groups";
         public const string UnallocatedSheet = "Unallocated";
+        public const string RecordSheet = "Lottery record";
 
         // attribute names and values sort the same way everywhere, ignoring case as the grouping does
         private static readonly StringComparer SortOrder = StringComparer.InvariantCultureIgnoreCase;
@@ -95,6 +96,24 @@ namespace FluentAllocation.Engines
                 IXLWorksheet unallocated = workbook.AddWorksheet(UnallocatedSheet);
                 row = WriteHeader(unallocated, 1, attributeNames, optionColumns);
                 WriteParticipants(unallocated, row, result.Unallocated, attributeNames, result, withOptions: true);
+            }
+
+            // the record of every draw, when the result comes from a run that kept one
+            if (result.Record.Count > 0)
+            {
+                IXLWorksheet record = workbook.AddWorksheet(RecordSheet);
+                for (int column = 0; column < AllocationExplanation.RecordHeader.Count; column++) record.Cell(1, column + 1).Value = AllocationExplanation.RecordHeader[column];
+                row = 2;
+                foreach (object?[] fields in AllocationExplanation.RecordRows(result))
+                {
+                    for (int column = 0; column < fields.Length; column++)
+                    {
+                        IXLCell cell = record.Cell(row, column + 1);
+                        if (fields[column] is int number) cell.Value = number;
+                        else if (fields[column] is string text) cell.Value = text;
+                    }
+                    row++;
+                }
             }
 
             return workbook;

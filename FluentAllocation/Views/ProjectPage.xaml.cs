@@ -26,9 +26,16 @@ namespace FluentAllocation.Views
         // === fields ===
 
         // the run below the separator, which stays in place while the settings scroll; a first cut
+        private const double CrowdedNameMaxWidth = 320; // a long option name ends in the ellipsis; first cut
         private const double RunAreaHeight = 72; // 16 + a 40 high button + 16, the page padding
 
         private const double SearchGap = 8; // between a command bar and its search box
+
+        // the reasons beside the result table, starting at their least width; first cut
+        private const double ReasonsMinWidth = 200;
+        private const double ReasonsMaxShare = 0.5; // of the result step
+
+        private const int CopiedCheckTime = 1500; // ms the copy button shows its check; first cut
         private const double FactInset = 7.4; // the hint before a first run, on the title of the choice bar
 
         // the value tiles over the result, as the mockup draws them; a first cut
@@ -36,6 +43,7 @@ namespace FluentAllocation.Views
         private static readonly Thickness TilePadding = new(12, 10, 12, 12);
         private const double TileValueGap = 2; // from the name down to the value
         private const double UnitBaselineShift = 2; // lifts the smaller unit onto the baseline of the value
+        private const double TileMinWidth = 150; // narrower, the tiles of a row break into two rows; first cut
 
         // a step chosen in the selector bar slides in from its side, as a frame slides in a page; a first cut, not
         // measured against the frame yet
@@ -63,6 +71,7 @@ namespace FluentAllocation.Views
             // a number box of the lottery lets go of the focus on Enter or Esc, and a press beside the controls takes it
             // away, so the caret is never stuck in it (the box handles Enter itself, so these see handled events too)
             OptionsPerParticipantBox.AddHandler(KeyDownEvent, new KeyEventHandler(LotteryNumber_KeyDown), true);
+            FixedSeedBox.AddHandler(KeyDownEvent, new KeyEventHandler(LotteryNumber_KeyDown), true);
             LotteryScroller.AddHandler(PointerPressedEvent, new PointerEventHandler(LotteryScroller_PointerPressed), true);
             LotteryScroller.LostFocus += (_, _) => LotteryScroller.IsTabStop = false;
 
@@ -70,6 +79,13 @@ namespace FluentAllocation.Views
             _participantOverflow = new CommandBarOverflow(ParticipantCommands, () => ParticipantToolsGrid.ActualWidth - ParticipantSearch.ActualWidth - SearchGap);
             _optionOverflow = new CommandBarOverflow(OptionCommands, () => OptionToolsGrid.ActualWidth - OptionSearch.ActualWidth - SearchGap);
             _resultOverflow = new CommandBarOverflow(ResultCommands, () => ResultToolsGrid.ActualWidth - ResultParticipantSearch.ActualWidth - SearchGap);
+
+            // the reasons grow to the left, so the grip drags a negative width
+            // kept across restarts once dragged
+            ReasonsPane.Width = SettingsService.Instance.ReasonsWidth is double kept && kept >= ReasonsMinWidth ? kept : ReasonsMinWidth;
+            ReasonsGrip.CurrentWidth = () => -ReasonsPane.Width;
+            ReasonsGrip.Resize = width => ReasonsPane.Width = ClampReasons(-width);
+            ReasonsGrip.Ended = () => SettingsService.Instance.ReasonsWidth = ReasonsPane.Width;
 
             foreach (CommandBarOverflow overflow in new[] { _participantOverflow, _optionOverflow, _resultOverflow }) overflow.Placing += PlaceMenuButton;
             MenuButton(ParticipantColumnsButton, menu => FillColumns(menu, ViewModel.ParticipantTable.Table));
@@ -94,30 +110,30 @@ namespace FluentAllocation.Views
             ResultOptionTables.Model = ResultOptionHeader.Model = ViewModel.Result.OptionTable;
 
             ViewModel.PropertyChanged += ViewModel_PropertyChanged;
-            ViewModel.ParticipantTable.Table.PropertyChanged += (_, e) =>
-            {
-                if (e.PropertyName == nameof(TableModel.GroupColumn)) UpdateGroupLabel();
-            };
-            ViewModel.Result.ParticipantTable.PropertyChanged += (_, e) =>
-            {
-                if (e.PropertyName == nameof(TableModel.GroupColumn)) UpdateResultGroupLabel();
-            };
+            // the group buttons name the grouping column as it is now: set once here, since a restored view groups before
+            // the page exists, and again when the grouping changes or its column is renamed
+            FollowGroupColumn(ViewModel.ParticipantTable.Table, UpdateGroupLabel);
+            FollowGroupColumn(ViewModel.Result.ParticipantTable, UpdateResultGroupLabel);
             ViewModel.Result.PropertyChanged += (_, e) =>
             {
                 if (e.PropertyName == nameof(ResultViewModel.Tiles)) ShowTiles();
             };
             ViewModel.OptionTable.PropertyChanged += (_, e) =>
             {
-                if (e.PropertyName == nameof(OptionTableViewModel.DemandTiles)) ShowTiles(LotteryTiles, ViewModel.OptionTable.DemandTiles);
+                if (e.PropertyName == nameof(OptionTableViewModel.Crowded)) ShowCrowded();
             };
             ShowTiles();
-            ShowTiles(LotteryTiles, ViewModel.OptionTable.DemandTiles);
-            UpdateResultGroupLabel();
+            ShowCrowded();
             ShowStep(ViewModel.SelectedTabIndex);
         }
 
 
         // === function bindings ===
+
+        // the crowded options on the insets of the status row of the bar above them (7.4, a graph title), a section gap
+        // under its legend; first cut
+        private Thickness GetCrowdedMargin() => new(7.4, 16, 7.4, 0);
+        private double GetCrowdedColumnGap() => 24;
 
         public InfoBarSeverity ExportSeverity(bool failed) => failed ? InfoBarSeverity.Error : InfoBarSeverity.Success;
 
@@ -128,6 +144,10 @@ namespace FluentAllocation.Views
         public Thickness GetFactInset(double top) => new(FactInset, top, 0, 0);
 
         public Visibility ResultTableVisibility(bool hasResult, bool isView) => hasResult && isView ? Visibility.Visible : Visibility.Collapsed;
+
+        public bool Both(bool first, bool second) => first && second;
+
+        public Visibility ReasonsVisibility(bool hasResult, bool isParticipantView, bool shows) => hasResult && isParticipantView && shows ? Visibility.Visible : Visibility.Collapsed;
 
         public string ResultStatus(bool participants, string participantStatus, string optionStatus) => participants ? participantStatus : optionStatus;
 
@@ -241,6 +261,24 @@ namespace FluentAllocation.Views
 
         private void ResultTools_SizeChanged(object sender, SizeChangedEventArgs e) => _resultOverflow.Update();
 
+        // the seed of the run to the clipboard; the button shows a check for a moment, as a copy button does
+        private async void CopySeed_Click(object sender, RoutedEventArgs e)
+        {
+            var package = new Windows.ApplicationModel.DataTransfer.DataPackage();
+            package.SetText(ViewModel.Result.SeedText);
+            Windows.ApplicationModel.DataTransfer.Clipboard.SetContent(package);
+            CopySeedIcon.Glyph = "\uE73E"; // check
+            await System.Threading.Tasks.Task.Delay(CopiedCheckTime);
+            CopySeedIcon.Glyph = "\uE8C8"; // copy
+        }
+
+        private void SelectProblems_Click(object sender, RoutedEventArgs e) => ViewModel.Result.SelectProblems();
+
+        // a narrower window takes the reasons down with it, never past half the step
+        private void ResultPanel_SizeChanged(object sender, SizeChangedEventArgs e) => ReasonsPane.Width = ClampReasons(ReasonsPane.Width);
+
+        private double ClampReasons(double width) => Math.Round(Math.Clamp(width, ReasonsMinWidth, Math.Max(ReasonsMinWidth, ResultPanel.ActualWidth * ReasonsMaxShare)));
+
 
         // === participants ===
 
@@ -282,6 +320,52 @@ namespace FluentAllocation.Views
             var item = new RadioMenuFlyoutItem { Text = text, GroupName = "GroupBy", IsChecked = table.GroupColumn == column };
             item.Click += (_, _) => table.GroupColumn = column;
             return item;
+        }
+
+        // one row per crowded option, the names in one column so the details start on one line
+        private void ShowCrowded()
+        {
+            IReadOnlyList<CrowdedOption> crowded = ViewModel.OptionTable.Crowded;
+            CrowdedRows.Children.Clear();
+            CrowdedRows.RowDefinitions.Clear();
+            if (CrowdedRows.ColumnDefinitions.Count == 0)
+            {
+                CrowdedRows.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+                CrowdedRows.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            }
+            var detailStyle = (Style)Resources["CrowdedDetailStyle"];
+            for (int index = 0; index < crowded.Count; index++)
+            {
+                CrowdedRows.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+                var name = new TextBlock { Text = crowded[index].Name, TextTrimming = TextTrimming.CharacterEllipsis, MaxWidth = CrowdedNameMaxWidth };
+                var detail = new TextBlock { Text = crowded[index].Detail, Style = detailStyle };
+                Grid.SetRow(name, index);
+                Grid.SetRow(detail, index);
+                Grid.SetColumn(detail, 1);
+                CrowdedRows.Children.Add(name);
+                CrowdedRows.Children.Add(detail);
+            }
+        }
+
+        private static void FollowGroupColumn(TableModel table, Action update)
+        {
+            TableColumn? followed = null;
+            void Header_Changed(object? sender, PropertyChangedEventArgs e)
+            {
+                if (e.PropertyName == nameof(TableColumn.Header)) update();
+            }
+            void Follow()
+            {
+                if (followed != null) followed.PropertyChanged -= Header_Changed;
+                followed = table.GroupColumn;
+                if (followed != null) followed.PropertyChanged += Header_Changed;
+                update();
+            }
+            table.PropertyChanged += (_, e) =>
+            {
+                if (e.PropertyName == nameof(TableModel.GroupColumn)) Follow();
+            };
+            Follow();
         }
 
         private void UpdateGroupLabel()
@@ -347,8 +431,8 @@ namespace FluentAllocation.Views
         private void ShowTiles(Grid target, IReadOnlyList<ResultTile> tiles)
         {
             target.Children.Clear();
-            target.ColumnDefinitions.Clear();
             target.ColumnSpacing = TileGap;
+            target.RowSpacing = TileGap;
             var subtitle = (Style)Application.Current.Resources["SubtitleTextBlockStyle"];
             var card = (Style)Resources["TileStyle"];
             var label = (Style)Resources["TileLabelStyle"];
@@ -356,33 +440,50 @@ namespace FluentAllocation.Views
 
             foreach (ResultTile tile in tiles)
             {
-                // the value, and its unit beside it wrapping in the room left when the tile is narrow
-                var value = new Grid { ColumnSpacing = 4 };
-                value.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-                value.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-                value.Children.Add(new TextBlock { Style = subtitle, Text = tile.Value, VerticalAlignment = VerticalAlignment.Bottom });
-                if (tile.Unit.Length > 0)
+                // the value, and its unit beside it, or under it whole when the tile is narrow
+                Style valueStyle = tile.Enough switch
                 {
-                    var unitText = new TextBlock
-                    {
-                        Style = unit,
-                        Text = tile.Unit,
-                        TextWrapping = TextWrapping.Wrap,
-                        VerticalAlignment = VerticalAlignment.Bottom,
-                        Margin = new Thickness(0, 0, 0, UnitBaselineShift)
-                    };
-                    Grid.SetColumn(unitText, 1);
-                    value.Children.Add(unitText);
-                }
+                    true => (Style)Resources["TileValueEnoughStyle"],
+                    false => (Style)Resources["TileValueShortStyle"],
+                    null => subtitle
+                };
+                var value = new TileValuePanel { BaselineShift = UnitBaselineShift };
+                value.Children.Add(new TextBlock { Style = valueStyle, Text = tile.Value });
+                if (tile.Unit.Length > 0) value.Children.Add(new TextBlock { Style = unit, Text = tile.Unit, TextWrapping = TextWrapping.Wrap });
 
                 var panel = new StackPanel { Spacing = TileValueGap };
                 panel.Children.Add(new TextBlock { Style = label, Text = tile.Label, TextWrapping = TextWrapping.Wrap });
                 panel.Children.Add(value);
+                target.Children.Add(new Border { Style = card, Padding = TilePadding, Child = panel });
+            }
 
-                var box = new Border { Style = card, Padding = TilePadding, Child = panel };
-                Grid.SetColumn(box, target.ColumnDefinitions.Count);
-                target.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-                target.Children.Add(box);
+            target.SizeChanged -= Tiles_SizeChanged;
+            target.SizeChanged += Tiles_SizeChanged;
+            PlaceTiles(target);
+        }
+
+        private void Tiles_SizeChanged(object sender, SizeChangedEventArgs e) => PlaceTiles((Grid)sender);
+
+        // the tiles side by side in equal shares while each keeps its least width, else in as few even rows as it
+        // takes (four as two by two)
+        private static void PlaceTiles(Grid target)
+        {
+            int count = target.Children.Count;
+            if (count == 0) return;
+            int fits = target.ActualWidth > 0 ? Math.Max(1, (int)((target.ActualWidth + TileGap) / (TileMinWidth + TileGap))) : count;
+            int rows = (int)Math.Ceiling(count / (double)Math.Min(fits, count));
+            int columns = (int)Math.Ceiling(count / (double)rows);
+            if (target.ColumnDefinitions.Count != columns || target.RowDefinitions.Count != rows)
+            {
+                target.ColumnDefinitions.Clear();
+                target.RowDefinitions.Clear();
+                for (int column = 0; column < columns; column++) target.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+                for (int row = 0; row < rows; row++) target.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            }
+            for (int index = 0; index < count; index++)
+            {
+                Grid.SetRow((FrameworkElement)target.Children[index], index / columns);
+                Grid.SetColumn((FrameworkElement)target.Children[index], index % columns);
             }
         }
 

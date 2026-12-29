@@ -40,6 +40,7 @@ namespace FluentAllocation.Tests
             {
                 Rules = project.Rules with { Procedure = AllocationProcedure.RankByRank, FillFreeSeats = true, OptionsPerParticipant = 1, CountedWishes = 1 },
                 GroupAttribute = "Group",
+                FixedSeed = 7,
                 Result = ProjectResult.From(AllocationEngine.Allocate(project.Data.ToInput(), project.Rules, new Random(3)))
             };
 
@@ -50,6 +51,7 @@ namespace FluentAllocation.Tests
             Assert.Equal(new[] { "Music,Art", "Art,Music", "Art" }, back.Data.Participants.Select(p => string.Join(",", p.Priorities)));
             Assert.Equal(project.Rules, back.Rules);
             Assert.Equal("Group", back.GroupAttribute);
+            Assert.Equal(7, back.FixedSeed);
             Assert.Equal(
                 project.Result!.Assignments.ToDictionary(pair => pair.Key, pair => string.Join(",", pair.Value)),
                 back.Result!.Assignments.ToDictionary(pair => pair.Key, pair => string.Join(",", pair.Value)));

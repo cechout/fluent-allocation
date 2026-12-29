@@ -79,6 +79,9 @@ namespace FluentAllocation.Persistence.Models
         public bool FillFreeSeats { get; set; }
         public string? GroupAttribute { get; set; }
 
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public int? FixedSeed { get; set; } // null: a fresh seed for every run
+
         [JsonExtensionData]
         public Dictionary<string, JsonElement>? Unknown { get; set; }
     }

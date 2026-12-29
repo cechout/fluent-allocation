@@ -3,6 +3,7 @@ using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 using ClosedXML.Excel;
+using FluentAllocation.Engines;
 using FluentAllocation.Models;
 using FluentAllocation.Persistence.Services;
 using FluentAllocation.Services;
@@ -228,8 +229,9 @@ namespace FluentAllocation.Tests
             Assert.True(_project.IsIdle);
             Assert.Equal(ProjectViewModel.ResultTab, _project.SelectedTabIndex);
             Assert.True(_project.HasResult);
-            Assert.Equal(new ResultTile("Allocated", "1", "of 2"), _project.Result.Tiles[0]);
-            Assert.Equal(new ResultTile("Left without", "1", string.Empty), _project.Result.Tiles[2]);
+            Assert.Equal(new ResultTile("Fully allocated", "1", "of 2"), _project.Result.Tiles[0]);
+            Assert.Equal(new ResultTile("Not fully allocated", "1", "of 2"), _project.Result.Tiles[1]);
+            Assert.Equal(new ResultTile("First choice granted", "1", "of 2"), _project.Result.Tiles[2]);
             Assert.Equal("Lottery number, seed 1", _project.Result.RunText);
             ProjectResult saved = ProjectFile.Load(InFolder("staff.allocation")).Project.Result!;
             Assert.Equal(1, saved.Seed);
@@ -285,6 +287,53 @@ namespace FluentAllocation.Tests
             Assert.Equal(2, _project.Result.ParticipantTable.Groups.Count);
         }
 
+        // without free seats the one who lost Art is left without: ticked at once, with the reasons beside
+        [Fact]
+        public async Task TheResultTicksThoseLeftShortAndShowsTheReasonsOfTheTicked()
+        {
+            await Import();
+            await _project.AllocateCommand.ExecuteAsync(null);
+
+            TableRow loser = Assert.Single(_project.Result.ParticipantTable.Rows, row => row.IsChecked);
+            ParticipantReasons reasons = Assert.Single(_project.Result.Reasons);
+            Assert.Equal(loser.Cells[1].Text, reasons.Name);
+            Assert.Equal(new[] { "1st Art: full" }, reasons.Lines.Select(line => line.Text));
+            Assert.Equal(ReasonKind.Missed, Assert.Single(reasons.Lines).Kind);
+            Assert.EndsWith("\u00B7 0/1", reasons.Meta);
+            Assert.Equal("1", _project.Result.SeedText);
+            Assert.True(_project.Result.HasProblems);
+
+            // every ticked row shows, in the order of the table, and none shows the hint
+            _project.Result.ParticipantTable.CheckAll(true);
+            Assert.Equal(new[] { "Ada", "Ben" }, _project.Result.Reasons.Select(item => item.Name));
+            _project.Result.ParticipantTable.CheckAll(false);
+            Assert.True(_project.Result.HasNoReasons);
+
+            // the button at the foot ticks the problems again, and only them
+            _project.Result.ParticipantTable.CheckAll(true);
+            _project.Result.SelectProblems();
+            Assert.Equal(loser.Cells[1].Text, Assert.Single(_project.Result.Reasons).Name);
+        }
+
+        [Fact]
+        public async Task AFixedSeedStartsWithTheSeedOfTheLastRunAndRepeatsIt()
+        {
+            await Import();
+            await _project.AllocateCommand.ExecuteAsync(null);
+
+            _project.UseFixedSeed = true;
+            Assert.Equal(1, _project.FixedSeed);
+            Assert.Equal(1, _session.Project!.FixedSeed);
+
+            _project.FixedSeed = 42;
+            await _project.AllocateCommand.ExecuteAsync(null);
+            Assert.Equal(42, _session.Project!.Result!.Seed);
+
+            // off, a run draws a fresh seed again
+            _project.UseFixedSeed = false;
+            Assert.Null(_session.Project!.FixedSeed);
+        }
+
         [Fact]
         public async Task TheExportWritesTheGroupedWorkbookAndTheCsv()
         {
@@ -299,8 +348,9 @@ namespace FluentAllocation.Tests
             await _project.ExportCsvCommand.ExecuteAsync(null);
 
             using var workbook = new XLWorkbook(InFolder("result.xlsx"));
-            Assert.Equal(new[] { "Participants", "Options", "Groups" }, workbook.Worksheets.Select(sheet => sheet.Name));
+            Assert.Equal(new[] { "Participants", "Options", "Groups", "Lottery record" }, workbook.Worksheets.Select(sheet => sheet.Name));
             Assert.Equal(3, File.ReadAllLines(InFolder("result.csv")).Length);
+            Assert.True(File.Exists(InFolder("result lottery record.csv")));
             Assert.Equal("save Csv staff result", _dialogs.Calls.Last());
             Assert.False(_project.ExportFailed);
         }

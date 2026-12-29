@@ -1,0 +1,41 @@
+using FluentAllocation.Engines;
+using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Automation;
+using Microsoft.UI.Xaml.Controls;
+
+namespace FluentAllocation.Controls
+{
+    // one line of the reasons beside the result, as a colored box; the whole line on hover
+    public sealed partial class ReasonBox : UserControl
+    {
+        public static readonly DependencyProperty LineProperty =
+            DependencyProperty.Register(nameof(Line), typeof(ReasonLine), typeof(ReasonBox), new PropertyMetadata(null, (box, _) => ((ReasonBox)box).Update()));
+
+        public ReasonBox()
+        {
+            InitializeComponent();
+            Loaded += (_, _) => Update();
+        }
+
+        public ReasonLine? Line
+        {
+            get => (ReasonLine?)GetValue(LineProperty);
+            set => SetValue(LineProperty, value);
+        }
+
+        private void Update()
+        {
+            if (Line is not ReasonLine line) return;
+            NumberText.Text = line.Number;
+            NumberText.Visibility = line.Number.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
+
+            // without a number the title takes its place, or the column gap would still push it in
+            Grid.SetColumn(TitleText, line.Number.Length > 0 ? 1 : 0);
+            Grid.SetColumnSpan(TitleText, line.Number.Length > 0 ? 1 : 2);
+            TitleText.Text = line.Title;
+            ToolTipService.SetToolTip(this, line.Text);
+            AutomationProperties.SetName(this, line.Text);
+            VisualStateManager.GoToState(this, line.Kind.ToString(), false);
+        }
+    }
+}
