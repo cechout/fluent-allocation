@@ -311,8 +311,8 @@ namespace FluentAllocation.ViewModels
                 };
                 cells.AddRange(attributes.Select(name => participant.Attributes.TryGetValue(name, out SheetValue? value) ? new TableCell(value.Text, value) : new TableCell(string.Empty)));
 
-                // one cell per option: the pencil before one set by hand, a caution where it was never wished, and on
-                // the first empty one the places still missing
+                // one cell per option: the pencil and the caution fill on one set by hand (a problem where it was never
+                // wished), and on the first empty one the places still missing
                 for (int slot = 0; slot < slots; slot++)
                 {
                     Option? option = slot < given.Count ? given[slot] : null;
@@ -325,7 +325,7 @@ namespace FluentAllocation.ViewModels
                             cell.Mark(CellSeverity.Warning, "Set by hand; not among the wishes");
                             unwished.Add(participant.Id);
                         }
-                        else cell.Mark(CellSeverity.None, "Set by hand");
+                        else cell.Mark(CellSeverity.Marked, "Set by hand");
                     }
                     if (option == null && slot == given.Count && shortOfPlaces.Contains(participant))
                     {

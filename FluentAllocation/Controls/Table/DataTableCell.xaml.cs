@@ -117,7 +117,7 @@ namespace FluentAllocation.Controls
             VisualStateManager.GoToState(this, _cell?.Severity switch
             {
                 CellSeverity.Error => "Error",
-                CellSeverity.Warning => "Warning",
+                CellSeverity.Warning or CellSeverity.Marked => "Warning",
                 _ => "NoProblem"
             }, false);
             UpdateToolTip();

@@ -587,7 +587,7 @@ namespace FluentAllocation.ViewModels.Table
             for (int step = 1; step <= cells; step++)
             {
                 int place = ((start + (backwards ? -step : step)) % cells + cells) % cells;
-                if (CellAt(place / columns, place % columns).Severity != CellSeverity.None) return (place / columns, place % columns);
+                if (CellAt(place / columns, place % columns).Severity is CellSeverity.Warning or CellSeverity.Error) return (place / columns, place % columns);
             }
             return null;
         }
