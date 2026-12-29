@@ -47,11 +47,6 @@
                         <Setter Target="Box.Background" Value="{ThemeResource SystemFillColorCriticalBackgroundBrush}" />
                     </VisualState.Setters>
                 </VisualState>
-                <VisualState x:Name="Short">
-                    <VisualState.Setters>
-                        <Setter Target="Box.Background" Value="{ThemeResource SystemFillColorCriticalBackgroundBrush}" />
-                    </VisualState.Setters>
-                </VisualState>
                 <!--  not needed any more: no fill, the title secondary  -->
                 <VisualState x:Name="Unused">
                     <VisualState.Setters>

@@ -229,8 +229,9 @@ namespace FluentAllocation.Tests
             Assert.True(_project.IsIdle);
             Assert.Equal(ProjectViewModel.ResultTab, _project.SelectedTabIndex);
             Assert.True(_project.HasResult);
-            Assert.Equal(new ResultTile("Allocated", "1", "of 2"), _project.Result.Tiles[0]);
-            Assert.Equal(new ResultTile("Left without", "1", string.Empty), _project.Result.Tiles[2]);
+            Assert.Equal(new ResultTile("Fully allocated", "1", "of 2"), _project.Result.Tiles[0]);
+            Assert.Equal(new ResultTile("Not fully allocated", "1", "of 2"), _project.Result.Tiles[1]);
+            Assert.Equal(new ResultTile("First choice granted", "1", "of 2"), _project.Result.Tiles[2]);
             Assert.Equal("Lottery number, seed 1", _project.Result.RunText);
             ProjectResult saved = ProjectFile.Load(InFolder("staff.allocation")).Project.Result!;
             Assert.Equal(1, saved.Seed);
@@ -296,8 +297,9 @@ namespace FluentAllocation.Tests
             TableRow loser = Assert.Single(_project.Result.ParticipantTable.Rows, row => row.IsChecked);
             ParticipantReasons reasons = Assert.Single(_project.Result.Reasons);
             Assert.Equal(loser.Cells[1].Text, reasons.Name);
-            Assert.Equal(new[] { "1st Art: full", "Short: 1 option missing" }, reasons.Lines.Select(line => line.Text));
-            Assert.Equal(new[] { ReasonKind.Missed, ReasonKind.Short }, reasons.Lines.Select(line => line.Kind));
+            Assert.Equal(new[] { "1st Art: full" }, reasons.Lines.Select(line => line.Text));
+            Assert.Equal(ReasonKind.Missed, Assert.Single(reasons.Lines).Kind);
+            Assert.EndsWith("0 of 1 allocated", reasons.Meta);
             Assert.Equal("1", _project.Result.SeedText);
             Assert.True(_project.Result.HasProblems);
 

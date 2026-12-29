@@ -27,8 +27,8 @@ namespace FluentAllocation.ViewModels
     // Enough colors the value green or red, null leaves it plain
     public sealed record ResultTile(string Label, string Value, string Unit, bool? Enough = null);
 
-    // why one participant got what they got, for the reasons beside the result: the name, "Id 3 · lottery number 7",
-    // and one line per wish
+    // why one participant got what they got, for the reasons beside the result: the name, "Id 3 · lottery number 7 ·
+    // 1 of 1 allocated", and one line per wish
     public sealed record ParticipantReasons(string Name, string Meta, IReadOnlyList<ReasonLine> Lines);
 
     // the result step:
@@ -214,10 +214,10 @@ namespace FluentAllocation.ViewModels
             {
                 foreach (Participant again in run.Assignments.Keys)
                 {
-                    string meta = run.LotteryNumbers != null && run.LotteryNumbers.TryGetValue(again, out int drawn)
-                        ? $"Id {again.Id.ToString(CultureInfo.CurrentCulture)} \u00B7 lottery number {drawn.ToString(CultureInfo.CurrentCulture)}"
-                        : $"Id {again.Id.ToString(CultureInfo.CurrentCulture)}";
-                    _reasons[again.Id] = new ParticipantReasons(again.Name.Text, meta, AllocationExplanation.Lines(again, project.Rules, run, optionsById, project.Rules.OptionsPerParticipant));
+                    List<string> meta = [$"Id {again.Id.ToString(CultureInfo.CurrentCulture)}"];
+                    if (run.LotteryNumbers != null && run.LotteryNumbers.TryGetValue(again, out int drawn)) meta.Add($"lottery number {drawn.ToString(CultureInfo.CurrentCulture)}");
+                    meta.Add(AllocationExplanation.Summary(again, run, project.Rules.OptionsPerParticipant));
+                    _reasons[again.Id] = new ParticipantReasons(again.Name.Text, string.Join(" \u00B7 ", meta), AllocationExplanation.Lines(again, project.Rules, run, optionsById));
                 }
             }
             ReasonsUnknownText = run != null ? string.Empty : seeded
@@ -303,15 +303,16 @@ namespace FluentAllocation.ViewModels
             int participants = input.Participants.Count;
             int complete = participants - result.Unallocated.Count;
             int capacity = input.Options.Sum(option => Math.Max(0, option.Capacity));
-            int firstChoices = kinds.Count(kind => kind == 0);
+            int firstGranted = result.Assignments.Count(pair => pair.Value.Any(option => kindOf(pair.Key, option) == 0)); // participants
 
             Choices = Parts(kinds, wanted - kinds.Count, "Not allocated");
             ChoicesTotalText = needed > 1 ? Count(wanted, "place") : Count(participants, "participant");
+            // counted in participants, but for the seats; the two that split the participants side by side
             Tiles = new ResultTile[]
             {
-                new ResultTile("Allocated", Number(complete), $"of {Number(participants)}"),
-                new ResultTile("First choice", Number(firstChoices), wanted > 0 ? $"\u2259 {Number((int)Math.Round(100.0 * firstChoices / wanted))} %" : string.Empty), // "corresponds to"
-                new ResultTile(needed > 1 ? "Short" : "Left without", Number(result.Unallocated.Count), string.Empty),
+                new ResultTile("Fully allocated", Number(complete), $"of {Number(participants)}"),
+                new ResultTile("Not fully allocated", Number(result.Unallocated.Count), $"of {Number(participants)}"),
+                new ResultTile("First choice granted", Number(firstGranted), $"of {Number(participants)}"),
                 new ResultTile("Free seats", Number(Math.Max(0, capacity - kinds.Count)), $"of {Number(capacity)}")
             };
         }

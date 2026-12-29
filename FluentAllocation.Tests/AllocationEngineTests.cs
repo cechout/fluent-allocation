@@ -70,8 +70,8 @@ namespace FluentAllocation.Tests
             Participant first = result.LotteryNumbers!.Single(pair => pair.Value == 1).Key;
             Participant second = result.LotteryNumbers!.Single(pair => pair.Value == 2).Key;
 
-            Assert.Equal(new[] { "1st Art: granted", "2nd Music: not needed" }, AllocationExplanation.Lines(first, rules, result, options, 1).Select(line => line.Text));
-            Assert.Equal(new[] { "1st Art: full", "2nd Music: granted" }, AllocationExplanation.Lines(second, rules, result, options, 1).Select(line => line.Text));
+            Assert.Equal(new[] { "1st Art: granted", "2nd Music: not needed" }, AllocationExplanation.Lines(first, rules, result, options).Select(line => line.Text));
+            Assert.Equal(new[] { "1st Art: full", "2nd Music: granted" }, AllocationExplanation.Lines(second, rules, result, options).Select(line => line.Text));
 
             // the stored result comes back from its seed, and no longer once a capacity changed what it gives
             ProjectResult saved = ProjectResult.From(result, 5);
@@ -90,7 +90,7 @@ namespace FluentAllocation.Tests
                 seed: 2);
             var rules = new AllocationRules { PriorityCount = 2, OptionsPerParticipant = 1 };
             Dictionary<int, Option> options = input.Options.ToDictionary(option => option.Id);
-            string[] lines = [.. input.Participants.Select(participant => string.Join(" | ", AllocationExplanation.Lines(participant, rules, result, options, 1).Select(line => line.Text)))];
+            string[] lines = [.. input.Participants.Select(participant => string.Join(" | ", AllocationExplanation.Lines(participant, rules, result, options).Select(line => line.Text)))];
 
             Assert.Contains("1st Art: drawn, 2 for 1 seat | 2nd Music: not needed", lines);
             Assert.Contains("1st Art: not drawn, 2 for 1 seat | 2nd Music: granted", lines);

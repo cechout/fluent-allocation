@@ -43,6 +43,7 @@ namespace FluentAllocation.Views
         private static readonly Thickness TilePadding = new(12, 10, 12, 12);
         private const double TileValueGap = 2; // from the name down to the value
         private const double UnitBaselineShift = 2; // lifts the smaller unit onto the baseline of the value
+        private const double TileMinWidth = 150; // narrower, the tiles of a row break into two rows; first cut
 
         // a step chosen in the selector bar slides in from its side, as a frame slides in a page; a first cut, not
         // measured against the frame yet
@@ -382,8 +383,8 @@ namespace FluentAllocation.Views
         private void ShowTiles(Grid target, IReadOnlyList<ResultTile> tiles)
         {
             target.Children.Clear();
-            target.ColumnDefinitions.Clear();
             target.ColumnSpacing = TileGap;
+            target.RowSpacing = TileGap;
             var subtitle = (Style)Application.Current.Resources["SubtitleTextBlockStyle"];
             var card = (Style)Resources["TileStyle"];
             var label = (Style)Resources["TileLabelStyle"];
@@ -391,39 +392,49 @@ namespace FluentAllocation.Views
 
             foreach (ResultTile tile in tiles)
             {
-                // the value, and its unit beside it wrapping in the room left when the tile is narrow
-                var value = new Grid { ColumnSpacing = 4 };
-                value.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-                value.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+                // the value, and its unit beside it, or under it whole when the tile is narrow
                 Style valueStyle = tile.Enough switch
                 {
                     true => (Style)Resources["TileValueEnoughStyle"],
                     false => (Style)Resources["TileValueShortStyle"],
                     null => subtitle
                 };
-                value.Children.Add(new TextBlock { Style = valueStyle, Text = tile.Value, VerticalAlignment = VerticalAlignment.Bottom });
-                if (tile.Unit.Length > 0)
-                {
-                    var unitText = new TextBlock
-                    {
-                        Style = unit,
-                        Text = tile.Unit,
-                        TextWrapping = TextWrapping.Wrap,
-                        VerticalAlignment = VerticalAlignment.Bottom,
-                        Margin = new Thickness(0, 0, 0, UnitBaselineShift)
-                    };
-                    Grid.SetColumn(unitText, 1);
-                    value.Children.Add(unitText);
-                }
+                var value = new TileValuePanel { BaselineShift = UnitBaselineShift };
+                value.Children.Add(new TextBlock { Style = valueStyle, Text = tile.Value });
+                if (tile.Unit.Length > 0) value.Children.Add(new TextBlock { Style = unit, Text = tile.Unit, TextWrapping = TextWrapping.Wrap });
 
                 var panel = new StackPanel { Spacing = TileValueGap };
                 panel.Children.Add(new TextBlock { Style = label, Text = tile.Label, TextWrapping = TextWrapping.Wrap });
                 panel.Children.Add(value);
+                target.Children.Add(new Border { Style = card, Padding = TilePadding, Child = panel });
+            }
 
-                var box = new Border { Style = card, Padding = TilePadding, Child = panel };
-                Grid.SetColumn(box, target.ColumnDefinitions.Count);
-                target.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-                target.Children.Add(box);
+            target.SizeChanged -= Tiles_SizeChanged;
+            target.SizeChanged += Tiles_SizeChanged;
+            PlaceTiles(target);
+        }
+
+        private void Tiles_SizeChanged(object sender, SizeChangedEventArgs e) => PlaceTiles((Grid)sender);
+
+        // the tiles side by side in equal shares while each keeps its least width, else in as few even rows as it
+        // takes (four as two by two)
+        private static void PlaceTiles(Grid target)
+        {
+            int count = target.Children.Count;
+            if (count == 0) return;
+            int fits = target.ActualWidth > 0 ? Math.Max(1, (int)((target.ActualWidth + TileGap) / (TileMinWidth + TileGap))) : count;
+            int rows = (int)Math.Ceiling(count / (double)Math.Min(fits, count));
+            int columns = (int)Math.Ceiling(count / (double)rows);
+            if (target.ColumnDefinitions.Count == columns && target.RowDefinitions.Count == rows) return;
+
+            target.ColumnDefinitions.Clear();
+            target.RowDefinitions.Clear();
+            for (int column = 0; column < columns; column++) target.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            for (int row = 0; row < rows; row++) target.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            for (int index = 0; index < count; index++)
+            {
+                Grid.SetRow((FrameworkElement)target.Children[index], index / columns);
+                Grid.SetColumn((FrameworkElement)target.Children[index], index % columns);
             }
         }
 

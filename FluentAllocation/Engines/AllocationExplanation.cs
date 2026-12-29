@@ -10,12 +10,11 @@ namespace FluentAllocation.Engines
     {
         Granted, // the wish or a free seat was given
         Missed, // full, or not drawn
-        Unused, // not needed any more
-        Short // the options still missing
+        Unused // not needed any more
     }
 
-    // one line of why: the wish ("1st Week 30") and what came of it ("full"), with the number of the wish ("1", empty
-    // for a free seat or what is missing) and its title on their own for a box per wish
+    // one line of why: the wish ("1st Week 30") and what came of it ("full"), with the number of the wish and its
+    // title on their own for a box per wish
     public sealed record ReasonLine(string Label, string Status, string Number, string Title, ReasonKind Kind)
     {
         public string Text => $"{Label}: {Status}";
@@ -47,7 +46,9 @@ namespace FluentAllocation.Engines
 
         // one line per wish that counts, in their order ("1st Week 30: full"), then the free seats drawn and what is
         // still missing
-        public static IReadOnlyList<ReasonLine> Lines(Participant participant, AllocationRules rules, AllocationResult run, IReadOnlyDictionary<int, Option> options, int needed)
+        // one line per counted wish, nothing else: what came beside the wishes (a free seat, the places still missing)
+        // is said by Summary
+        public static IReadOnlyList<ReasonLine> Lines(Participant participant, AllocationRules rules, AllocationResult run, IReadOnlyDictionary<int, Option> options)
         {
             List<DrawEntry> own = [.. run.Record.Where(entry => entry.Participant == participant)];
             var lines = new List<ReasonLine>();
@@ -65,14 +66,17 @@ namespace FluentAllocation.Engines
                 };
                 lines.Add(new ReasonLine($"{Ordinal(rank + 1)} {option.Name.Text}", Status(last), (rank + 1).ToString(CultureInfo.CurrentCulture), option.Name.Text, kind));
             }
-
-            foreach (DrawEntry free in own.Where(entry => entry.Outcome == DrawOutcome.FreeSeat))
-                lines.Add(new ReasonLine($"Free seat {free.Option.Name.Text}", "drawn", string.Empty, free.Option.Name.Text, ReasonKind.Granted));
-
-            int missing = needed - run.Assignments[participant].Count;
-            string missingText = missing == 1 ? "1 option missing" : $"{missing} options missing";
-            if (missing > 0) lines.Add(new ReasonLine("Short", missingText, string.Empty, missingText, ReasonKind.Short));
             return lines;
+        }
+
+        // how much a participant got: "1 of 1 allocated", "0 of 2 allocated", with the free seats drawn ("1 of 1
+        // allocated, Week 30 as a free seat")
+        public static string Summary(Participant participant, AllocationResult run, int needed)
+        {
+            int got = run.Assignments[participant].Count;
+            string text = $"{got.ToString(CultureInfo.CurrentCulture)} of {Math.Max(needed, got).ToString(CultureInfo.CurrentCulture)} allocated";
+            List<string> free = [.. run.Record.Where(entry => entry.Participant == participant && entry.Outcome == DrawOutcome.FreeSeat).Select(entry => entry.Option.Name.Text)];
+            return free.Count == 0 ? text : $"{text}, {string.Join(", ", free)} as a free seat";
         }
 
         // the record as a table for the exports: one row per step, numbers as numbers, an empty cell where a column
