@@ -432,7 +432,24 @@ namespace FluentAllocation.Views
         {
             ResultViewSegmented.SelectedIndex = ViewModel.Result.View == ResultView.Options ? 1 : 0;
             // the box a bar toggle shows is its inner border, 6 in from the top and the bottom of the button
-            if (FindNamed(DetailsToggle, "AppBarToggleButtonInnerBorder") is FrameworkElement { ActualHeight: > 0 } box) ResultViewSegmented.Height = box.ActualHeight;
+            if (FindNamed(DetailsToggle, "AppBarToggleButtonInnerBorder") is not FrameworkElement { ActualHeight: > 0 } box) return;
+            ResultViewSegmented.Height = box.ActualHeight;
+            FillSegments(ResultViewSegmented, box.ActualHeight);
+        }
+
+        // --- workaround: segments that do not fill their control ---
+        // the toolkit Segmented sizes each segment to its content and draws its hover 3 in from the segment
+        // (CommunityToolkit.WinUI.Controls.Segmented 8.3, SegmentedItem.xaml, PART_Hover and its margin converter),
+        // so in a control taller than the content the selection and the hover leave a strip of the track free; each
+        // segment takes the whole inner height and its hover the whole segment
+        private static void FillSegments(CommunityToolkit.WinUI.Controls.Segmented segmented, double height)
+        {
+            foreach (CommunityToolkit.WinUI.Controls.SegmentedItem item in segmented.Items.OfType<CommunityToolkit.WinUI.Controls.SegmentedItem>())
+            {
+                item.Height = height; // the segments lie over the frame of the track, not inside it
+                if (FindNamed(item, "PART_Hover") is FrameworkElement hover) hover.Margin = new Thickness(0);
+                else item.Loaded += (_, _) => { if (FindNamed(item, "PART_Hover") is FrameworkElement late) late.Margin = new Thickness(0); };
+            }
         }
 
         // the view as two toggles, kept while the segmented control is tried (their Click handlers):
