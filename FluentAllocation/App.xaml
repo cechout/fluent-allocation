@@ -10,6 +10,23 @@
                 <XamlControlsResources xmlns="using:Microsoft.UI.Xaml.Controls" />
             </ResourceDictionary.MergedDictionaries>
 
+            <!--  by hand: the fill of an option set by hand, in its cell, its box of the details and its part of a bar  -->
+            <!--
+                (the yellow FCE100 of by hand, as light or dark as the success and critical backgrounds the boxes beside it
+                have: about a fifth of it over the light layer, a sixth over the dark one; first cut)
+            -->
+            <ResourceDictionary.ThemeDictionaries>
+                <ResourceDictionary x:Key="Default">
+                    <SolidColorBrush x:Key="ByHandFillBrush" Color="#47431A" />
+                </ResourceDictionary>
+                <ResourceDictionary x:Key="Light">
+                    <SolidColorBrush x:Key="ByHandFillBrush" Color="#FEF8C7" />
+                </ResourceDictionary>
+                <ResourceDictionary x:Key="HighContrast">
+                    <SolidColorBrush x:Key="ByHandFillBrush" Color="{ThemeResource SystemColorHighlightColor}" />
+                </ResourceDictionary>
+            </ResourceDictionary.ThemeDictionaries>
+
             <!--  the card a help step shows its sheet or its form field on, apart from the explanation below  -->
             <Style x:Key="HelpStageStyle" TargetType="Border">
                 <Setter Property="Padding" Value="12" />

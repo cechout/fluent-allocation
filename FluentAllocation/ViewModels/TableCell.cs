@@ -9,7 +9,7 @@ namespace FluentAllocation.ViewModels
         None,
         Warning,
         Error,
-        Marked // no problem, but set apart in the caution fill (an option set by hand)
+        Marked // set apart in a fill of its own (an option set by hand), walked as no problem
     }
 
     // one editable cell of a table: its text and, after a check, what is wrong with it

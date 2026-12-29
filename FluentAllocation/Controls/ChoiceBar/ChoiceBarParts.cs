@@ -32,7 +32,7 @@ namespace FluentAllocation.Controls
         // enough and not enough, on the lightness of the palette: its green, and a red beside its coral
         private static readonly Color CoveredColor = Color.FromArgb(255, 0x4F, 0xCE, 0x74);
         private static readonly Color MissingColor = Color.FromArgb(255, 0xF0, 0x67, 0x6A);
-        private static readonly Color ByHandColor = Color.FromArgb(255, 0xFC, 0xE1, 0x00); // yellow, the hue of the caution fill an option set by hand has in its cell
+        private static readonly Color ByHandColor = Color.FromArgb(255, 0xFC, 0xE1, 0x00); // yellow; its fill is ByHandFillBrush, as in the cell
 
 
         // === colors ===
@@ -49,7 +49,11 @@ namespace FluentAllocation.Controls
         }
 
         // the fill and the closing line of a kind: a choice as strong as its step, anything else at the graph alpha
-        public static SolidColorBrush AreaBrush(int kind, bool isDark) => Brush(ColorOf(kind, isDark), kind >= 0 ? Step(kind, FirstAreaAlpha, LeastAreaAlpha) : AreaAlpha);
+        public static SolidColorBrush AreaBrush(int kind, bool isDark)
+        {
+            if (kind == ChoicePart.ByHand && ThemeBrush("ByHandFillBrush", isDark) is SolidColorBrush byHand) return byHand;
+            return Brush(ColorOf(kind, isDark), kind >= 0 ? Step(kind, FirstAreaAlpha, LeastAreaAlpha) : AreaAlpha);
+        }
 
         public static SolidColorBrush EdgeBrush(int kind, bool isDark) => Brush(ColorOf(kind, isDark), kind >= 0 ? Step(kind, FirstEdgeAlpha, LeastEdgeAlpha) : EdgeAlpha);
 
@@ -57,6 +61,11 @@ namespace FluentAllocation.Controls
         private static byte Step(int choice, double first, double least) => (byte)Math.Round(least + (first - least) * Math.Pow(ChoiceFade, choice));
 
         private static SolidColorBrush Brush(Color color, byte alpha) => new(Color.FromArgb(alpha, color.R, color.G, color.B));
+
+        // a brush of the theme dictionaries of the app, for the theme a part is drawn in
+        private static SolidColorBrush? ThemeBrush(string key, bool isDark) =>
+            Application.Current.Resources.ThemeDictionaries.TryGetValue(isDark ? "Default" : "Light", out object? found)
+            && found is ResourceDictionary theme && theme.TryGetValue(key, out object? brush) ? brush as SolidColorBrush : null;
 
 
         // === drawing ===

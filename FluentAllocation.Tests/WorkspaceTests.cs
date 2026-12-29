@@ -289,7 +289,7 @@ namespace FluentAllocation.Tests
             TableRow moved = _project.Result.ParticipantTable.Rows.Single(row => row.Cells[0].Text == loserId.ToString());
             Assert.Equal("Music", moved.Cells[3].Text);
             Assert.Equal(ResultViewModel.PencilGlyph, moved.Cells[3].Glyph);
-            Assert.Equal(CellSeverity.Warning, moved.Cells[3].Severity);
+            Assert.Equal(CellSeverity.Marked, moved.Cells[3].Severity);
             Assert.Equal("By hand", moved.Cells[4].Text);
             Assert.Equal(new ResultTile("Changed by hand", "1", "of 2"), _project.Result.Tiles[4]);
             Assert.Equal(new[] { 2 }, Saved(InFolder("staff.allocation")).Result!.ByHand[loserId]);

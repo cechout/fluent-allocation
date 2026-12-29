@@ -870,32 +870,60 @@
                         DefaultLabelPosition="Right"
                         IsDynamicOverflowEnabled="False">
                         <!--  (the view: participants or options, one always on, and the details beside either)  -->
-                        <!--  (icons only, 42 wide; the platform would keep the room of a label at their right)  -->
+                        <!--  (under trial: the view as a segmented control as high as the bar buttons, each segment 42 wide)  -->
+                        <AppBarElementContainer VerticalAlignment="Center">
+                            <toolkit:Segmented
+                                x:Name="ResultViewSegmented"
+                                VerticalAlignment="Center"
+                                AutomationProperties.Name="View"
+                                SelectionChanged="ResultViewSegmented_SelectionChanged">
+                                <toolkit:SegmentedItem
+                                    Width="{StaticResource IconToggleWidth}"
+                                    AutomationProperties.Name="Participants"
+                                    ToolTipService.ToolTip="Participants: show where every participant landed">
+                                    <toolkit:SegmentedItem.Icon>
+                                        <FontIcon Glyph="&#xE716;" />
+                                    </toolkit:SegmentedItem.Icon>
+                                </toolkit:SegmentedItem>
+                                <toolkit:SegmentedItem
+                                    Width="{StaticResource IconToggleWidth}"
+                                    AutomationProperties.Name="Options"
+                                    ToolTipService.ToolTip="Options: show how every option filled">
+                                    <toolkit:SegmentedItem.Icon>
+                                        <FontIcon Glyph="&#xE8FD;" />
+                                    </toolkit:SegmentedItem.Icon>
+                                </toolkit:SegmentedItem>
+                            </toolkit:Segmented>
+                        </AppBarElementContainer>
+                        <!--
+                            the view as two toggles, icons only and 42 wide, kept while the segmented control is tried:
+                            <AppBarToggleButton
+                                x:Name="ParticipantViewToggle"
+                                Width="{StaticResource IconToggleWidth}"
+                                LabelPosition="Collapsed"
+                                Click="ParticipantView_Click"
+                                IsChecked="{x:Bind ViewModel.Result.IsParticipantView, Mode=OneWay}"
+                                Label="Participants"
+                                ToolTipService.ToolTip="Participants: show where every participant landed">
+                                <AppBarToggleButton.Icon>
+                                    <FontIcon Glyph="&#xE716;" />
+                                </AppBarToggleButton.Icon>
+                            </AppBarToggleButton>
+                            <AppBarToggleButton
+                                x:Name="OptionViewToggle"
+                                Width="{StaticResource IconToggleWidth}"
+                                LabelPosition="Collapsed"
+                                Click="OptionView_Click"
+                                IsChecked="{x:Bind ViewModel.Result.IsOptionView, Mode=OneWay}"
+                                Label="Options"
+                                ToolTipService.ToolTip="Options: show how every option filled">
+                                <AppBarToggleButton.Icon>
+                                    <FontIcon Glyph="&#xE8FD;" />
+                                </AppBarToggleButton.Icon>
+                            </AppBarToggleButton>
+                        -->
                         <AppBarToggleButton
-                            x:Name="ParticipantViewToggle"
-                            Width="{StaticResource IconToggleWidth}"
-                            LabelPosition="Collapsed"
-                            Click="ParticipantView_Click"
-                            IsChecked="{x:Bind ViewModel.Result.IsParticipantView, Mode=OneWay}"
-                            Label="Participants"
-                            ToolTipService.ToolTip="Participants: show where every participant landed">
-                            <AppBarToggleButton.Icon>
-                                <FontIcon Glyph="&#xE716;" />
-                            </AppBarToggleButton.Icon>
-                        </AppBarToggleButton>
-                        <AppBarToggleButton
-                            x:Name="OptionViewToggle"
-                            Width="{StaticResource IconToggleWidth}"
-                            LabelPosition="Collapsed"
-                            Click="OptionView_Click"
-                            IsChecked="{x:Bind ViewModel.Result.IsOptionView, Mode=OneWay}"
-                            Label="Options"
-                            ToolTipService.ToolTip="Options: show how every option filled">
-                            <AppBarToggleButton.Icon>
-                                <FontIcon Glyph="&#xE8FD;" />
-                            </AppBarToggleButton.Icon>
-                        </AppBarToggleButton>
-                        <AppBarToggleButton
+                            x:Name="DetailsToggle"
                             Width="{StaticResource IconToggleWidth}"
                             IsChecked="{x:Bind ViewModel.Result.ShowsReasons, Mode=TwoWay}"
                             Label="Details"

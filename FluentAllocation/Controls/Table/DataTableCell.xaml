@@ -114,6 +114,11 @@
                         <Setter Target="ProblemFill.Background" Value="{ThemeResource SystemFillColorCautionBackgroundBrush}" />
                     </VisualState.Setters>
                 </VisualState>
+                <VisualState x:Name="SetApart">
+                    <VisualState.Setters>
+                        <Setter Target="ProblemFill.Background" Value="{ThemeResource ByHandFillBrush}" />
+                    </VisualState.Setters>
+                </VisualState>
                 <VisualState x:Name="Error">
                     <VisualState.Setters>
                         <Setter Target="ProblemFill.Background" Value="{ThemeResource SystemFillColorCriticalBackgroundBrush}" />

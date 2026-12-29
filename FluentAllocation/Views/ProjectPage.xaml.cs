@@ -118,7 +118,10 @@ namespace FluentAllocation.Views
             ViewModel.Result.PropertyChanged += (_, e) =>
             {
                 if (e.PropertyName == nameof(ResultViewModel.Tiles)) ShowTiles();
+                if (e.PropertyName == nameof(ResultViewModel.View)) ShowResultView();
             };
+            DetailsToggle.SizeChanged += (_, _) => ShowResultView();
+            ShowResultView();
             ViewModel.OptionTable.PropertyChanged += (_, e) =>
             {
                 if (e.PropertyName == nameof(OptionTableViewModel.Crowded)) ShowCrowded();
@@ -419,18 +422,32 @@ namespace FluentAllocation.Views
 
         // === result ===
 
-        // the participants or the options: one of the two toggles is always on
-        private void ParticipantView_Click(object sender, RoutedEventArgs e)
+        // the participants or the options, one segment for each; the segments as high as the bar buttons beside them
+        private void ResultViewSegmented_SelectionChanged(object sender, SelectionChangedEventArgs e)
         {
-            ViewModel.Result.View = ResultView.Participants;
-            ParticipantViewToggle.IsChecked = true;
+            if (ResultViewSegmented.SelectedIndex >= 0) ViewModel.Result.View = ResultViewSegmented.SelectedIndex == 1 ? ResultView.Options : ResultView.Participants;
         }
 
-        private void OptionView_Click(object sender, RoutedEventArgs e)
+        private void ShowResultView()
         {
-            ViewModel.Result.View = ResultView.Options;
-            OptionViewToggle.IsChecked = true;
+            ResultViewSegmented.SelectedIndex = ViewModel.Result.View == ResultView.Options ? 1 : 0;
+            // the box a bar toggle shows is its inner border, 6 in from the top and the bottom of the button
+            if (FindNamed(DetailsToggle, "AppBarToggleButtonInnerBorder") is FrameworkElement { ActualHeight: > 0 } box) ResultViewSegmented.Height = box.ActualHeight;
         }
+
+        // the view as two toggles, kept while the segmented control is tried (their Click handlers):
+        //
+        // private void ParticipantView_Click(object sender, RoutedEventArgs e)
+        // {
+        //     ViewModel.Result.View = ResultView.Participants;
+        //     ParticipantViewToggle.IsChecked = true;
+        // }
+        //
+        // private void OptionView_Click(object sender, RoutedEventArgs e)
+        // {
+        //     ViewModel.Result.View = ResultView.Options;
+        //     OptionViewToggle.IsChecked = true;
+        // }
 
         // the group menu of the result: none, or one of the attributes
         private void FillResultGroup(MenuFlyout menu)
