@@ -50,19 +50,43 @@
         </Grid>
 
         <!--  the track is a graph card; the parts lie side by side in it, built in code  -->
-        <Border
-            x:Name="Track"
+        <!--  (what goes past the whole is a second bar after a gap, its frame dashed; both as long as their counts)  -->
+        <Grid
+            x:Name="BarArea"
             Grid.Row="1"
-            Height="{x:Bind GetBarHeight()}"
-            Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
-            BorderBrush="{ThemeResource ControlStrokeColorSecondaryBrush}"
-            BorderThickness="1"
-            CornerRadius="{x:Bind GetTrackCornerRadius()}"
+            Background="Transparent"
             PointerExited="Track_PointerExited"
             PointerMoved="Track_PointerMoved"
-            SizeChanged="Track_SizeChanged">
-            <StackPanel x:Name="PartsPanel" Orientation="Horizontal" />
-        </Border>
+            SizeChanged="BarArea_SizeChanged">
+            <Border
+                x:Name="Track"
+                Height="{x:Bind GetBarHeight()}"
+                HorizontalAlignment="Left"
+                Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                BorderBrush="{ThemeResource ControlStrokeColorSecondaryBrush}"
+                BorderThickness="1"
+                CornerRadius="{x:Bind GetTrackCornerRadius()}"
+                SizeChanged="Track_SizeChanged">
+                <StackPanel x:Name="PartsPanel" Orientation="Horizontal" />
+            </Border>
+            <Grid
+                x:Name="OverflowTrack"
+                Height="{x:Bind GetBarHeight()}"
+                HorizontalAlignment="Left"
+                Visibility="Collapsed">
+                <Rectangle
+                    Fill="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                    RadiusX="4"
+                    RadiusY="4"
+                    Stroke="{ThemeResource ControlStrokeColorSecondaryBrush}"
+                    StrokeDashArray="2,2"
+                    StrokeThickness="1" />
+                <StackPanel
+                    x:Name="OverflowParts"
+                    Margin="1"
+                    Orientation="Horizontal" />
+            </Grid>
+        </Grid>
 
         <!--  the hover label, over the track and free to reach above it  -->
         <Canvas

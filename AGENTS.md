@@ -85,7 +85,7 @@ FluentAllocation/
 │   ├── Reasons/  ReasonBox, one wish of a participant beside the result as a box like a table cell, green when
 │   │             given and red when missed
 │   ├── ChoiceBar/ ChoiceBar, the places of a result split by the wish they were granted for, drawn like a graph
-│   │             card with a colored legend under it; ChoiceBarParts draws the parts, also into a bar cell of a table
+│   │             card with a colored legend under it and what goes past the whole as a dashed bar beside it; ChoiceBarParts draws the parts, also into a bar cell of a table
 │   └── Table/    DataTable, the editable table of the app: its rows, cells and column headers, the filter flyout
 │                 of a column, and TrailingIconPanel, which keeps the sort arrow by the title; DataTableGroups
 │                 puts a table into one expander, or one per value while it is grouped, under one DataTable that
@@ -116,7 +116,7 @@ FluentAllocation/
 │                 ProjectViewModel (the steps of a project and one run at a time, on the thread pool),
 │                 ParticipantTableViewModel, OptionTableViewModel and TableCell (the editable tables, checked on
 │                 every edit; the options count the wishes of the participants and draw them per rank against the
-│                 capacity as a bar, with the seats against the need as tiles for the lottery step),
+│                 capacity as a bar, with the seats against the need as a bar for the lottery step),
 │                 and under Table/ the TableModel behind a DataTable (columns, rows, sort, filter, search, the
 │                 clipboard and the problems to walk), free of WinUI so the tests cover it,
 │                 ResultViewModel (the value tiles, the choice bar and the participants or the options of the

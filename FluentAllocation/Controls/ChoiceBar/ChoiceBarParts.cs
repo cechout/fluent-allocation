@@ -33,6 +33,7 @@ namespace FluentAllocation.Controls
             Color.FromArgb(255, 0xA9, 0xBD, 0x40) // lime
         ];
         private static readonly Color FreeSeatColor = Color.FromArgb(255, 0xE7, 0xAC, 0x2A); // amber, on the same lightness, set apart from the wishes
+        private static readonly Color MissingColor = Color.FromArgb(255, 0xEC, 0x78, 0x5B); // coral, a shortfall
 
 
         // === colors ===
@@ -41,6 +42,7 @@ namespace FluentAllocation.Controls
         public static Color ColorOf(int kind, bool isDark)
         {
             if (kind == ChoicePart.FreeSeat) return FreeSeatColor;
+            if (kind == ChoicePart.Missing) return MissingColor;
             return Choices[Math.Max(0, kind) % Choices.Length];
         }
 

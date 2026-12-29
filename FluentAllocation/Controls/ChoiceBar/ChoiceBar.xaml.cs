@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
 using FluentAllocation.ViewModels;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
@@ -23,6 +24,7 @@ namespace FluentAllocation.Controls
         private const double ValueInset = 7.4;
         private const double TextGap = 4; // the text box above and below the bar, as from a graph card title to its graph
         private const double SwatchSize = 10; // the color of a part in the legend, as tall as its caption text; a first cut
+        private const double OverflowGap = 4; // between the bar and the bar of what goes past it, as in a table cell
 
         private readonly BarHoverLabel _hoverLabel;
         private List<(double Start, double End, ChoicePart Part, Windows.UI.Color Color)> _drawn = [];
@@ -46,7 +48,17 @@ namespace FluentAllocation.Controls
         }
         public static readonly DependencyProperty PartsProperty =
             DependencyProperty.Register(nameof(Parts), typeof(IReadOnlyList<ChoicePart>), typeof(ChoiceBar),
-                new PropertyMetadata(null, (d, _) => ((ChoiceBar)d).Rebuild()));
+                new PropertyMetadata(null, (d, _) => ((ChoiceBar)d).SizeBars()));
+
+        // what goes past the whole, drawn as a second bar after a gap; empty for none
+        public IReadOnlyList<ChoicePart> Overflow
+        {
+            get => (IReadOnlyList<ChoicePart>)GetValue(OverflowProperty);
+            set => SetValue(OverflowProperty, value);
+        }
+        public static readonly DependencyProperty OverflowProperty =
+            DependencyProperty.Register(nameof(Overflow), typeof(IReadOnlyList<ChoicePart>), typeof(ChoiceBar),
+                new PropertyMetadata(null, (d, _) => ((ChoiceBar)d).SizeBars()));
 
         public string Title
         {
@@ -79,6 +91,8 @@ namespace FluentAllocation.Controls
 
         private void Track_SizeChanged(object sender, SizeChangedEventArgs e) => Rebuild();
 
+        private void BarArea_SizeChanged(object sender, SizeChangedEventArgs e) => SizeBars();
+
         private void Track_PointerMoved(object sender, PointerRoutedEventArgs e)
         {
             _hoverPosition = e.GetCurrentPoint(HoverCanvas).Position;
@@ -110,12 +124,45 @@ namespace FluentAllocation.Controls
 
         // === drawing ===
 
+        // the whole takes the room alone, or shares it with what goes past it, each as long as its count
+        private void SizeBars()
+        {
+            double room = BarArea.ActualWidth;
+            int inside = Sum(Parts);
+            int past = Sum(Overflow);
+            double first = room, second = 0;
+            if (past > 0)
+            {
+                double bars = inside > 0 ? Math.Max(0, room - OverflowGap) : room;
+                first = inside > 0 ? Math.Round(bars * inside / (inside + past)) : 0;
+                second = bars - first;
+            }
+
+            Track.Width = first;
+            Track.Visibility = first >= 2 ? Visibility.Visible : Visibility.Collapsed;
+            OverflowTrack.Width = second;
+            OverflowTrack.Margin = new Thickness(first >= 2 ? first + OverflowGap : 0, 0, 0, 0);
+            OverflowTrack.Visibility = second >= 2 ? Visibility.Visible : Visibility.Collapsed;
+            Rebuild();
+        }
+
+        private static int Sum(IReadOnlyList<ChoicePart>? parts) => parts == null ? 0 : parts.Sum(part => Math.Max(0, part.Count));
+
         private void Rebuild()
         {
             IReadOnlyList<ChoicePart> parts = Parts ?? Array.Empty<ChoicePart>();
+            IReadOnlyList<ChoicePart> overflow = Overflow ?? Array.Empty<ChoicePart>();
             bool isDark = ActualTheme == ElementTheme.Dark;
-            _drawn = ChoiceBarParts.Fill(PartsPanel, parts, Math.Max(0, Track.ActualWidth - 2), isDark);
-            RebuildLegend(parts, isDark);
+            double first = double.IsNaN(Track.Width) ? 0 : Track.Width;
+            double second = double.IsNaN(OverflowTrack.Width) ? 0 : OverflowTrack.Width;
+            _drawn = ChoiceBarParts.Fill(PartsPanel, parts, Math.Max(0, first - 2), isDark);
+
+            // the parts past the whole, placed after the gap for the hover
+            double offset = Track.Visibility == Visibility.Visible ? first + OverflowGap : 0;
+            foreach (var part in ChoiceBarParts.Fill(OverflowParts, overflow, Math.Max(0, second - 2), isDark))
+                _drawn.Add((part.Start + offset, part.End + offset, part.Part, part.Color));
+
+            RebuildLegend([.. parts, .. overflow], isDark);
             UpdateHover();
         }
 

@@ -109,25 +109,15 @@ namespace FluentAllocation.Views
             ResultOptionTables.Model = ResultOptionHeader.Model = ViewModel.Result.OptionTable;
 
             ViewModel.PropertyChanged += ViewModel_PropertyChanged;
-            ViewModel.ParticipantTable.Table.PropertyChanged += (_, e) =>
-            {
-                if (e.PropertyName == nameof(TableModel.GroupColumn)) UpdateGroupLabel();
-            };
-            ViewModel.Result.ParticipantTable.PropertyChanged += (_, e) =>
-            {
-                if (e.PropertyName == nameof(TableModel.GroupColumn)) UpdateResultGroupLabel();
-            };
+            // the group buttons name the grouping column as it is now: set once here, since a restored view groups before
+            // the page exists, and again when the grouping changes or its column is renamed
+            FollowGroupColumn(ViewModel.ParticipantTable.Table, UpdateGroupLabel);
+            FollowGroupColumn(ViewModel.Result.ParticipantTable, UpdateResultGroupLabel);
             ViewModel.Result.PropertyChanged += (_, e) =>
             {
                 if (e.PropertyName == nameof(ResultViewModel.Tiles)) ShowTiles();
             };
-            ViewModel.OptionTable.PropertyChanged += (_, e) =>
-            {
-                if (e.PropertyName == nameof(OptionTableViewModel.DemandTiles)) ShowTiles(LotteryTiles, ViewModel.OptionTable.DemandTiles);
-            };
             ShowTiles();
-            ShowTiles(LotteryTiles, ViewModel.OptionTable.DemandTiles);
-            UpdateResultGroupLabel();
             ShowStep(ViewModel.SelectedTabIndex);
         }
 
@@ -319,6 +309,27 @@ namespace FluentAllocation.Views
             var item = new RadioMenuFlyoutItem { Text = text, GroupName = "GroupBy", IsChecked = table.GroupColumn == column };
             item.Click += (_, _) => table.GroupColumn = column;
             return item;
+        }
+
+        private static void FollowGroupColumn(TableModel table, Action update)
+        {
+            TableColumn? followed = null;
+            void Header_Changed(object? sender, PropertyChangedEventArgs e)
+            {
+                if (e.PropertyName == nameof(TableColumn.Header)) update();
+            }
+            void Follow()
+            {
+                if (followed != null) followed.PropertyChanged -= Header_Changed;
+                followed = table.GroupColumn;
+                if (followed != null) followed.PropertyChanged += Header_Changed;
+                update();
+            }
+            table.PropertyChanged += (_, e) =>
+            {
+                if (e.PropertyName == nameof(TableModel.GroupColumn)) Follow();
+            };
+            Follow();
         }
 
         private void UpdateGroupLabel()

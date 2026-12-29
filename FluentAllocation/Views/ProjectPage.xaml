@@ -582,12 +582,16 @@
                 <StackPanel Padding="16" Spacing="4">
 
                     <!--  demand: the seats against what the participants need, before the lottery  -->
-                    <!--  (the tiles as over the result; the options wished first by more than they hold below)  -->
+                    <!--  (the seats as a bar filled by the need, past them a dashed bar; the crowded options below)  -->
                     <TextBlock
                         Margin="4,0,0,8"
                         Style="{StaticResource BodyStrongTextBlockStyle}"
                         Text="Demand" />
-                    <Grid x:Name="LotteryTiles" />
+                    <controls:ChoiceBar
+                        Title="Seats needed"
+                        Overflow="{x:Bind ViewModel.OptionTable.SeatOverflow, Mode=OneWay}"
+                        Parts="{x:Bind ViewModel.OptionTable.SeatParts, Mode=OneWay}"
+                        TotalText="{x:Bind ViewModel.OptionTable.SeatsNeededText, Mode=OneWay}" />
                     <TextBlock
                         Margin="4,8,4,0"
                         Foreground="{ThemeResource TextFillColorSecondaryBrush}"

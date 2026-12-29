@@ -21,6 +21,7 @@ namespace FluentAllocation.ViewModels
     {
         public const int FreeSeat = -1; // a seat drawn for someone whose wishes were all full
         public const int NotAllocated = -2; // the places nobody got; the empty rest of the bar
+        public const int Missing = -3; // seats needed past the seats there are
     }
 
     // a value tile over the result: its name, the value, and its unit in secondary text

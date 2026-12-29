@@ -77,10 +77,17 @@ namespace FluentAllocation.ViewModels
         // the options a priority may name, those with a whole Id
         public IReadOnlyList<(int Id, string Name)> Options { get; private set; } = [];
 
-        // the demand before the lottery: seats against what the participants need, and the options wished first by
-        // more than they hold, one line each
+        // the demand before the lottery: the seats as a bar, filled by what the participants need, what they need past
+        // the seats as a second bar; and the options wished first by more than they hold, one line each
         [ObservableProperty]
-        public partial IReadOnlyList<ResultTile> DemandTiles { get; set; } = [];
+        public partial IReadOnlyList<ChoicePart> SeatParts { get; set; } = [];
+
+        [ObservableProperty]
+        public partial IReadOnlyList<ChoicePart> SeatOverflow { get; set; } = [];
+
+        // "24 of 26", the seats needed of the seats there are
+        [ObservableProperty]
+        public partial string SeatsNeededText { get; set; } = string.Empty;
 
         [ObservableProperty]
         [NotifyPropertyChangedFor(nameof(HasCrowdedText))]
@@ -224,15 +231,22 @@ namespace FluentAllocation.ViewModels
                 .OrderByDescending(option => (double)option.First / Math.Max(1, option.Capacity))
                 .ToList();
 
-            DemandTiles = new ResultTile[]
+            // the seats the whole, the need its fill: all of it with seats to spare, or as far as the seats go and the
+            // rest past them
+            SeatsNeededText = $"{Number(needed)} of {Number(seats)}";
+            if (needed <= seats)
             {
-                new("Seats in total", Number(seats), $"in {Count(Table.Rows.Count, "option")}"),
-                new("Seats needed", Number(needed), _neededEach == 1 ? $"for {Count(participants, "participant")}" : $"{Count(participants, "participant")} \u00D7 {Number(_neededEach)}", seats >= needed),
-                seats >= needed ? new("Seats to spare", Number(seats - needed), string.Empty) : new("Seats missing", Number(needed - seats), string.Empty)
-            };
+                SeatParts = [new ChoicePart("Needed", needed, 0), new ChoicePart("To spare", seats - needed, ChoicePart.NotAllocated)];
+                SeatOverflow = [];
+            }
+            else
+            {
+                SeatParts = [new ChoicePart("Covered", seats, 0)];
+                SeatOverflow = [new ChoicePart("Missing", needed - seats, ChoicePart.Missing)];
+            }
 
             // the options wished first by more than they hold, the most crowded first, under one line that counts them
-            string head = crowded.Count == 1 ? $"1 of {Count(Table.Rows.Count, "option")} is wished first by more than it holds:" : $"{Number(crowded.Count)} of {Count(Table.Rows.Count, "option")} are wished first by more than they hold:";
+            string head = $"Wished first beyond capacity: {Number(crowded.Count)} of {Count(Table.Rows.Count, "option")}";
             CrowdedText = crowded.Count == 0 ? string.Empty : string.Join("\n", crowded.Select(option => $"{option.Name}: {Count(option.First, "first wish")} for {Count(option.Capacity, "seat")}").Prepend(head));
         }
 
