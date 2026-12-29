@@ -11,6 +11,9 @@
 
     <Page.Resources>
         <ResourceDictionary>
+            <!--  an icon only toggle in a bar whose labels sit at the right; the platform keeps the room of a label  -->
+            <x:Double x:Key="IconToggleWidth">42</x:Double>
+
             <!--  the value tiles over the result, built in code: a card with the name, the value and its unit  -->
             <!--  (the brushes as theme resources in styles, so they follow the theme of the page)  -->
             <Style x:Key="TileStyle" TargetType="Border">
@@ -866,9 +869,11 @@
                         HorizontalAlignment="Left"
                         DefaultLabelPosition="Right"
                         IsDynamicOverflowEnabled="False">
-                        <!--  (the view: participants or options as icons, one always on, and the details beside either)  -->
+                        <!--  (the view: participants or options, one always on, and the details beside either)  -->
+                        <!--  (icons only, 42 wide; the platform would keep the room of a label at their right)  -->
                         <AppBarToggleButton
                             x:Name="ParticipantViewToggle"
+                            Width="{StaticResource IconToggleWidth}"
                             LabelPosition="Collapsed"
                             Click="ParticipantView_Click"
                             IsChecked="{x:Bind ViewModel.Result.IsParticipantView, Mode=OneWay}"
@@ -880,6 +885,7 @@
                         </AppBarToggleButton>
                         <AppBarToggleButton
                             x:Name="OptionViewToggle"
+                            Width="{StaticResource IconToggleWidth}"
                             LabelPosition="Collapsed"
                             Click="OptionView_Click"
                             IsChecked="{x:Bind ViewModel.Result.IsOptionView, Mode=OneWay}"
@@ -890,9 +896,11 @@
                             </AppBarToggleButton.Icon>
                         </AppBarToggleButton>
                         <AppBarToggleButton
+                            Width="{StaticResource IconToggleWidth}"
                             IsChecked="{x:Bind ViewModel.Result.ShowsReasons, Mode=TwoWay}"
                             Label="Details"
-                            ToolTipService.ToolTip="Show beside the table why the ticked participants got what they got, or who got the ticked options">
+                            LabelPosition="Collapsed"
+                            ToolTipService.ToolTip="Details: show beside the table why the ticked participants got what they got, or who got the ticked options">
                             <AppBarToggleButton.Icon>
                                 <FontIcon Glyph="&#xE90D;" />
                             </AppBarToggleButton.Icon>
