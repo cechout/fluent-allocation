@@ -23,7 +23,11 @@ namespace FluentAllocation.ViewModels
         public const int NotAllocated = -2; // the places nobody got; the empty rest of the bar
         public const int Missing = -3; // seats needed past the seats there are
         public const int Covered = -4; // seats needed that there are seats for
+        public const int ByHand = -5; // an option set by hand that the participant never wished for
     }
+
+    // an option a ticked participant can be moved to, with the seats it has left (below 0 past its capacity)
+    public sealed record MoveTarget(int Id, string Name, int Free);
 
     // a value tile over the result: its name, the value, and its unit in secondary text
     // Enough colors the value green or red, null leaves it plain
@@ -45,6 +49,13 @@ namespace FluentAllocation.ViewModels
         private const int AttributeCells = 2; // the attributes follow the name
 
         private int _attributeCount;
+        private int _allocatedCell; // the first option cell of a participant row
+        private int _slots; // the option cells of a participant row, one per option they need
+        private bool _showing; // while the rows are filled, an option cell that changes is no edit
+        private Dictionary<string, int> _optionIds = new(StringComparer.CurrentCultureIgnoreCase);
+        private ProjectResult? _saved;
+
+        public const string PencilGlyph = "\uE70F"; // before an option set by hand
 
 
         public ResultViewModel()
@@ -140,8 +151,50 @@ namespace FluentAllocation.ViewModels
 
         private HashSet<int> _shortIds = [];
 
-        // ticks every participant who got fewer options than they need, and only them
-        public void SelectProblems() => ParticipantTable.SetChecked(ParticipantTable.Rows.Select(row => (row, _shortIds.Contains(IdOf(row)))));
+        // ticks the rows with a problem, and only them: the participants who got fewer options than they need or an
+        // option set by hand they never wished for, and in the options view the options past their capacity
+        public void SelectProblems()
+        {
+            if (IsOptionView) OptionTable.SetChecked(OptionTable.Rows.Select(row => (row, _crowdedIds.Contains(IdOf(row)))));
+            else ParticipantTable.SetChecked(ParticipantTable.Rows.Select(row => (row, _shortIds.Contains(IdOf(row)))));
+        }
+
+        private HashSet<int> _crowdedIds = [];
+
+        // an option cell of a participant changed in its editor: the participant, the place of the option among
+        // theirs, and the option, null for none
+        public event Action<int, int, int?>? OptionEdited;
+
+        // the options to move to, with their seats left
+        [ObservableProperty]
+        public partial IReadOnlyList<MoveTarget> MoveTargets { get; private set; } = [];
+
+        // the ticked participants, and the options they have now
+        public IReadOnlyList<int> TickedIds() => [.. ParticipantTable.Rows.Where(row => row.IsChecked).Select(IdOf)];
+
+        public IReadOnlyList<MoveTarget> OptionsOfTicked()
+        {
+            HashSet<int> held = [.. TickedIds().SelectMany(id => _saved?.Current(id) ?? [])];
+            return [.. MoveTargets.Where(target => held.Contains(target.Id))];
+        }
+
+        // a ticked participant has an option set by hand that can be put back
+        public bool CanResetTicked() => _saved != null && TickedIds().Any(id => _saved.ByHand.ContainsKey(id));
+
+        // the participants changed by hand, and the options each needs, for the bar
+        [ObservableProperty]
+        public partial int OptionsNeeded { get; private set; } = 1;
+
+        // the option a participant row holds in the option cell at the column of the model, null for none or another
+        // column; for a drag that starts on it
+        public int? OptionAt(TableRow row, TableColumn column)
+        {
+            int slot = column.CellIndex - _allocatedCell;
+            if (slot < 0 || slot >= _slots) return null;
+            return _optionIds.TryGetValue(row.Cells[column.CellIndex].Text, out int id) ? id : null;
+        }
+
+        public static int IdOfRow(TableRow row) => IdOf(row);
 
 
         // === showing ===
@@ -151,6 +204,7 @@ namespace FluentAllocation.ViewModels
         public void Show(Project? project, bool keepView = false, bool freshRun = false)
         {
             ProjectResult? saved = project?.Result;
+            _saved = saved;
             HasResult = saved != null;
             DataChanged = saved?.DataChanged == true;
             if (project == null || saved == null)
@@ -163,6 +217,8 @@ namespace FluentAllocation.ViewModels
                 Choices = [];
                 ChoicesTotalText = RunText = SeedText = string.Empty;
                 _shortIds = [];
+                _crowdedIds = [];
+                MoveTargets = [];
                 HasProblems = false;
                 return;
             }
@@ -172,17 +228,31 @@ namespace FluentAllocation.ViewModels
             int priorities = project.Rules.WishesThatCount;
             int needed = project.Rules.OptionsPerParticipant;
 
-            // the rank each given option was wished at, FreeSeat for one outside the counted wishes
+            OptionsNeeded = needed;
+            _optionIds = new Dictionary<string, int>(StringComparer.CurrentCultureIgnoreCase);
+            foreach (Option option in input.Options) _optionIds.TryAdd(option.Name.Text.Trim(), option.Id);
+
+            // the rank each given option was wished at; outside the counted wishes ByHand for one set by hand, else
+            // FreeSeat
             int KindOf(Participant participant, Option option)
             {
                 int rank = participant.Priorities.Take(priorities).ToList().IndexOf(option.Id);
-                return rank < 0 ? ChoicePart.FreeSeat : rank;
+                if (rank >= 0) return rank;
+                return saved.SetByHand(participant.Id).Contains(option.Id) ? ChoicePart.ByHand : ChoicePart.FreeSeat;
             }
 
             AllocationResult? run = AllocationExplanation.Reproduce(input, project.Rules, saved);
-            ShowParticipants(project, input, result, run, saved.Seed != null, KindOf, keepView, freshRun || !keepView);
-            ShowOptions(input, result, KindOf, keepView);
-            ShowFacts(input, result, KindOf, needed);
+            _showing = true;
+            try
+            {
+                ShowParticipants(project, input, result, run, saved.Seed != null, KindOf, keepView, freshRun || !keepView);
+                ShowOptions(input, result, KindOf, keepView);
+            }
+            finally
+            {
+                _showing = false;
+            }
+            ShowFacts(input, result, KindOf, needed, saved);
 
             string procedure = result.LotteryNumbers != null ? "Lottery number" : "Rank by rank";
             RunText = saved.Seed is int seed ? $"{procedure}, seed {seed.ToString(CultureInfo.CurrentCulture)}" : procedure;
@@ -203,9 +273,21 @@ namespace FluentAllocation.ViewModels
                 new TableColumn("Name", NameCell, 2, startsGroup: true)
             };
             columns.AddRange(attributes.Select((name, index) => new TableColumn(name, AttributeCells + index, 1)));
-            columns.Add(new TableColumn("Allocated", allocatedCell, 2, startsGroup: true));
-            columns.Add(new TableColumn("Choice", allocatedCell + 1, 1));
-            if (numbered) columns.Add(new TableColumn("Lottery number", allocatedCell + 2, 1, isNumber: true, startsGroup: true));
+            // one option cell per option a participant needs (or got, past a changed setting), picked in place from
+            // the options
+            int needed = project.Rules.OptionsPerParticipant;
+            int slots = Math.Max(1, Math.Max(needed, result.Assignments.Values.Select(given => given.Count).DefaultIfEmpty(0).Max()));
+            _allocatedCell = allocatedCell;
+            _slots = slots;
+            List<string> optionNames = [.. input.Options.Select(option => option.Name.Text)];
+            for (int slot = 0; slot < slots; slot++)
+            {
+                string header = slots == 1 ? "Allocated" : $"Allocated {(slot + 1).ToString(CultureInfo.CurrentCulture)}";
+                columns.Add(new TableColumn(header, allocatedCell + slot, 2, TableColumnKind.Choice, optionNames, startsGroup: slot == 0) { IsEditable = true });
+            }
+            int choiceCell = allocatedCell + slots;
+            columns.Add(new TableColumn("Choice", choiceCell, 1));
+            if (numbered) columns.Add(new TableColumn("Lottery number", choiceCell + 1, 1, isNumber: true, startsGroup: true));
             ParticipantTable.SetColumns(columns);
 
             // why every participant got what they got, for the reasons beside the table; nothing when the run no
@@ -218,7 +300,10 @@ namespace FluentAllocation.ViewModels
                 {
                     List<string> meta = [$"Id {again.Id.ToString(CultureInfo.CurrentCulture)}"];
                     if (run.LotteryNumbers != null && run.LotteryNumbers.TryGetValue(again, out int drawn)) meta.Add($"lottery number {drawn.ToString(CultureInfo.CurrentCulture)}");
-                    meta.Add(AllocationExplanation.Summary(again, run, project.Rules.OptionsPerParticipant));
+                    int now = project.Result!.Current(again.Id).Count;
+                    meta.Add(project.Result.SetByHand(again.Id).Count > 0
+                        ? $"{now.ToString(CultureInfo.CurrentCulture)}/{Math.Max(needed, now).ToString(CultureInfo.CurrentCulture)}, changed by hand"
+                        : AllocationExplanation.Summary(again, run, needed));
                     _reasons[again.Id] = new ParticipantReasons(again.Name.Text, string.Join(" \u00B7 ", meta), AllocationExplanation.Lines(again, project.Rules, run, optionsById));
                 }
             }
@@ -228,9 +313,12 @@ namespace FluentAllocation.ViewModels
             HashSet<int> ticked = keepView ? [.. ParticipantTable.Rows.Where(row => row.IsChecked).Select(IdOf)] : [];
 
             HashSet<Participant> shortOfPlaces = [.. result.Unallocated];
+            HashSet<int> unwished = [];
+            ProjectResult saved = project.Result!;
             IEnumerable<TableRow> rows = input.Participants.Select(participant =>
             {
                 IReadOnlyList<Option> given = result.Assignments[participant];
+                IReadOnlyList<int> byHand = saved.SetByHand(participant.Id);
                 var cells = new List<TableCell>
                 {
                     new(participant.Id.ToString(CultureInfo.CurrentCulture)),
@@ -238,13 +326,34 @@ namespace FluentAllocation.ViewModels
                 };
                 cells.AddRange(attributes.Select(name => participant.Attributes.TryGetValue(name, out SheetValue? value) ? new TableCell(value.Text, value) : new TableCell(string.Empty)));
 
-                var allocated = new TableCell(string.Join(", ", given.Select(option => option.Name.Text)));
-                if (shortOfPlaces.Contains(participant))
+                // one cell per option: the pencil before one set by hand, a caution where it was never wished, and on
+                // the first empty one the places still missing
+                for (int slot = 0; slot < slots; slot++)
                 {
-                    allocated.Mark(CellSeverity.Warning, given.Count == 0 ? "Got nothing" : $"Got {given.Count} of {project.Rules.OptionsPerParticipant}");
+                    Option? option = slot < given.Count ? given[slot] : null;
+                    var cell = new TableCell(option?.Name.Text ?? string.Empty);
+                    if (option != null && byHand.Contains(option.Id))
+                    {
+                        cell.Glyph = PencilGlyph;
+                        if (!participant.Priorities.Contains(option.Id))
+                        {
+                            cell.Mark(CellSeverity.Warning, "Set by hand; not among the wishes");
+                            unwished.Add(participant.Id);
+                        }
+                        else cell.Mark(CellSeverity.None, "Set by hand");
+                    }
+                    if (option == null && slot == given.Count && shortOfPlaces.Contains(participant))
+                    {
+                        cell.Mark(CellSeverity.Warning, given.Count == 0 ? "Got nothing" : $"Got {given.Count} of {needed}");
+                    }
+                    int participantId = participant.Id, place = slot;
+                    cell.PropertyChanged += (_, e) =>
+                    {
+                        if (e.PropertyName == nameof(TableCell.Text)) CellEdited(participantId, place, cell.Text);
+                    };
+                    cells.Add(cell);
                 }
-                cells.Add(allocated);
-                cells.Add(new TableCell(string.Join(", ", given.Select(option => ChoiceText(kindOf(participant, option))))));
+                cells.Add(new TableCell(string.Join(", ", given.Select(option => byHand.Contains(option.Id) ? "By hand" : ChoiceText(kindOf(participant, option))))));
                 if (numbered)
                 {
                     cells.Add(new TableCell(result.LotteryNumbers!.TryGetValue(participant, out int number) ? number.ToString(CultureInfo.CurrentCulture) : string.Empty));
@@ -257,8 +366,7 @@ namespace FluentAllocation.ViewModels
 
             // the rows ticked before an edit stay ticked; a fresh result ticks those who got less than they need, so
             // their reasons show at once
-            _shortIds = [.. result.Unallocated.Select(participant => participant.Id)];
-            HasProblems = _shortIds.Count > 0;
+            _shortIds = [.. result.Unallocated.Select(participant => participant.Id).Concat(unwished)];
             if (tickShort) ticked = [.. _shortIds];
             if (ticked.Count > 0) ParticipantTable.SetChecked(ParticipantTable.Rows.Where(row => ticked.Contains(IdOf(row))).Select(row => (row, true)));
             UpdateReasons();
@@ -273,30 +381,50 @@ namespace FluentAllocation.ViewModels
                 foreach (Option option in given) seats[option].Add(kindOf(participant, option));
             }
 
-            // every bar as long as its capacity against the largest one, so the bars compare
+            // every bar as long as its capacity against the largest one, so the bars compare; seats set by hand past
+            // the capacity are a second bar, and a critical fill on what is free
             string Filled(Option option) => $"{seats[option].Count.ToString(CultureInfo.CurrentCulture)} / {option.Capacity.ToString(CultureInfo.CurrentCulture)}";
+            _crowdedIds = [.. input.Options.Where(option => seats[option].Count > Math.Max(0, option.Capacity)).Select(option => option.Id)];
+            MoveTargets = [.. input.Options.Select(option => new MoveTarget(option.Id, option.Name.Text, Math.Max(0, option.Capacity) - seats[option].Count))];
             int largest = input.Options.Select(option => option.Capacity).DefaultIfEmpty(0).Max();
             string widest = input.Options.Select(Filled).OrderByDescending(text => text.Length).FirstOrDefault() ?? string.Empty;
 
             IEnumerable<TableRow> rows = input.Options.Select(option =>
             {
                 List<int> kinds = seats[option];
+                int capacity = Math.Max(0, option.Capacity);
                 double share = largest > 0 ? (double)option.Capacity / largest : 0;
+                var bar = new BarCell(Filled(option), Parts([.. kinds.Take(capacity)], capacity - Math.Min(capacity, kinds.Count), "Empty"), share, widest);
+                if (kinds.Count > capacity) bar.Overflow = [.. Parts([.. kinds.Skip(capacity)], 0, "Empty").Where(part => part.Count > 0)];
+                var free = new TableCell((capacity - kinds.Count).ToString(CultureInfo.CurrentCulture));
+                if (kinds.Count > capacity) free.Mark(CellSeverity.Error, $"{kinds.Count - capacity} past the capacity");
                 return new TableRow(new TableCell[]
                 {
                     new(option.Id.ToString(CultureInfo.CurrentCulture)),
                     new(option.Name.Text, option.Name),
                     new(option.Capacity.ToString(CultureInfo.CurrentCulture)),
-                    new BarCell(Filled(option), Parts(kinds, Math.Max(0, option.Capacity - kinds.Count), "Empty"), share, widest),
-                    new(Math.Max(0, option.Capacity - kinds.Count).ToString(CultureInfo.CurrentCulture))
+                    bar,
+                    free
                 });
             });
 
             if (keepView) OptionTable.ReplaceRows(rows);
             else OptionTable.SetRows(rows);
+            HasProblems = _shortIds.Count > 0 || _crowdedIds.Count > 0;
         }
 
-        private void ShowFacts(AllocationInput input, AllocationResult result, Func<Participant, Option, int> kindOf, int needed)
+        // a name typed or picked in an option cell; an empty cell drops that option, a name that is no option puts
+        // the cell back
+        private void CellEdited(int participant, int slot, string text)
+        {
+            if (_showing) return;
+            string name = text.Trim();
+            if (name.Length == 0) OptionEdited?.Invoke(participant, slot, null);
+            else if (_optionIds.TryGetValue(name, out int id)) OptionEdited?.Invoke(participant, slot, id);
+            else OptionEdited?.Invoke(participant, slot, _saved is { } saved && slot < saved.Current(participant).Count ? saved.Current(participant)[slot] : null);
+        }
+
+        private void ShowFacts(AllocationInput input, AllocationResult result, Func<Participant, Option, int> kindOf, int needed, ProjectResult saved)
         {
             List<int> kinds = [.. result.Assignments.SelectMany(pair => pair.Value.Select(option => kindOf(pair.Key, option)))];
 
@@ -310,13 +438,16 @@ namespace FluentAllocation.ViewModels
             Choices = Parts(kinds, wanted - kinds.Count, "Not allocated");
             ChoicesTotalText = needed > 1 ? Count(wanted, "place") : Count(participants, "participant");
             // counted in participants, but for the seats; the two that split the participants side by side
-            Tiles = new ResultTile[]
+            var tiles = new List<ResultTile>
             {
                 new ResultTile("Fully allocated", Number(complete), $"of {Number(participants)}"),
                 new ResultTile("Not fully allocated", Number(result.Unallocated.Count), $"of {Number(participants)}"),
                 new ResultTile("First choice granted", Number(firstGranted), $"of {Number(participants)}"),
                 new ResultTile("Free seats", Number(Math.Max(0, capacity - kinds.Count)), $"of {Number(capacity)}")
             };
+            int changed = input.Participants.Count(participant => saved.SetByHand(participant.Id).Count > 0);
+            if (changed > 0) tiles.Add(new ResultTile("Changed by hand", Number(changed), $"of {Number(participants)}"));
+            Tiles = tiles;
         }
 
 
@@ -342,11 +473,18 @@ namespace FluentAllocation.ViewModels
             }
             int free = kinds.Count(kind => kind == ChoicePart.FreeSeat);
             if (free > 0) parts.Add(new ChoicePart("Free seat", free, ChoicePart.FreeSeat));
+            int byHand = kinds.Count(kind => kind == ChoicePart.ByHand);
+            if (byHand > 0) parts.Add(new ChoicePart("By hand", byHand, ChoicePart.ByHand));
             parts.Add(new ChoicePart(restLabel, Math.Max(0, rest), ChoicePart.NotAllocated));
             return parts;
         }
 
-        public static string ChoiceText(int kind) => kind == ChoicePart.FreeSeat ? "Free seat" : Ordinal(kind + 1);
+        public static string ChoiceText(int kind) => kind switch
+        {
+            ChoicePart.FreeSeat => "Free seat",
+            ChoicePart.ByHand => "By hand",
+            _ => Ordinal(kind + 1)
+        };
 
         // 1st, 2nd, 3rd, 4th, 11th, 21st
         public static string Ordinal(int number) => AllocationExplanation.Ordinal(number);

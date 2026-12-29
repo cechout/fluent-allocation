@@ -274,6 +274,48 @@ namespace FluentAllocation.Tests
             Assert.Equal(new ResultTile("Free seats", "0", "of 2"), _project.Result.Tiles[3]);
         }
 
+        // the one left without is moved to Music by hand: marked, warned (never wished), counted, saved, undone,
+        // and kept by a new run that is told so
+        [Fact]
+        public async Task AParticipantMovedByHandIsMarkedSavedAndKept()
+        {
+            await Import();
+            await _project.AllocateCommand.ExecuteAsync(null);
+            TableRow loser = Assert.Single(_project.Result.ParticipantTable.Rows, row => row.IsChecked);
+            int loserId = int.Parse(loser.Cells[0].Text);
+
+            _project.MoveTicked(null, 2);
+
+            TableRow moved = _project.Result.ParticipantTable.Rows.Single(row => row.Cells[0].Text == loserId.ToString());
+            Assert.Equal("Music", moved.Cells[3].Text);
+            Assert.Equal(ResultViewModel.PencilGlyph, moved.Cells[3].Glyph);
+            Assert.Equal(CellSeverity.Warning, moved.Cells[3].Severity);
+            Assert.Equal("By hand", moved.Cells[4].Text);
+            Assert.Equal(new ResultTile("Changed by hand", "1", "of 2"), _project.Result.Tiles[4]);
+            Assert.Equal(new[] { 2 }, Saved(InFolder("staff.allocation")).Result!.ByHand[loserId]);
+
+            _project.UndoCommand.Execute(null);
+            Assert.Empty(Saved(InFolder("staff.allocation")).Result!.ByHand);
+            _project.RedoCommand.Execute(null);
+
+            // the winner typed into Music too: Music is one past its capacity
+            TableRow winner = _project.Result.ParticipantTable.Rows.Single(row => row.Cells[0].Text != loserId.ToString());
+            winner.Cells[3].Text = "Music";
+            Assert.Equal("-1", _project.Result.OptionTable.Rows[1].Cells[4].Text);
+            Assert.Equal(CellSeverity.Error, _project.Result.OptionTable.Rows[1].Cells[4].Severity);
+            Assert.True(_project.Result.HasProblems);
+
+            // the winner reset, the loser kept by the next run
+            _project.Result.ParticipantTable.SetChecked(_project.Result.ParticipantTable.Rows.Select(row => (row, row.Cells[0].Text != loserId.ToString())));
+            _project.ResetTicked();
+            _project.AskKeepByHand = count => Task.FromResult(count == 1 ? KeepByHand.Keep : KeepByHand.Cancel);
+            await _project.AllocateCommand.ExecuteAsync(null);
+
+            Project saved = Saved(InFolder("staff.allocation"));
+            Assert.Equal(new[] { 2 }, saved.Result!.Assignments[loserId]);
+            Assert.Equal(new[] { 2 }, saved.Result.SetByHand(loserId));
+        }
+
         // the result grouped by an attribute groups the export the same way, and the file keeps it
         [Fact]
         public async Task GroupingTheResultIsSaved()

@@ -46,6 +46,14 @@
             VerticalAlignment="Center"
             TextTrimming="CharacterEllipsis"
             TextWrapping="NoWrap" />
+        <!--  (a glyph before the text, on the text inset; the text moves over by it)  -->
+        <FontIcon
+            x:Name="LeadGlyph"
+            HorizontalAlignment="Left"
+            VerticalAlignment="Center"
+            FontSize="12"
+            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+            Visibility="Collapsed" />
 
         <!--  a bar cell: the parts on a small track like the choice bar over the result, its text beside it  -->
         <!--

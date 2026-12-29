@@ -63,6 +63,10 @@ namespace FluentAllocation.ViewModels.Table
         // worked out from other data: shown, sorted and filtered, never typed into, pasted over or cleared
         public bool IsReadOnly { get; }
 
+        // edited in a table that is otherwise only looked at (the option of a participant in the result), through its
+        // editor only: never pasted over or cleared
+        public bool IsEditable { get; init; }
+
         // holds whole numbers, which stand on the side of the cell the settings say (right by default)
         public bool IsNumber { get; }
 

@@ -36,6 +36,7 @@ namespace FluentAllocation.Controls
         // enough and not enough, on the lightness of the palette: its green, and a red beside its coral
         private static readonly Color CoveredColor = Color.FromArgb(255, 0x4F, 0xCE, 0x74);
         private static readonly Color MissingColor = Color.FromArgb(255, 0xF0, 0x67, 0x6A);
+        private static readonly Color ByHandColor = Color.FromArgb(255, 0x05, 0xB3, 0xC1); // teal, an option set by hand outside the wishes
 
 
         // === colors ===
@@ -46,6 +47,7 @@ namespace FluentAllocation.Controls
             if (kind == ChoicePart.FreeSeat) return FreeSeatColor;
             if (kind == ChoicePart.Missing) return MissingColor;
             if (kind == ChoicePart.Covered) return CoveredColor;
+            if (kind == ChoicePart.ByHand) return ByHandColor;
             return Choices[Math.Max(0, kind) % Choices.Length];
         }
 

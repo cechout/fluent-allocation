@@ -35,6 +35,10 @@ namespace FluentAllocation.ViewModels
         [ObservableProperty]
         public partial string? Problem { get; set; }
 
+        // a glyph before the text (the pencil of an option set by hand); null for none
+        [ObservableProperty]
+        public partial string? Glyph { get; set; }
+
         public void Mark(CellSeverity severity, string? problem)
         {
             Severity = severity;

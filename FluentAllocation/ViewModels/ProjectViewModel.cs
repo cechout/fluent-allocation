@@ -27,6 +27,14 @@ namespace FluentAllocation.ViewModels
     // every edit and every setting is written to the project file the moment it changes, and can be undone
     //
     // the run goes to the thread pool, so the window keeps responding during a large one
+    // what a new run does with the options set by hand
+    public enum KeepByHand
+    {
+        Keep, // reserved before the draw
+        Discard, // drawn again like the rest
+        Cancel // no run
+    }
+
     public partial class ProjectViewModel : ObservableObject
     {
         // === fields ===
@@ -63,6 +71,7 @@ namespace FluentAllocation.ViewModels
             {
                 if (e.PropertyName == nameof(TableModel.GroupColumn)) SaveGroup();
             };
+            Result.OptionEdited += SetOption;
 
             foreach ((string _, TableModel table) in ViewTables) table.ViewChanged += SaveView;
             Result.PropertyChanged += (_, e) =>
@@ -353,15 +362,25 @@ namespace FluentAllocation.ViewModels
                 return;
             }
 
+            // options set by hand are kept for the draw, or dropped, as the user says; no answer runs nothing
+            IReadOnlyDictionary<int, IReadOnlyList<int>>? pinned = null;
+            IReadOnlyDictionary<int, IReadOnlyList<int>> handSet = project.Result?.HandSet() ?? new Dictionary<int, IReadOnlyList<int>>();
+            if (handSet.Count > 0)
+            {
+                KeepByHand answer = AskKeepByHand == null ? KeepByHand.Keep : await AskKeepByHand(handSet.Count);
+                if (answer == KeepByHand.Cancel) return;
+                if (answer == KeepByHand.Keep) pinned = handSet;
+            }
+
             State = RunState.Running;
             try
             {
                 int seed = project.FixedSeed ?? _newSeed();
                 var random = new Random(seed);
                 AllocationInput input = project.Data.ToInput();
-                AllocationResult result = await Task.Run(() => AllocationEngine.Allocate(input, project.Rules, random));
+                AllocationResult result = await Task.Run(() => AllocationEngine.Allocate(input, project.Rules, random, pinned));
 
-                _session.Update(current => current with { Result = ProjectResult.From(result, seed) });
+                _session.Update(current => current with { Result = ProjectResult.From(result, seed, pinned) });
                 if (!UseFixedSeed)
                 {
                     _followingCount = true; // a seed that is off follows the last run, so switching it on repeats that
@@ -381,6 +400,69 @@ namespace FluentAllocation.ViewModels
                 // nothing the engine knows to explain; the raw message is still more than nothing
                 Fail($"Something unexpected went wrong: {exception.Message}");
             }
+        }
+
+        // asks whether a new run keeps the options set by hand for that many participants; none keeps them
+        public Func<int, Task<KeepByHand>>? AskKeepByHand { get; set; }
+
+        // the ticked participants of the result to an option: with one option each it replaces theirs, with several
+        // it replaces from (or fills a missing place when from is null or they lack it); one who has it already, or
+        // has no place for it, stays as is
+        public void MoveTicked(int? from, int to) => Move(Result.TickedIds(), from, to);
+
+        public void Move(IEnumerable<int> participants, int? from, int to)
+        {
+            ProjectResult? saved = _session.Project?.Result;
+            if (saved == null) return;
+            int needed = Math.Max(1, _session.Project!.Rules.OptionsPerParticipant);
+            var changes = new Dictionary<int, IReadOnlyList<int>>();
+            foreach (int participant in participants)
+            {
+                List<int> current = [.. saved.Current(participant)];
+                if (current.Contains(to)) continue;
+                int place = from is int source ? current.IndexOf(source) : -1;
+                if (place < 0 && needed == 1 && current.Count == 1) place = 0;
+                if (place >= 0) current[place] = to;
+                else if (current.Count < needed) current.Add(to);
+                else continue;
+                changes[participant] = current;
+            }
+            if (changes.Count == 0) return;
+            Try(() => _session.Update(project => project with { Result = project.Result!.WithHand(changes) }));
+            ShowResult(keepView: true);
+        }
+
+        // the ticked participants back to what the run gave them
+        public void ResetTicked()
+        {
+            if (_session.Project?.Result == null) return;
+            IReadOnlyList<int> ticked = Result.TickedIds();
+            Try(() => _session.Update(project => project with { Result = project.Result!.WithoutHand(ticked) }));
+            ShowResult(keepView: true);
+        }
+
+        // one option cell of a participant in the result, typed or picked; an option they have in another place
+        // puts the cell back
+        private void SetOption(int participant, int place, int? option)
+        {
+            ProjectResult? saved = _session.Project?.Result;
+            if (saved == null) return;
+            List<int> current = [.. saved.Current(participant)];
+            bool unchanged = place < current.Count ? current[place] == option : option == null;
+            bool twice = option is int id && current.Where((_, index) => index != place).Contains(id);
+            if (unchanged || twice)
+            {
+                ShowResult(keepView: true);
+                return;
+            }
+            if (place < current.Count)
+            {
+                if (option is int given) current[place] = given;
+                else current.RemoveAt(place);
+            }
+            else if (option is int added) current.Add(added);
+            Try(() => _session.Update(project => project with { Result = project.Result!.WithHand(new Dictionary<int, IReadOnlyList<int>> { [participant] = current }) }));
+            ShowResult(keepView: true);
         }
 
         // a click on the error brings the allocate button back

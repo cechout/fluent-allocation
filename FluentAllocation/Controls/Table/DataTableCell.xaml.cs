@@ -14,6 +14,8 @@ namespace FluentAllocation.Controls
     // one cell of a DataTable row; reused for another cell when its row is recycled, so it follows its cell by hand
     public sealed partial class DataTableCell : UserControl
     {
+        private const double GlyphRoom = 18; // a 12 glyph and 6 to the text; first cut
+
         private TableCell? _cell;
         private bool _pointerOver;
         private bool _pressed;
@@ -101,6 +103,11 @@ namespace FluentAllocation.Controls
         private void Update()
         {
             Label.Text = _cell?.Text ?? string.Empty;
+            bool glyph = _cell?.Glyph != null;
+            LeadGlyph.Glyph = _cell?.Glyph ?? string.Empty;
+            LeadGlyph.Visibility = glyph ? Visibility.Visible : Visibility.Collapsed;
+            LeadGlyph.Margin = new Thickness(DataTable.TextInset, 0, 0, 0);
+            Label.Margin = new Thickness(DataTable.TextInset + (glyph ? GlyphRoom : 0), 0, DataTable.TextInset, 0);
             bool isBar = _cell is BarCell;
             Label.Visibility = isBar ? Visibility.Collapsed : Visibility.Visible;
             BarArea.Visibility = isBar ? Visibility.Visible : Visibility.Collapsed;

@@ -826,7 +826,7 @@ namespace FluentAllocation.Controls
         // typing on a cell replaces its text, the way a spreadsheet does
         private void DataTable_CharacterReceived(UIElement sender, CharacterReceivedRoutedEventArgs args)
         {
-            if (_editing || !HasCurrent || _model!.IsReadOnly || _model.VisibleColumns[_column].IsReadOnly || char.IsControl(args.Character) || args.Character == ' ' || IsDown(VirtualKey.Control)) return;
+            if (_editing || !HasCurrent || !CanEdit(_model!.VisibleColumns[_column]) || char.IsControl(args.Character) || args.Character == ' ' || IsDown(VirtualKey.Control)) return;
             BeginEdit(args.Character.ToString());
             args.Handled = true;
         }
@@ -989,7 +989,7 @@ namespace FluentAllocation.Controls
         // typed starts it with that text instead of the text of the cell
         private void BeginEdit(string? typed)
         {
-            if (!HasCurrent || _model == null || _model.IsReadOnly || _model.VisibleColumns[_column].IsReadOnly) return;
+            if (!HasCurrent || _model == null || !CanEdit(_model.VisibleColumns[_column])) return;
             CommitEdit();
             MoveTo(_row, _column);
 
@@ -1132,6 +1132,9 @@ namespace FluentAllocation.Controls
         // set from code, and it took the room of the number in a narrow cell (checked in a run)
         // fix: cap its width at 0 (Width, MinWidth and MaxWidth; the states only touch Visibility), once its template
         // exists, which for a box just shown is after its first layout
+        // a typed column of an editable table, or a column edited in a table otherwise only looked at
+        private bool CanEdit(TableColumn column) => _model != null && !column.IsReadOnly && (!_model.IsReadOnly || column.IsEditable);
+
         private void HideDeleteButton(TextBox box)
         {
             box.ApplyTemplate();
