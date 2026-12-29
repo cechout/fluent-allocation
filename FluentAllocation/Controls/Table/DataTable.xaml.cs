@@ -441,11 +441,12 @@ namespace FluentAllocation.Controls
             return Measurer.DesiredSize.Width;
         }
 
-        // a line on the left edge of every column that starts a group, the first column left out
+        // a line on the left edge of every shown column that starts a group, or follows a hidden one that did; the
+        // first column left out
         private void PlaceGroupLines(IReadOnlyList<TableColumn> columns)
         {
             List<double> lefts = [.. Enumerable.Range(1, Math.Max(0, columns.Count - 1))
-                .Where(index => columns[index].StartsGroup).Select(ColumnLeft)];
+                .Where(index => _model?.StartsShownGroup(columns[index]) ?? columns[index].StartsGroup).Select(ColumnLeft)];
             foreach (Grid lines in new[] { HeaderGroupLines, BodyGroupLines })
             {
                 var template = (DataTemplate)Resources["GroupLineTemplate"];
@@ -732,7 +733,10 @@ namespace FluentAllocation.Controls
             if (_model == null) return;
             (int row, int column) = HitTest(e.GetPosition(Body));
             if (row < 0 || row >= RowCount || column < 0) return;
-            MoveTo(row, column); // the second click of a double click took the mark away
+            // the second click of a double click may have taken the mark away, or would on its release
+            _clickClears = false;
+            _rowDrag = false;
+            MoveTo(row, column);
             BeginEdit(null);
             e.Handled = true;
         }
@@ -940,6 +944,23 @@ namespace FluentAllocation.Controls
             element.Height = Math.Max(0, height);
         }
 
+        // --- workaround: blurred drop down of a combo box on a part pixel ---
+        // a cell can start between two device pixels (whole layout units at 150 percent, a scrolled sheet), and the
+        // drop down of a combo box takes that offset over: its items draw blurred and clipped by a pixel; the editor
+        // is moved onto whole device pixels before it opens
+        private void SnapToPixels(FrameworkElement editor)
+        {
+            if (XamlRoot?.Content is not UIElement root) return;
+            double scale = XamlRoot.RasterizationScale;
+            Point at = editor.TransformToVisual(root).TransformPoint(new Point(0, 0));
+            double dx = Math.Round(at.X * scale) / scale - at.X;
+            double dy = Math.Round(at.Y * scale) / scale - at.Y;
+            if (Math.Abs(dx) < 0.001 && Math.Abs(dy) < 0.001) return;
+            Canvas.SetLeft(editor, Canvas.GetLeft(editor) + dx);
+            Canvas.SetTop(editor, Canvas.GetTop(editor) + dy);
+            editor.UpdateLayout();
+        }
+
 
         // === editing ===
 
@@ -968,6 +989,7 @@ namespace FluentAllocation.Controls
             editor.Visibility = Visibility.Visible;
             UpdateOverlay();
             editor.UpdateLayout(); // a control that was collapsed takes no focus before its first layout
+            SnapToPixels(editor);
 
             if (editor == ChoiceEditor)
             {

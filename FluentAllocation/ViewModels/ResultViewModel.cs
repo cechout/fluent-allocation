@@ -119,7 +119,7 @@ namespace FluentAllocation.ViewModels
 
             AllocationInput input = project.Data.ToInput();
             AllocationResult result = saved.For(input);
-            int priorities = project.Rules.PriorityCount;
+            int priorities = project.Rules.WishesThatCount;
             int needed = project.Rules.OptionsPerParticipant;
 
             // the rank each given option was wished at, FreeSeat for one outside the counted wishes

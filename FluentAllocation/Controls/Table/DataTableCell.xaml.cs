@@ -27,10 +27,13 @@ namespace FluentAllocation.Controls
             BarArea.Margin = Label.Margin;
             BarLabel.FontSize = DataTable.TextSize;
             BarTrack.Height = BarHeight;
+            OverflowTrack.Height = BarHeight;
             ActualThemeChanged += (_, _) => DrawBar();
+            Label.IsTextTrimmedChanged += (_, _) => UpdateToolTip();
         }
 
         private const double BarHeight = 20; // the track of a bar cell; first cut
+        private const double OverflowGap = 4; // between a bar and its overflow bar; first cut (2 or 4)
         private static readonly TextBlock BarMeasurer = new() { FontSize = DataTable.TextSize };
 
         public void Show(TableCell? cell, TableColumn? column)
@@ -110,14 +113,23 @@ namespace FluentAllocation.Controls
                 CellSeverity.Warning => "Warning",
                 _ => "NoProblem"
             }, false);
-            ToolTipService.SetToolTip(this, _cell is BarCell bar ? PartsText(bar) : _cell?.Problem);
+            UpdateToolTip();
+        }
+
+        // the parts of a bar; otherwise the whole text while it is cut short, and what is wrong with the cell
+        private void UpdateToolTip()
+        {
+            string? full = Label.IsTextTrimmed && Label.Text.Length > 0 ? Label.Text : null;
+            string? tip = _cell is BarCell bar ? PartsText(bar) : full != null && _cell?.Problem != null ? $"{full}\n{_cell.Problem}" : full ?? _cell?.Problem;
+            ToolTipService.SetToolTip(this, tip);
         }
 
         private void BarTrack_SizeChanged(object sender, SizeChangedEventArgs e) => DrawBar();
 
         private void BarArea_SizeChanged(object sender, SizeChangedEventArgs e) => SizeBar();
 
-        // the text in the room of the widest text of the column, the track its share of what is left
+        // the text in the room of the widest text of the column, the bars their share of what is left: the whole first,
+        // then after a gap what goes past it, each as long as its count
         private void SizeBar()
         {
             if (_cell is not BarCell bar) return;
@@ -126,20 +138,45 @@ namespace FluentAllocation.Controls
             double label = Math.Ceiling(BarMeasurer.DesiredSize.Width);
             BarLabelColumn.Width = new GridLength(label);
             double room = Math.Max(0, BarArea.ActualWidth - label - BarArea.ColumnSpacing);
-            BarTrack.Width = Math.Round(room * Math.Clamp(bar.Share, 0, 1));
-            BarTrack.Visibility = BarTrack.Width >= 2 ? Visibility.Visible : Visibility.Collapsed;
+            double length = Math.Round(room * Math.Clamp(bar.Share, 0, 1));
+
+            int inside = bar.Parts.Sum(part => Math.Max(0, part.Count));
+            int past = bar.Overflow.Sum(part => Math.Max(0, part.Count));
+            double first = length, second = 0;
+            if (past > 0)
+            {
+                double bars = inside > 0 ? Math.Max(0, length - OverflowGap) : length;
+                first = inside > 0 ? Math.Round(bars * inside / (inside + past)) : 0;
+                second = bars - first;
+            }
+
+            BarTrack.Width = first;
+            BarTrack.Visibility = first >= 2 ? Visibility.Visible : Visibility.Collapsed;
+            OverflowTrack.Width = second;
+            OverflowTrack.Margin = new Thickness(first >= 2 ? first + OverflowGap : 0, 0, 0, 0);
+            OverflowTrack.Visibility = second >= 2 ? Visibility.Visible : Visibility.Collapsed;
+            DrawOverflow();
         }
 
         private void DrawBar()
         {
-            if (_cell is BarCell bar) ChoiceBarParts.Fill(BarParts, bar.Parts, Math.Max(0, BarTrack.ActualWidth - 2), ActualTheme == ElementTheme.Dark);
+            double inner = Math.Max(0, BarTrack.ActualWidth - 2);
+            if (_cell is BarCell bar) ChoiceBarParts.Fill(BarParts, bar.Parts, inner, ActualTheme == ElementTheme.Dark);
             else BarParts.Children.Clear();
+            DrawOverflow();
         }
 
-        // every part with a value, one per line ("1st choice: 2")
+        private void DrawOverflow()
+        {
+            if (_cell is BarCell { Overflow.Count: > 0 } bar && OverflowTrack.Width >= 2)
+                ChoiceBarParts.Fill(OverflowParts, bar.Overflow, OverflowTrack.Width - 2, ActualTheme == ElementTheme.Dark);
+            else OverflowParts.Children.Clear();
+        }
+
+        // every part with a value, one per line ("1st choice: 2"), the parts past the whole after them
         private static string? PartsText(BarCell bar)
         {
-            string text = string.Join("\n", bar.Parts.Where(part => part.Count > 0).Select(part => $"{part.Label}: {part.Count}"));
+            string text = string.Join("\n", bar.Parts.Concat(bar.Overflow).Where(part => part.Count > 0).Select(part => $"{part.Label}: {part.Count}"));
             return text.Length == 0 ? null : text;
         }
     }

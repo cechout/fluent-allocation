@@ -29,11 +29,59 @@ namespace FluentAllocation.Tests
         {
             OptionTableViewModel options = Project().OptionTable;
 
-            Assert.Equal(new[] { "Id", "Name", "Capacity", "First choices", "All wishes" }, options.Table.Columns.Select(column => column.Header));
-            Assert.Equal(new[] { "1", "Art", "1", "1", "1" }, options.Table.Rows[0].Cells.Select(cell => cell.Text));
-            Assert.Equal(new[] { "2", "Music", "2", "1", "2" }, options.Table.Rows[1].Cells.Select(cell => cell.Text));
+            Assert.Equal(new[] { "Id", "Name", "Capacity", "First choices", "All wishes", "Demand" }, options.Table.Columns.Select(column => column.Header));
+            Assert.Equal(new[] { "1", "Art", "1", "1", "1", "1 / 1" }, options.Table.Rows[0].Cells.Select(cell => cell.Text));
+            Assert.Equal(new[] { "2", "Music", "2", "1", "2", "2 / 2" }, options.Table.Rows[1].Cells.Select(cell => cell.Text));
             Assert.Equal("3 seats for 2 participants", options.SeatsText);
             Assert.False(options.HasProblems);
+        }
+
+        [Fact]
+        public void TheDemandBarsCompareTheWishesWithTheCapacity()
+        {
+            ProjectViewModel project = Project();
+            OptionTableViewModel options = project.OptionTable;
+            var art = (BarCell)options.Table.Rows[0].Cells[5];
+            var music = (BarCell)options.Table.Rows[1].Cells[5];
+
+            // Music holds 2 against the 1 of Art, so its bar is the longest; it is wished once first and once second
+            Assert.Equal(0.5, art.Share);
+            Assert.Equal(1, music.Share);
+            Assert.Equal(new[] { 1, 1 }, music.Parts.Where(part => part.Kind >= 0).Select(part => part.Count));
+            Assert.Empty(music.Overflow);
+            Assert.Equal(new[] { "3", "2", "1" }, options.DemandTiles.Select(tile => tile.Value));
+            Assert.Equal("Seats to spare", options.DemandTiles[2].Label);
+            Assert.False(options.HasCrowdedText);
+
+            // with no seat left in Art its one first wish is too many and goes into the bar past the capacity
+            options.Table.Rows[0].Cells[2].Text = "0";
+
+            Assert.Equal("1 / 0", art.Text);
+            Assert.Equal(0, art.Parts.Sum(part => part.Count));
+            Assert.Equal(new[] { 1 }, art.Overflow.Select(part => part.Count));
+            Assert.Equal("1 of 2 options is wished first by more than it holds:\nArt: 1 first wish for 0 seats", options.CrowdedText);
+
+            // two options each make 4 needed for 2 seats
+            project.OptionsPerParticipant = 2;
+
+            Assert.Equal("Seats missing", options.DemandTiles[2].Label);
+            Assert.Equal("2", options.DemandTiles[2].Value);
+        }
+
+        [Fact]
+        public void AllWishesThatCountStayAllWhenAPriorityIsAdded()
+        {
+            ProjectViewModel project = Project();
+
+            Assert.Equal("All 2", project.CountedWishesText);
+
+            project.AddPriority();
+            Assert.Equal("All 3", project.CountedWishesText);
+
+            // fewer stay fewer
+            project.CountedWishes = 1;
+            project.AddPriority();
+            Assert.Equal("1 of 4", project.CountedWishesText);
         }
 
         [Fact]

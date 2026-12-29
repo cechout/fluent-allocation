@@ -109,7 +109,8 @@ FluentAllocation/
 ├── ViewModels/   StartViewModel (new, open, import, templates, recent), ImportViewModel (the import dialog),
 │                 ProjectViewModel (the steps of a project and one run at a time, on the thread pool),
 │                 ParticipantTableViewModel, OptionTableViewModel and TableCell (the editable tables, checked on
-│                 every edit; the options count the wishes of the participants),
+│                 every edit; the options count the wishes of the participants and draw them per rank against the
+│                 capacity as a bar, with the seats against the need as tiles for the lottery step),
 │                 and under Table/ the TableModel behind a DataTable (columns, rows, sort, filter, search, the
 │                 clipboard and the problems to walk), free of WinUI so the tests cover it,
 │                 ResultViewModel (the value tiles, the choice bar and the participants or the options of the

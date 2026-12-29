@@ -17,7 +17,8 @@ namespace FluentAllocation.Tests
             int optionsPerParticipant = 1,
             int seed = 1,
             AllocationProcedure procedure = AllocationProcedure.RankByRank,
-            bool fillFreeSeats = false)
+            bool fillFreeSeats = false,
+            int? countedWishes = null)
         {
             using var workbook = Source(participants, options);
             SourceLayout layout = Layout(participants, options);
@@ -27,7 +28,8 @@ namespace FluentAllocation.Tests
                 PriorityCount = layout.PriorityCount,
                 OptionsPerParticipant = optionsPerParticipant,
                 Procedure = procedure,
-                FillFreeSeats = fillFreeSeats
+                FillFreeSeats = fillFreeSeats,
+                CountedWishes = countedWishes
             };
 
             return (input, AllocationEngine.Allocate(input, rules, new Random(seed)));
@@ -39,6 +41,21 @@ namespace FluentAllocation.Tests
             return result.Assignments[participant].Select(option => option.Name.Text).ToArray();
         }
 
+
+        [Theory]
+        [InlineData(AllocationProcedure.RankByRank)]
+        [InlineData(AllocationProcedure.LotteryNumber)]
+        public void OnlyTheWishesThatCountTakePart(AllocationProcedure procedure)
+        {
+            // Art is full, so Ben would get his second wish; with one wish counting he gets nothing
+            var (input, result) = Allocate(
+                new[] { Row(1, "Ada", 1), Row(2, "Ben", 1, 2) },
+                new[] { Row(1, "Art", 1), Row(2, "Music", 1) },
+                seed: 3, procedure: procedure, countedWishes: 1);
+
+            Assert.Single(result.Unallocated);
+            Assert.DoesNotContain(result.Assignments.Values, options => options.Any(option => option.Name.Text == "Music"));
+        }
 
         [Fact]
         public void EveryoneGetsTheirFirstChoiceWhenItFits()

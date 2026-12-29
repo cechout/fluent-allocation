@@ -20,9 +20,11 @@ namespace FluentAllocation.ViewModels
         private const int CapacityColumn = 2;
         private const int FirstChoicesColumn = 3;
         private const int AllWishesColumn = 4;
+        private const int DemandColumn = 5;
 
         private IReadOnlyList<IReadOnlyList<string>> _priorities = [];
         private int _participants;
+        private int _neededEach = 1; // the options every participant needs
 
 
         public OptionTableViewModel()
@@ -34,13 +36,15 @@ namespace FluentAllocation.ViewModels
                 new TableColumn("Name", NameColumn, 2, startsGroup: true),
                 new TableColumn("Capacity", CapacityColumn, 1, TableColumnKind.Number, isNumber: true),
                 new TableColumn("First choices", FirstChoicesColumn, 1, isReadOnly: true, isNumber: true, startsGroup: true),
-                new TableColumn("All wishes", AllWishesColumn, 1, isReadOnly: true, isNumber: true)
+                new TableColumn("All wishes", AllWishesColumn, 1, isReadOnly: true, isNumber: true),
+                new TableColumn("Demand", DemandColumn, 3, isReadOnly: true)
             });
             Table.Edited += () =>
             {
                 Check();
                 Edited?.Invoke();
             };
+            Table.ColumnsChanged += () => OnPropertyChanged(nameof(ShowsDemand));
         }
 
 
@@ -73,6 +77,30 @@ namespace FluentAllocation.ViewModels
         // the options a priority may name, those with a whole Id
         public IReadOnlyList<(int Id, string Name)> Options { get; private set; } = [];
 
+        // the demand before the lottery: seats against what the participants need, and the options wished first by
+        // more than they hold, one line each
+        [ObservableProperty]
+        public partial IReadOnlyList<ResultTile> DemandTiles { get; set; } = [];
+
+        [ObservableProperty]
+        [NotifyPropertyChangedFor(nameof(HasCrowdedText))]
+        public partial string CrowdedText { get; set; } = string.Empty;
+
+        public bool HasCrowdedText => CrowdedText.Length > 0;
+
+        // whether the columns worked out from the wishes of the participants show, as one toggle over all three
+        public bool ShowsDemand
+        {
+            get => DemandColumns.Any(column => column.IsVisible);
+            set
+            {
+                if (value == ShowsDemand) return;
+                foreach (TableColumn column in DemandColumns) column.IsVisible = value;
+            }
+        }
+
+        private IEnumerable<TableColumn> DemandColumns => Table.Columns.Where(column => column.CellIndex is FirstChoicesColumn or AllWishesColumn or DemandColumn);
+
 
         // === loading ===
 
@@ -82,7 +110,7 @@ namespace FluentAllocation.ViewModels
             IEnumerable<TableRow> rows = (project?.Data ?? ProjectData.Empty).Options.Select(option => new TableRow(new[]
             {
                 new TableCell(option.Id), new TableCell(option.Name.Text, option.Name), new TableCell(option.Capacity),
-                new TableCell(string.Empty), new TableCell(string.Empty)
+                new TableCell(string.Empty), new TableCell(string.Empty), new BarCell(string.Empty, [])
             }));
             if (keepView) Table.ReplaceRows(rows);
             else Table.SetRows(rows);
@@ -95,7 +123,10 @@ namespace FluentAllocation.ViewModels
             return Table.Rows.Select(row => new OptionEntry(row.Cells[IdColumn].Text, row.Cells[NameColumn].Value, row.Cells[CapacityColumn].Text)).ToList();
         }
 
-        private static TableRow Row(string id, string name, string capacity) => new(new[] { id, name, capacity, string.Empty, string.Empty });
+        private static TableRow Row(string id, string name, string capacity) => new(new TableCell[]
+        {
+            new(id), new(name), new(capacity), new(string.Empty), new(string.Empty), new BarCell(string.Empty, [])
+        });
 
         // a new option gets the next free Id and nothing else
         private TableRow NewRow()
@@ -118,25 +149,94 @@ namespace FluentAllocation.ViewModels
             UpdateSeats(participants);
         }
 
+        // the options a participant needs, from the lottery settings
+        public void SetNeededEach(int needed)
+        {
+            if (needed == _neededEach) return;
+            _neededEach = needed;
+            UpdateSeats(_participants);
+        }
+
+        // the two counts, and the demand bar: the wishes per rank filling the capacity from the first rank on, the
+        // wishes past it as a second bar; both together as long as the larger of the two against the largest of the
+        // column
         private void UpdateCounts()
         {
+            int ranks = _priorities.Select(list => list.Count).DefaultIfEmpty(0).Max();
+            var demand = new List<(BarCell Cell, int[] Wishes, int Capacity)>();
+
             foreach (TableRow row in Table.Rows)
             {
                 string id = row.Cells[IdColumn].Text.Trim();
                 string name = row.Cells[NameColumn].Text.Trim();
                 bool Names(string wish) => wish.Length > 0 && (string.Equals(wish, name, StringComparison.CurrentCultureIgnoreCase) || wish == id);
 
-                row.Cells[FirstChoicesColumn].Text = _priorities.Count(list => list.Count > 0 && Names(list[0])).ToString(CultureInfo.CurrentCulture);
-                row.Cells[AllWishesColumn].Text = _priorities.Sum(list => list.Count(Names)).ToString(CultureInfo.CurrentCulture);
+                int[] wishes = new int[ranks];
+                foreach (IReadOnlyList<string> list in _priorities)
+                {
+                    for (int rank = 0; rank < list.Count; rank++) if (Names(list[rank])) wishes[rank]++;
+                }
+
+                row.Cells[FirstChoicesColumn].Text = (ranks > 0 ? wishes[0] : 0).ToString(CultureInfo.CurrentCulture);
+                row.Cells[AllWishesColumn].Text = wishes.Sum().ToString(CultureInfo.CurrentCulture);
+                if (row.Cells[DemandColumn] is BarCell bar) demand.Add((bar, wishes, CapacityOf(row)));
+            }
+
+            string Text((BarCell Cell, int[] Wishes, int Capacity) item) => $"{Number(item.Wishes.Sum())} / {Number(item.Capacity)}";
+            int largest = demand.Select(item => Math.Max(item.Wishes.Sum(), item.Capacity)).DefaultIfEmpty(0).Max();
+            string widest = demand.Select(Text).OrderByDescending(text => text.Length).FirstOrDefault() ?? string.Empty;
+
+            foreach ((BarCell Cell, int[] Wishes, int Capacity) item in demand)
+            {
+                int total = item.Wishes.Sum();
+                int whole = Math.Max(total, item.Capacity);
+                List<ChoicePart> inside = [];
+                List<ChoicePart> past = [];
+                int room = item.Capacity;
+                for (int rank = 0; rank < item.Wishes.Length; rank++)
+                {
+                    string label = $"{ResultViewModel.Ordinal(rank + 1)} choice";
+                    int fits = Math.Min(item.Wishes[rank], room);
+                    room -= fits;
+                    inside.Add(new ChoicePart(label, fits, rank));
+                    if (item.Wishes[rank] > fits) past.Add(new ChoicePart($"{label} past the capacity", item.Wishes[rank] - fits, rank));
+                }
+                inside.Add(new ChoicePart("Seats nobody wished for", room, ChoicePart.NotAllocated));
+
+                item.Cell.WidestText = widest;
+                item.Cell.Share = largest > 0 ? (double)whole / largest : 0;
+                item.Cell.Overflow = past;
+                item.Cell.Parts = inside;
+                item.Cell.Text = Text(item);
             }
         }
 
         private void UpdateSeats(int participants)
         {
             _participants = participants;
-            int seats = Table.Rows.Sum(row => int.TryParse(row.Cells[CapacityColumn].Text.Trim(), NumberStyles.Integer, CultureInfo.CurrentCulture, out int capacity) && capacity > 0 ? capacity : 0);
+            int seats = Table.Rows.Sum(CapacityOf);
             SeatsText = $"{Count(seats, "seat")} for {Count(participants, "participant")}";
+
+            int needed = participants * _neededEach;
+            var crowded = Table.Rows
+                .Select(row => (Name: row.Cells[NameColumn].Text.Trim(), First: int.TryParse(row.Cells[FirstChoicesColumn].Text, out int first) ? first : 0, Capacity: CapacityOf(row)))
+                .Where(option => option.First > option.Capacity)
+                .OrderByDescending(option => (double)option.First / Math.Max(1, option.Capacity))
+                .ToList();
+
+            DemandTiles = new ResultTile[]
+            {
+                new("Seats in total", Number(seats), $"in {Count(Table.Rows.Count, "option")}"),
+                new("Seats needed", Number(needed), _neededEach == 1 ? $"for {Count(participants, "participant")}" : $"{Count(participants, "participant")} \u00D7 {Number(_neededEach)}"),
+                seats >= needed ? new("Seats to spare", Number(seats - needed), string.Empty) : new("Seats missing", Number(needed - seats), string.Empty)
+            };
+
+            // the options wished first by more than they hold, the most crowded first, under one line that counts them
+            string head = crowded.Count == 1 ? $"1 of {Count(Table.Rows.Count, "option")} is wished first by more than it holds:" : $"{Number(crowded.Count)} of {Count(Table.Rows.Count, "option")} are wished first by more than they hold:";
+            CrowdedText = crowded.Count == 0 ? string.Empty : string.Join("\n", crowded.Select(option => $"{option.Name}: {Count(option.First, "first wish")} for {Count(option.Capacity, "seat")}").Prepend(head));
         }
+
+        private static int CapacityOf(TableRow row) => int.TryParse(row.Cells[CapacityColumn].Text.Trim(), NumberStyles.Integer, CultureInfo.CurrentCulture, out int capacity) && capacity > 0 ? capacity : 0;
 
 
         // === checking ===
@@ -208,6 +308,8 @@ namespace FluentAllocation.ViewModels
 
         // === private helpers ===
 
-        private static string Count(int count, string one) => count == 1 ? $"1 {one}" : $"{count} {one}s";
+        private static string Count(int count, string one) => count == 1 ? $"1 {one}" : $"{Number(count)} {one}s";
+
+        private static string Number(int value) => value.ToString(CultureInfo.CurrentCulture);
     }
 }

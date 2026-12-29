@@ -15,6 +15,7 @@ using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Controls.Primitives;
 using Microsoft.UI.Xaml.Hosting;
 using Microsoft.UI.Xaml.Input;
+using Microsoft.UI.Xaml.Media;
 using Windows.ApplicationModel.DataTransfer;
 
 namespace FluentAllocation.Views
@@ -59,6 +60,12 @@ namespace FluentAllocation.Views
             this.InitializeComponent();
             RunArea.Height = RunAreaHeight;
 
+            // a number box of the lottery lets go of the focus on Enter or Esc, and a press beside the controls takes it
+            // away, so the caret is never stuck in it (the box handles Enter itself, so these see handled events too)
+            OptionsPerParticipantBox.AddHandler(KeyDownEvent, new KeyEventHandler(LotteryNumber_KeyDown), true);
+            LotteryScroller.AddHandler(PointerPressedEvent, new PointerEventHandler(LotteryScroller_PointerPressed), true);
+            LotteryScroller.LostFocus += (_, _) => LotteryScroller.IsTabStop = false;
+
             // the room of a bar is its column, the tools row without the search box and the gap before it
             _participantOverflow = new CommandBarOverflow(ParticipantCommands, () => ParticipantToolsGrid.ActualWidth - ParticipantSearch.ActualWidth - SearchGap);
             _optionOverflow = new CommandBarOverflow(OptionCommands, () => OptionToolsGrid.ActualWidth - OptionSearch.ActualWidth - SearchGap);
@@ -99,7 +106,12 @@ namespace FluentAllocation.Views
             {
                 if (e.PropertyName == nameof(ResultViewModel.Tiles)) ShowTiles();
             };
+            ViewModel.OptionTable.PropertyChanged += (_, e) =>
+            {
+                if (e.PropertyName == nameof(OptionTableViewModel.DemandTiles)) ShowTiles(LotteryTiles, ViewModel.OptionTable.DemandTiles);
+            };
             ShowTiles();
+            ShowTiles(LotteryTiles, ViewModel.OptionTable.DemandTiles);
             UpdateResultGroupLabel();
             ShowStep(ViewModel.SelectedTabIndex);
         }
@@ -330,40 +342,73 @@ namespace FluentAllocation.Views
 
         // the value tiles: the name secondary in caption, the value in body large with its unit secondary
         // one card per tile, all as wide as each other and as tall as the tallest
-        private void ShowTiles()
+        private void ShowTiles() => ShowTiles(ResultTiles, ViewModel.Result.Tiles);
+
+        private void ShowTiles(Grid target, IReadOnlyList<ResultTile> tiles)
         {
-            ResultTiles.Children.Clear();
-            ResultTiles.ColumnDefinitions.Clear();
-            ResultTiles.ColumnSpacing = TileGap;
+            target.Children.Clear();
+            target.ColumnDefinitions.Clear();
+            target.ColumnSpacing = TileGap;
             var subtitle = (Style)Application.Current.Resources["SubtitleTextBlockStyle"];
             var card = (Style)Resources["TileStyle"];
             var label = (Style)Resources["TileLabelStyle"];
             var unit = (Style)Resources["TileUnitStyle"];
 
-            foreach (ResultTile tile in ViewModel.Result.Tiles)
+            foreach (ResultTile tile in tiles)
             {
-                var value = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 4 };
+                // the value, and its unit beside it wrapping in the room left when the tile is narrow
+                var value = new Grid { ColumnSpacing = 4 };
+                value.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+                value.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
                 value.Children.Add(new TextBlock { Style = subtitle, Text = tile.Value, VerticalAlignment = VerticalAlignment.Bottom });
                 if (tile.Unit.Length > 0)
                 {
-                    value.Children.Add(new TextBlock
+                    var unitText = new TextBlock
                     {
                         Style = unit,
                         Text = tile.Unit,
+                        TextWrapping = TextWrapping.Wrap,
                         VerticalAlignment = VerticalAlignment.Bottom,
                         Margin = new Thickness(0, 0, 0, UnitBaselineShift)
-                    });
+                    };
+                    Grid.SetColumn(unitText, 1);
+                    value.Children.Add(unitText);
                 }
 
                 var panel = new StackPanel { Spacing = TileValueGap };
-                panel.Children.Add(new TextBlock { Style = label, Text = tile.Label, TextTrimming = TextTrimming.CharacterEllipsis });
+                panel.Children.Add(new TextBlock { Style = label, Text = tile.Label, TextWrapping = TextWrapping.Wrap });
                 panel.Children.Add(value);
 
                 var box = new Border { Style = card, Padding = TilePadding, Child = panel };
-                Grid.SetColumn(box, ResultTiles.ColumnDefinitions.Count);
-                ResultTiles.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-                ResultTiles.Children.Add(box);
+                Grid.SetColumn(box, target.ColumnDefinitions.Count);
+                target.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+                target.Children.Add(box);
             }
+        }
+
+
+        // === lottery focus ===
+
+        private void LotteryNumber_KeyDown(object sender, KeyRoutedEventArgs e)
+        {
+            if (e.Key is Windows.System.VirtualKey.Enter or Windows.System.VirtualKey.Escape) ReleaseLotteryFocus(FocusState.Keyboard);
+        }
+
+        // a press that hits no control of its own (a card counts as none) takes the focus off the box it was in
+        private void LotteryScroller_PointerPressed(object sender, PointerRoutedEventArgs e)
+        {
+            for (DependencyObject? element = e.OriginalSource as DependencyObject; element != null && element != LotteryScroller; element = VisualTreeHelper.GetParent(element))
+            {
+                if (element is TextBox or ComboBox or ToggleSwitch or Slider or NumberBox or ScrollBar || element is ButtonBase and not CommunityToolkit.WinUI.Controls.SettingsCard) return;
+            }
+            ReleaseLotteryFocus(FocusState.Pointer);
+        }
+
+        // the scroller takes the focus for a moment, a stop only while it holds it, and drops it again when it leaves
+        private void ReleaseLotteryFocus(FocusState state)
+        {
+            LotteryScroller.IsTabStop = true;
+            LotteryScroller.Focus(state);
         }
 
 

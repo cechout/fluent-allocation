@@ -44,7 +44,7 @@ namespace FluentAllocation.ViewModels
 
     // a cell drawn as a small bar of parts against a whole (the seats of an option by the choice they went to); its
     // text ("2 / 2") is what it sorts, filters and copies by
-    public sealed class BarCell : TableCell
+    public sealed partial class BarCell : TableCell
     {
         public BarCell(string text, IReadOnlyList<ChoicePart> parts, double share = 1, string? widestText = null) : base(text)
         {
@@ -53,12 +53,19 @@ namespace FluentAllocation.ViewModels
             WidestText = widestText ?? text;
         }
 
-        public IReadOnlyList<ChoicePart> Parts { get; }
+        [ObservableProperty]
+        public partial IReadOnlyList<ChoicePart> Parts { get; set; }
 
         // the length of the bar against the longest of its column (its capacity against the largest), 0 to 1
-        public double Share { get; }
+        [ObservableProperty]
+        public partial double Share { get; set; }
 
         // the widest text of the column, so every bar starts and ends in the same place whatever its text
-        public string WidestText { get; }
+        [ObservableProperty]
+        public partial string WidestText { get; set; }
+
+        // what goes past the whole (the wishes past the capacity), drawn as a second bar after a gap; empty for none
+        [ObservableProperty]
+        public partial IReadOnlyList<ChoicePart> Overflow { get; set; } = [];
     }
 }

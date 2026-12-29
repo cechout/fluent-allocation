@@ -72,6 +72,24 @@
                 SizeChanged="BarTrack_SizeChanged">
                 <StackPanel x:Name="BarParts" Orientation="Horizontal" />
             </Border>
+            <!--  what goes past the whole (the wishes past the capacity): a second bar after a gap, its frame dashed  -->
+            <Grid
+                x:Name="OverflowTrack"
+                HorizontalAlignment="Left"
+                VerticalAlignment="Center"
+                Visibility="Collapsed">
+                <Rectangle
+                    Fill="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                    RadiusX="4"
+                    RadiusY="4"
+                    Stroke="{ThemeResource ControlStrokeColorSecondaryBrush}"
+                    StrokeDashArray="2,2"
+                    StrokeThickness="1" />
+                <StackPanel
+                    x:Name="OverflowParts"
+                    Margin="1"
+                    Orientation="Horizontal" />
+            </Grid>
             <TextBlock
                 x:Name="BarLabel"
                 Grid.Column="1"

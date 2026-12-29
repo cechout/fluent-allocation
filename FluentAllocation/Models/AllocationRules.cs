@@ -1,3 +1,5 @@
+using System;
+
 namespace FluentAllocation.Models
 {
     public enum AllocationProcedure
@@ -13,7 +15,13 @@ namespace FluentAllocation.Models
     // how a run allocates
     public sealed record AllocationRules
     {
-        public int PriorityCount { get; init; }
+        public int PriorityCount { get; init; } // the priority columns of the participants
+
+        // how many of those wishes count in a run, from the first; null for all of them
+        public int? CountedWishes { get; init; }
+
+        public int WishesThatCount => CountedWishes is int counted ? Math.Clamp(counted, 0, PriorityCount) : PriorityCount;
+
         public int OptionsPerParticipant { get; init; }
         public AllocationProcedure Procedure { get; init; } = AllocationProcedure.LotteryNumber;
 

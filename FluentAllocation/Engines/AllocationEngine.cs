@@ -7,7 +7,7 @@ namespace FluentAllocation.Engines
 {
     // the allocation, by one of two procedures (AllocationProcedure), then optionally the free seats
     //
-    // only the first PriorityCount wishes of a participant count; whoever still lacks options at the end is
+    // only the first WishesThatCount wishes of a participant count; whoever still lacks options at the end is
     // unallocated
     public static class AllocationEngine
     {
@@ -74,7 +74,7 @@ namespace FluentAllocation.Engines
                         if (!StillNeeds(participant)) continue;
 
                         Option? wish = participant.Priorities
-                            .Take(_rules.PriorityCount)
+                            .Take(_rules.WishesThatCount)
                             .Select(id => _optionsById[id])
                             .FirstOrDefault(option => _seatsLeft[option] > 0 && !Assignments[participant].Contains(option));
 
@@ -89,7 +89,7 @@ namespace FluentAllocation.Engines
             {
                 List<Option> optionsById = _input.Options.OrderBy(option => option.Id).ToList();
 
-                for (int rank = 0; rank < _rules.PriorityCount; rank++)
+                for (int rank = 0; rank < _rules.WishesThatCount; rank++)
                 {
                     foreach (Option option in optionsById)
                     {
