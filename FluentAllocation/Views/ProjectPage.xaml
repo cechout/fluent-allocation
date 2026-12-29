@@ -690,6 +690,7 @@
                             <NumberBox
                                 x:Name="FixedSeedBox"
                                 MinWidth="150"
+                                VerticalAlignment="Center"
                                 AutomationProperties.Name="Seed"
                                 IsEnabled="{x:Bind Both(ViewModel.IsFormEnabled, ViewModel.UseFixedSeed), Mode=OneWay}"
                                 Minimum="0"

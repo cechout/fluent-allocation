@@ -69,12 +69,12 @@ namespace FluentAllocation.Engines
             return lines;
         }
 
-        // how much a participant got: "1 of 1 allocated", "0 of 2 allocated", with the free seats drawn ("1 of 1
-        // allocated, Week 30 as a free seat")
+        // how much a participant got against what they need: "1/1", "0/2", with the free seats drawn ("1/1, Week 30
+        // as a free seat")
         public static string Summary(Participant participant, AllocationResult run, int needed)
         {
             int got = run.Assignments[participant].Count;
-            string text = $"{got.ToString(CultureInfo.CurrentCulture)} of {Math.Max(needed, got).ToString(CultureInfo.CurrentCulture)} allocated";
+            string text = $"{got.ToString(CultureInfo.CurrentCulture)}/{Math.Max(needed, got).ToString(CultureInfo.CurrentCulture)}";
             List<string> free = [.. run.Record.Where(entry => entry.Participant == participant && entry.Outcome == DrawOutcome.FreeSeat).Select(entry => entry.Option.Name.Text)];
             return free.Count == 0 ? text : $"{text}, {string.Join(", ", free)} as a free seat";
         }

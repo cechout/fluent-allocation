@@ -362,6 +362,12 @@ namespace FluentAllocation.ViewModels
                 AllocationResult result = await Task.Run(() => AllocationEngine.Allocate(input, project.Rules, random));
 
                 _session.Update(current => current with { Result = ProjectResult.From(result, seed) });
+                if (!UseFixedSeed)
+                {
+                    _followingCount = true; // a seed that is off follows the last run, so switching it on repeats that
+                    FixedSeed = seed;
+                    _followingCount = false;
+                }
                 ShowResult(keepView: true, freshRun: true);
                 State = RunState.Idle;
                 SelectedTabIndex = ResultTab;
@@ -442,7 +448,8 @@ namespace FluentAllocation.ViewModels
             OptionsPerParticipant = project.Rules.OptionsPerParticipant;
             ProcedureIndex = project.Rules.Procedure == AllocationProcedure.RankByRank ? 1 : 0;
             FillFreeSeats = project.Rules.FillFreeSeats;
-            if (project.FixedSeed is int seed) FixedSeed = seed; // before the switch, which would fill it in otherwise
+            // the box shows a seed also while off: the fixed one, else the one of the last run, else a fresh one
+            FixedSeed = project.FixedSeed ?? project.Result?.Seed ?? _newSeed();
             UseFixedSeed = project.FixedSeed != null;
         }
 

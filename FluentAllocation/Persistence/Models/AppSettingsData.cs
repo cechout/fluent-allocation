@@ -28,6 +28,9 @@ namespace FluentAllocation.Persistence.Models
         public bool TemplatesCollapsed { get; set; }
         public bool RecentCollapsed { get; set; }
 
+        // the width the reasons beside a result were dragged to; null for their least width
+        public double? ReasonsWidth { get; set; }
+
         // the most recent first
         public List<RecentProjectData> RecentProjects { get; set; } = [];
 

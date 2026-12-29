@@ -504,10 +504,11 @@ namespace FluentAllocation.Controls
             ClearCurrent();
         }
 
-        // the scroll area of the step the table is shown in; none for the header over the groups
+        // the scroll area of the step the table is shown in, inside its page; none for the header over the groups, whose
+        // first scroll viewer up the tree is the one around the whole window (title bar and window buttons included)
         private ScrollViewer? TickScope()
         {
-            for (DependencyObject? element = VisualTreeHelper.GetParent(this); element != null; element = VisualTreeHelper.GetParent(element))
+            for (DependencyObject? element = VisualTreeHelper.GetParent(this); element != null && element is not Page; element = VisualTreeHelper.GetParent(element))
             {
                 if (element is ScrollViewer viewer) return viewer;
             }
@@ -1026,6 +1027,7 @@ namespace FluentAllocation.Controls
             if (editor == NumberEditor) NumberEditor.Text = text;
             TextBox box = editor == TextEditor ? TextEditor : FindTextBox(NumberEditor) ?? TextEditor;
             box.Padding = EditorPadding;
+            if (editor == NumberEditor) HideDeleteButton(box);
             box.Text = text;
             box.Focus(FocusState.Programmatic);
             if (typed != null) box.Select(text.Length, 0);
@@ -1123,6 +1125,47 @@ namespace FluentAllocation.Controls
                 if (ReferenceEquals(current, parent)) return true;
             }
             return false;
+        }
+
+        // --- workaround: NumberBox has no way to drop the clear button of its text box ---
+        // problem: the delete button of the inner TextBox is shown by its visual states, which override a Visibility
+        // set from code, and it took the room of the number in a narrow cell (checked in a run)
+        // fix: cap its width at 0 (Width, MinWidth and MaxWidth; the states only touch Visibility), once its template
+        // exists, which for a box just shown is after its first layout
+        private void HideDeleteButton(TextBox box)
+        {
+            box.ApplyTemplate();
+            if (FindNamed(box, "DeleteButton") is not Button delete)
+            {
+                // the template of a box just shown is built with its first layout
+                DispatcherQueue.TryEnqueue(() =>
+                {
+                    if (FindNamed(box, "DeleteButton") is Button later) Shrink(later);
+                });
+                return;
+            }
+            Shrink(delete);
+
+            static void Shrink(Button delete)
+            {
+                delete.Width = 0;
+                delete.MinWidth = 0;
+                delete.MaxWidth = 0;
+                delete.Margin = new Thickness(0);
+                delete.Padding = new Thickness(0);
+                delete.IsTabStop = false;
+            }
+        }
+
+        private static DependencyObject? FindNamed(DependencyObject parent, string name)
+        {
+            for (int index = 0; index < VisualTreeHelper.GetChildrenCount(parent); index++)
+            {
+                DependencyObject child = VisualTreeHelper.GetChild(parent, index);
+                if (child is FrameworkElement { Name: var found } && found == name) return child;
+                if (FindNamed(child, name) is DependencyObject inner) return inner;
+            }
+            return null;
         }
 
         private static TextBox? FindTextBox(DependencyObject parent)

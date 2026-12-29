@@ -299,7 +299,7 @@ namespace FluentAllocation.Tests
             Assert.Equal(loser.Cells[1].Text, reasons.Name);
             Assert.Equal(new[] { "1st Art: full" }, reasons.Lines.Select(line => line.Text));
             Assert.Equal(ReasonKind.Missed, Assert.Single(reasons.Lines).Kind);
-            Assert.EndsWith("0 of 1 allocated", reasons.Meta);
+            Assert.EndsWith("\u00B7 0/1", reasons.Meta);
             Assert.Equal("1", _project.Result.SeedText);
             Assert.True(_project.Result.HasProblems);
 

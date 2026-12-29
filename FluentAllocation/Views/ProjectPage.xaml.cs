@@ -30,8 +30,7 @@ namespace FluentAllocation.Views
 
         private const double SearchGap = 8; // between a command bar and its search box
 
-        // the reasons beside the result table; first cut
-        private const double ReasonsStartWidth = 280;
+        // the reasons beside the result table, starting at their least width; first cut
         private const double ReasonsMinWidth = 200;
         private const double ReasonsMaxShare = 0.5; // of the result step
 
@@ -81,9 +80,11 @@ namespace FluentAllocation.Views
             _resultOverflow = new CommandBarOverflow(ResultCommands, () => ResultToolsGrid.ActualWidth - ResultParticipantSearch.ActualWidth - SearchGap);
 
             // the reasons grow to the left, so the grip drags a negative width
-            ReasonsPane.Width = ReasonsStartWidth;
+            // kept across restarts once dragged
+            ReasonsPane.Width = SettingsService.Instance.ReasonsWidth is double kept && kept >= ReasonsMinWidth ? kept : ReasonsMinWidth;
             ReasonsGrip.CurrentWidth = () => -ReasonsPane.Width;
             ReasonsGrip.Resize = width => ReasonsPane.Width = ClampReasons(-width);
+            ReasonsGrip.Ended = () => SettingsService.Instance.ReasonsWidth = ReasonsPane.Width;
 
             foreach (CommandBarOverflow overflow in new[] { _participantOverflow, _optionOverflow, _resultOverflow }) overflow.Placing += PlaceMenuButton;
             MenuButton(ParticipantColumnsButton, menu => FillColumns(menu, ViewModel.ParticipantTable.Table));
@@ -425,12 +426,13 @@ namespace FluentAllocation.Views
             int fits = target.ActualWidth > 0 ? Math.Max(1, (int)((target.ActualWidth + TileGap) / (TileMinWidth + TileGap))) : count;
             int rows = (int)Math.Ceiling(count / (double)Math.Min(fits, count));
             int columns = (int)Math.Ceiling(count / (double)rows);
-            if (target.ColumnDefinitions.Count == columns && target.RowDefinitions.Count == rows) return;
-
-            target.ColumnDefinitions.Clear();
-            target.RowDefinitions.Clear();
-            for (int column = 0; column < columns; column++) target.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-            for (int row = 0; row < rows; row++) target.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            if (target.ColumnDefinitions.Count != columns || target.RowDefinitions.Count != rows)
+            {
+                target.ColumnDefinitions.Clear();
+                target.RowDefinitions.Clear();
+                for (int column = 0; column < columns; column++) target.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+                for (int row = 0; row < rows; row++) target.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            }
             for (int index = 0; index < count; index++)
             {
                 Grid.SetRow((FrameworkElement)target.Children[index], index / columns);

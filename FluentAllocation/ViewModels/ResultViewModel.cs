@@ -28,7 +28,7 @@ namespace FluentAllocation.ViewModels
     public sealed record ResultTile(string Label, string Value, string Unit, bool? Enough = null);
 
     // why one participant got what they got, for the reasons beside the result: the name, "Id 3 · lottery number 7 ·
-    // 1 of 1 allocated", and one line per wish
+    // 1/1", and one line per wish
     public sealed record ParticipantReasons(string Name, string Meta, IReadOnlyList<ReasonLine> Lines);
 
     // the result step:
