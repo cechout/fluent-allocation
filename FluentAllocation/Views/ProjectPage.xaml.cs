@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.ComponentModel;
 using System.Linq;
 using System.Numerics;
+using System.Threading.Tasks;
 using FluentAllocation.Controls;
 using FluentAllocation.Persistence.Services;
 using FluentAllocation.Services;
@@ -92,6 +93,8 @@ namespace FluentAllocation.Views
             MenuButton(GroupButton, FillGroup);
             MenuButton(OptionColumnsButton, menu => FillColumns(menu, ViewModel.OptionTable.Table));
             MenuButton(ResultViewButton, FillResultView);
+            MenuButton(MoveToButton, FillMoveTo);
+            ViewModel.AskKeepByHand = AskKeepByHandAsync;
             MenuButton(ResultGroupButton, FillResultGroup);
             MenuButton(ExportButton, FillExport);
 
@@ -150,6 +153,8 @@ namespace FluentAllocation.Views
         public Visibility ReasonsVisibility(bool hasResult, bool isParticipantView, bool shows) => hasResult && isParticipantView && shows ? Visibility.Visible : Visibility.Collapsed;
 
         public string ResultStatus(bool participants, string participantStatus, string optionStatus) => participants ? participantStatus : optionStatus;
+
+        public string ResultChecked(bool participants, string participantChecked, string optionChecked) => participants ? participantChecked : optionChecked;
 
 
         // === renaming ===
@@ -273,6 +278,78 @@ namespace FluentAllocation.Views
         }
 
         private void SelectProblems_Click(object sender, RoutedEventArgs e) => ViewModel.Result.SelectProblems();
+
+        private void ResetByHand_Click(object sender, RoutedEventArgs e) => ViewModel.ResetTicked();
+
+        // ticked participants dragged over the View button switch to the options, to be dropped onto one
+        private void ResultViewButton_DragEnter(object sender, DragEventArgs e)
+        {
+            if (!e.DataView.Contains(TableModel.DragFormat)) return;
+            e.AcceptedOperation = DataPackageOperation.None;
+            ViewModel.Result.View = ResultView.Options;
+        }
+
+        // every option with its seats left; with several options each, one sub menu per option the ticked hold, which
+        // is the one replaced, and a last one that fills a missing place
+        private void FillMoveTo(MenuFlyout menu)
+        {
+            IReadOnlyList<MoveTarget> targets = ViewModel.Result.MoveTargets;
+            void AddTargets(IList<MenuFlyoutItemBase> items, int? from)
+            {
+                foreach (MoveTarget target in targets.Where(target => target.Id != from))
+                {
+                    var item = new MenuFlyoutItem { Text = $"{target.Name} \u00B7 {FreeText(target.Free)}" };
+                    item.Click += (_, _) => ViewModel.MoveTicked(from, target.Id);
+                    items.Add(item);
+                }
+            }
+
+            if (ViewModel.Result.OptionsNeeded <= 1)
+            {
+                AddTargets(menu.Items, null);
+                return;
+            }
+            foreach (MoveTarget held in ViewModel.Result.OptionsOfTicked())
+            {
+                var sub = new MenuFlyoutSubItem { Text = $"Instead of {held.Name}" };
+                AddTargets(sub.Items, held.Id);
+                menu.Items.Add(sub);
+            }
+            var missing = new MenuFlyoutSubItem { Text = "Into a missing place" };
+            AddTargets(missing.Items, null);
+            menu.Items.Add(missing);
+        }
+
+        private static string FreeText(int free) => free switch
+        {
+            < 0 => $"{-free} past capacity",
+            0 => "full",
+            1 => "1 free",
+            _ => $"{free} free"
+        };
+
+        // a new run while options are set by hand: keep them for the draw, draw them again, or run nothing
+        private async Task<KeepByHand> AskKeepByHandAsync(int count)
+        {
+            var dialog = new ContentDialog
+            {
+                XamlRoot = XamlRoot,
+                Title = count == 1 ? "Keep the change by hand?" : $"Keep the {count} changes by hand?",
+                Content = count == 1
+                    ? "One participant has an option set by hand. Keep reserves it before the lottery draws the others; Discard draws them again like everyone else."
+                    : $"{count} participants have options set by hand. Keep reserves them before the lottery draws the others; Discard draws them again like everyone else.",
+                PrimaryButtonText = "Keep",
+                SecondaryButtonText = "Discard",
+                CloseButtonText = "Cancel",
+                DefaultButton = ContentDialogButton.Primary
+            };
+            return await dialog.ShowAsync() switch
+            {
+                ContentDialogResult.Primary => KeepByHand.Keep,
+                ContentDialogResult.Secondary => KeepByHand.Discard,
+                _ => KeepByHand.Cancel
+            };
+        }
 
         // a narrower window takes the reasons down with it, never past half the step
         private void ResultPanel_SizeChanged(object sender, SizeChangedEventArgs e) => ReasonsPane.Width = ClampReasons(ReasonsPane.Width);

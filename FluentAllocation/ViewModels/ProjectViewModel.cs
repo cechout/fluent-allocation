@@ -72,6 +72,7 @@ namespace FluentAllocation.ViewModels
                 if (e.PropertyName == nameof(TableModel.GroupColumn)) SaveGroup();
             };
             Result.OptionEdited += SetOption;
+            Result.MoveDropped += MoveTicked;
 
             foreach ((string _, TableModel table) in ViewTables) table.ViewChanged += SaveView;
             Result.PropertyChanged += (_, e) =>

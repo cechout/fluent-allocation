@@ -71,6 +71,10 @@ namespace FluentAllocation.ViewModels
                 new TableColumn("Free", 4, 1, isNumber: true)
             });
             ParticipantTable.TicksChanged += UpdateReasons;
+
+            // ticked participants dragged onto an option move there, from the option the drag started on
+            ParticipantTable.DragText = (row, column) => OptionAt(row, column)?.ToString(CultureInfo.InvariantCulture) ?? string.Empty;
+            OptionTable.Dropped = (row, text) => MoveDropped?.Invoke(int.TryParse(text, NumberStyles.Integer, CultureInfo.InvariantCulture, out int from) ? from : null, IdOf(row));
         }
 
 
@@ -195,6 +199,10 @@ namespace FluentAllocation.ViewModels
         }
 
         public static int IdOfRow(TableRow row) => IdOf(row);
+
+        // the ticked participants dropped onto an option: the option the drag started on (null for none), and the
+        // option they go to
+        public event Action<int?, int>? MoveDropped;
 
 
         // === showing ===
@@ -438,12 +446,14 @@ namespace FluentAllocation.ViewModels
             Choices = Parts(kinds, wanted - kinds.Count, "Not allocated");
             ChoicesTotalText = needed > 1 ? Count(wanted, "place") : Count(participants, "participant");
             // counted in participants, but for the seats; the two that split the participants side by side
+            // the seats left per option, so one filled past its capacity by hand takes none from the others
+            int freeSeats = input.Options.Sum(option => Math.Max(0, Math.Max(0, option.Capacity) - result.Assignments.Values.Count(given => given.Contains(option))));
             var tiles = new List<ResultTile>
             {
                 new ResultTile("Fully allocated", Number(complete), $"of {Number(participants)}"),
                 new ResultTile("Not fully allocated", Number(result.Unallocated.Count), $"of {Number(participants)}"),
                 new ResultTile("First choice granted", Number(firstGranted), $"of {Number(participants)}"),
-                new ResultTile("Free seats", Number(Math.Max(0, capacity - kinds.Count)), $"of {Number(capacity)}")
+                new ResultTile("Free seats", Number(freeSeats), $"of {Number(capacity)}")
             };
             int changed = input.Participants.Count(participant => saved.SetByHand(participant.Id).Count > 0);
             if (changed > 0) tiles.Add(new ResultTile("Changed by hand", Number(changed), $"of {Number(participants)}"));

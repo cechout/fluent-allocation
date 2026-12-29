@@ -95,6 +95,14 @@ namespace FluentAllocation.Controls
         private HashSet<TableRow>? _ticksBefore; // the rows ticked before a block began; the block ticks its rows on top
         private UIElement? _root; // the content of the window, which reports every press
 
+        // a press on a ticked row of a table whose rows are dragged out: it drags them once it moves far enough,
+        // and stays a plain click otherwise, as File Explorer does with a selection
+        private bool _moveArmed;
+        private Point _movePress;
+        private TableRow? _moveRow;
+        private TableColumn? _moveColumn;
+        private const double DragThreshold = 4; // px the pointer moves before a press on ticked rows drags them
+
 
         // === constructor ===
 
@@ -178,6 +186,7 @@ namespace FluentAllocation.Controls
                     _model.RowsReplaced += Model_RowsReplaced;
                     _model.PropertyChanged += Model_PropertyChanged;
                 }
+                Body.AllowDrop = _model?.Dropped != null; // only a table that takes rows, so a file dropped on the window passes
                 Rebuild();
             }
         }
@@ -570,6 +579,17 @@ namespace FluentAllocation.Controls
                 return;
             }
 
+            // a plain press on a ticked row of a table whose rows are dragged out keeps the ticks until it either moves
+            // (and drags them) or is let go (and becomes the plain click it is)
+            if (_model.DragText != null && RowAt(row).IsChecked)
+            {
+                _moveArmed = true;
+                _movePress = e.GetCurrentPoint(Body).Position;
+                _moveRow = RowAt(row);
+                _moveColumn = _model.VisibleColumns[column];
+                return;
+            }
+
             // a plain press drops the ticks and marks the cell; it becomes a drag over rows once it leaves the cell
             ClearTicks();
             _rowAnchor = RowAt(row);
@@ -649,6 +669,16 @@ namespace FluentAllocation.Controls
         // the block follows the pointer; past the edge of the scroll area the rows scroll on under it
         private void Body_PointerMoved(object sender, PointerRoutedEventArgs e)
         {
+            if (_moveArmed)
+            {
+                Point point = e.GetCurrentPoint(Body).Position;
+                if (Math.Abs(point.X - _movePress.X) < DragThreshold && Math.Abs(point.Y - _movePress.Y) < DragThreshold) return;
+                _moveArmed = false;
+                StopDrag();
+                Body.ReleasePointerCapture(e.Pointer);
+                _ = Body.StartDragAsync(e.GetCurrentPoint(Body));
+                return;
+            }
             if (!_selecting || _model == null) return;
             _scroller ??= FindScroller();
             if (_scroller != null)
@@ -662,12 +692,78 @@ namespace FluentAllocation.Controls
         // whatever ticked rows leaves no cell marked; a plain click keeps its cell, or takes the mark off it again
         private void Body_PointerReleased(object sender, PointerRoutedEventArgs e)
         {
+            if (_moveArmed && _moveRow != null && _moveColumn != null && _model != null)
+            {
+                // it stayed a click: the plain press it was, the ticks dropped and the cell marked
+                _moveArmed = false;
+                int row = IndexOf(_moveRow);
+                int column = _model.VisibleColumns.ToList().IndexOf(_moveColumn);
+                ClearTicks();
+                _rowAnchor = _moveRow;
+                if (row >= 0 && column >= 0) MoveTo(row, column);
+            }
             ReleaseRows(e.GetCurrentPoint(Body).Position);
             if (!_selecting) return;
             bool clear = _rowDrag || _clickClears;
             StopDrag();
             Body.ReleasePointerCapture(e.Pointer);
             if (clear) ClearCurrent();
+        }
+
+        // === dragging rows out and in ===
+
+        private void Body_DragStarting(UIElement sender, DragStartingEventArgs args)
+        {
+            if (_model?.DragText == null || _moveRow == null || _moveColumn == null)
+            {
+                args.Cancel = true;
+                return;
+            }
+            args.Data.SetData(TableModel.DragFormat, _model.DragText(_moveRow, _moveColumn));
+            args.Data.RequestedOperation = DataPackageOperation.Move;
+            int count = _model.Rows.Count(row => row.IsChecked);
+            args.DragUI.SetContentFromDataPackage();
+            args.Data.Properties.Title = count == 1 ? "1 row" : $"{count} rows";
+        }
+
+        // rows of another table over a row of this one: the row under the pointer is marked as the place they go
+        private void Body_DragOver(object sender, DragEventArgs e)
+        {
+            if (_model?.Dropped == null || !e.DataView.Contains(TableModel.DragFormat)) return;
+            (int row, _) = HitTest(e.GetPosition(Body));
+            if (row < 0 || row >= RowCount)
+            {
+                e.AcceptedOperation = DataPackageOperation.None;
+                ClearCurrent();
+                return;
+            }
+            e.AcceptedOperation = DataPackageOperation.Move;
+            e.DragUIOverride.Caption = "Move here";
+            MoveTo(row, Math.Min(1, Math.Max(0, _model.VisibleColumns.Count - 1)));
+        }
+
+        private void Body_DragLeave(object sender, DragEventArgs e)
+        {
+            if (_model?.Dropped != null) ClearCurrent();
+        }
+
+        private async void Body_Drop(object sender, DragEventArgs e)
+        {
+            if (_model?.Dropped == null || !e.DataView.Contains(TableModel.DragFormat)) return;
+            (int row, _) = HitTest(e.GetPosition(Body));
+            if (row < 0 || row >= RowCount) return;
+            TableRow target = RowAt(row);
+            var deferral = e.GetDeferral();
+            try
+            {
+                object data = await e.DataView.GetDataAsync(TableModel.DragFormat);
+                ClearCurrent();
+                _model.Dropped(target, data as string ?? string.Empty);
+            }
+            finally
+            {
+                deferral.Complete();
+            }
         }
 
         private void Body_PointerCaptureLost(object sender, PointerRoutedEventArgs e)
