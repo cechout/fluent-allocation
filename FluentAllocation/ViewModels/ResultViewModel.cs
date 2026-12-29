@@ -168,7 +168,7 @@ namespace FluentAllocation.ViewModels
             }
 
             AllocationInput input = project.Data.ToInput();
-            AllocationResult result = saved.For(input);
+            AllocationResult result = saved.For(input, project.Rules.OptionsPerParticipant);
             int priorities = project.Rules.WishesThatCount;
             int needed = project.Rules.OptionsPerParticipant;
 

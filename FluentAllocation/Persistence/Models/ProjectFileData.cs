@@ -103,6 +103,13 @@ namespace FluentAllocation.Persistence.Models
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public Dictionary<int, int>? LotteryNumbers { get; set; }
 
+        // the options set by hand, by participant Id: reserved before the run drew, and changed after it
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public Dictionary<int, List<int>>? Pinned { get; set; }
+
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public Dictionary<int, List<int>>? ByHand { get; set; }
+
         [JsonExtensionData]
         public Dictionary<string, JsonElement>? Unknown { get; set; }
     }

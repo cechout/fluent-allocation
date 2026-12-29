@@ -163,11 +163,27 @@ namespace FluentAllocation.Tests
 
             Project project = ProjectFile.Deserialize(node.ToJsonString());
             AllocationInput input = project.Data.ToInput();
-            AllocationResult result = project.Result!.For(input);
+            AllocationResult result = project.Result!.Drawn(input);
 
             Assert.Equal(new[] { 2 }, result.Assignments[input.Participants[0]].Select(option => option.Id));
             Assert.Empty(result.Assignments[input.Participants[1]]);
             Assert.Empty(result.Unallocated);
+        }
+
+        // the options set by hand, kept before the run and changed after it, come back from the file
+        [Fact]
+        public void TheOptionsSetByHandSurviveTheFile()
+        {
+            string json = ProjectFile.Serialize(Imported() with { Result = null });
+            JsonNode node = JsonNode.Parse(json)!;
+            node["result"] = JsonNode.Parse("{\"assignments\": {\"1\": [1], \"2\": [2]}, \"unallocated\": [], \"pinned\": {\"2\": [2]}, \"byHand\": {\"1\": [2]}}");
+
+            Project project = ProjectFile.Deserialize(node.ToJsonString());
+            Project again = ProjectFile.Deserialize(ProjectFile.Serialize(project));
+
+            Assert.Equal(new[] { 2 }, again.Result!.Pinned[2]);
+            Assert.Equal(new[] { 2 }, again.Result.ByHand[1]);
+            Assert.Equal(new[] { 2 }, again.Result.SetByHand(2));
         }
 
         [Fact]

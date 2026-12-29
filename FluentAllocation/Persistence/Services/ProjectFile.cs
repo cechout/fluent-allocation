@@ -117,6 +117,10 @@ namespace FluentAllocation.Persistence.Services
                     data.Result.DataChanged,
                     data.Result.Seed,
                     data.Result.LotteryNumbers)
+                {
+                    Pinned = (data.Result.Pinned ?? []).ToDictionary(pair => pair.Key, pair => (IReadOnlyList<int>)pair.Value),
+                    ByHand = (data.Result.ByHand ?? []).ToDictionary(pair => pair.Key, pair => (IReadOnlyList<int>)pair.Value)
+                }
             };
         }
 
@@ -180,6 +184,8 @@ namespace FluentAllocation.Persistence.Services
                     DataChanged = project.Result.DataChanged,
                     Seed = project.Result.Seed,
                     LotteryNumbers = project.Result.LotteryNumbers?.ToDictionary(pair => pair.Key, pair => pair.Value),
+                    Pinned = project.Result.Pinned.Count == 0 ? null : project.Result.Pinned.ToDictionary(pair => pair.Key, pair => pair.Value.ToList()),
+                    ByHand = project.Result.ByHand.Count == 0 ? null : project.Result.ByHand.ToDictionary(pair => pair.Key, pair => pair.Value.ToList()),
                     Unknown = previous?.Result?.Unknown
                 },
                 Unknown = previous?.Unknown

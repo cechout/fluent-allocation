@@ -35,13 +35,13 @@ namespace FluentAllocation.Engines
             AllocationResult again;
             try
             {
-                again = AllocationEngine.Allocate(input, rules, new Random(seed));
+                again = AllocationEngine.Allocate(input, rules, new Random(seed), saved.Pinned);
             }
             catch (Exception exception) when (exception is KeyNotFoundException or InvalidOperationException)
             {
                 return null; // a priority to an option that is gone
             }
-            return Same(ProjectResult.From(again, seed), saved) ? again : null;
+            return Same(ProjectResult.From(again, seed, saved.Pinned), saved) ? again : null;
         }
 
         // one line per wish that counts, in their order ("1st Week 30: full"), then the free seats drawn and what is

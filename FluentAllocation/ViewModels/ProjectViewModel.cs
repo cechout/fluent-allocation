@@ -598,9 +598,11 @@ namespace FluentAllocation.ViewModels
             string? path = await _fileDialogs.PickToSaveAsync(kind, $"{_session.Name} result");
             if (path == null) return;
 
-            // the run again with its seed, which carries the record of its draws, as long as it comes out as stored
+            // the run again with its seed, which carries the record of its draws, as long as it comes out as stored;
+            // the options set by hand over it
             AllocationInput input = project.Data.ToInput();
-            AllocationResult result = AllocationExplanation.Reproduce(input, project.Rules, project.Result) ?? project.Result.For(input);
+            AllocationResult drawn = AllocationExplanation.Reproduce(input, project.Rules, project.Result) ?? project.Result.Drawn(input);
+            AllocationResult result = project.Result.WithHandOver(drawn, input, project.Rules.OptionsPerParticipant);
 
             // as many option columns as the result fills, even when the setting changed after the run
             int optionColumns = Math.Max(project.Rules.OptionsPerParticipant, result.Assignments.Values.Select(given => given.Count).DefaultIfEmpty(0).Max());
