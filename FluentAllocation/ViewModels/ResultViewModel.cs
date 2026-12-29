@@ -55,6 +55,7 @@ namespace FluentAllocation.ViewModels
         private ProjectResult? _saved;
 
         public const string PencilGlyph = "\uE70F"; // before an option set by hand
+        public const string FreeSeatGlyph = "\uE8FB"; // before an option drawn as a free seat, the glyph of its setting
 
 
         public ResultViewModel()
@@ -286,10 +287,13 @@ namespace FluentAllocation.ViewModels
                     meta.Add(project.Result.SetByHand(again.Id).Count > 0
                         ? $"{now.ToString(CultureInfo.CurrentCulture)}/{Math.Max(needed, now).ToString(CultureInfo.CurrentCulture)}"
                         : AllocationExplanation.Summary(again, run, needed));
-                    // the wishes, then every option set by hand
+                    // the wishes, then every free seat still held, then every option set by hand
+                    IEnumerable<ReasonLine> freeSeats = project.Result.Current(again.Id).Where(optionsById.ContainsKey)
+                        .Where(id => !project.Result.SetByHand(again.Id).Contains(id) && !again.Priorities.Take(project.Rules.WishesThatCount).Contains(id))
+                        .Select(id => new ReasonLine("Free seat", optionsById[id].Name.Text, string.Empty, optionsById[id].Name.Text, ReasonKind.FreeSeat));
                     IEnumerable<ReasonLine> byHand = project.Result.SetByHand(again.Id).Where(optionsById.ContainsKey)
                         .Select(id => new ReasonLine("Set by hand", optionsById[id].Name.Text, string.Empty, optionsById[id].Name.Text, ReasonKind.ByHand));
-                    _reasons[again.Id] = new ParticipantReasons(again.Name.Text, string.Join(" \u00B7 ", meta), [.. AllocationExplanation.Lines(again, project.Rules, run, optionsById), .. byHand]);
+                    _reasons[again.Id] = new ParticipantReasons(again.Name.Text, string.Join(" \u00B7 ", meta), [.. AllocationExplanation.Lines(again, project.Rules, run, optionsById), .. freeSeats, .. byHand]);
                 }
             }
             ReasonsUnknownText = run != null ? string.Empty : seeded
@@ -312,7 +316,8 @@ namespace FluentAllocation.ViewModels
                 cells.AddRange(attributes.Select(name => participant.Attributes.TryGetValue(name, out SheetValue? value) ? new TableCell(value.Text, value) : new TableCell(string.Empty)));
 
                 // one cell per option: the pencil and the by hand fill on one set by hand (ticked as a problem where it
-                // was never wished), and on the first empty one the places still missing
+                // was never wished), the glyph of the free seats setting and the free seat fill on one drawn as a free seat, and on the first empty
+                // one the places still missing
                 for (int slot = 0; slot < slots; slot++)
                 {
                     Option? option = slot < given.Count ? given[slot] : null;
@@ -326,6 +331,11 @@ namespace FluentAllocation.ViewModels
                             unwished.Add(participant.Id);
                         }
                         else cell.Mark(CellSeverity.Marked, "Set by hand");
+                    }
+                    else if (option != null && kindOf(participant, option) == ChoicePart.FreeSeat)
+                    {
+                        cell.Glyph = FreeSeatGlyph;
+                        cell.Mark(CellSeverity.Drawn, "Free seat");
                     }
                     if (option == null && slot == given.Count && shortOfPlaces.Contains(participant))
                     {
@@ -373,8 +383,8 @@ namespace FluentAllocation.ViewModels
             _options = [.. input.Options.Select(option => (option.Id, option.Name.Text, Math.Max(0, option.Capacity)))];
             _taken = input.Options.ToDictionary(option => option.Id, option => seats[option].Count);
 
-            // who got every option, in the colors of the choice it was for them: by their wish, then the free seats, then
-            // those set by hand (the caution fill and a pencil)
+            // who got every option, in the colors of the choice it was for them: by their wish, then the free seats (the
+            // free seat fill and its glyph), then those set by hand (the by hand fill and the pencil)
             _takers.Clear();
             foreach (Option option in input.Options)
             {
@@ -388,6 +398,11 @@ namespace FluentAllocation.ViewModels
                         continue;
                     }
                     int kind = kindOf(participant, option);
+                    if (kind == ChoicePart.FreeSeat)
+                    {
+                        takers.Add((1, kind, new ReasonLine(participant.Name.Text, "free seat", string.Empty, participant.Name.Text, ReasonKind.FreeSeat)));
+                        continue;
+                    }
                     string number = kind >= 0 ? (kind + 1).ToString(CultureInfo.CurrentCulture) : string.Empty;
                     takers.Add((kind >= 0 ? 0 : 1, kind, new ReasonLine(participant.Name.Text, ChoiceText(kind), number, participant.Name.Text, ReasonKind.Chosen, kind)));
                 }

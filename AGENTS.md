@@ -83,7 +83,8 @@ FluentAllocation/
 │                 SettingsExpanderRepaintFix, which redraws the items of an expander a quick collapse left blank;
 │                 TileValuePanel, the value of a tile with its unit beside it or, when narrow, whole under it;
 │   ├── Reasons/  ReasonBox, one wish of a participant beside the result as a box like a table cell, green when
-│   │             given, red when missed, orange with a pencil for an option set by hand
+│   │             given, red when missed, yellow with a pencil for an option set by hand, violet with a check for
+│   │             one drawn as a free seat
 │   ├── ChoiceBar/ ChoiceBar, the places of a result split by the wish they were granted for, drawn like a graph
 │   │             card with a colored legend under it and what goes past the whole as a dashed bar beside it; ChoiceBarParts draws the parts, also into a bar cell of a table
 │   └── Table/    DataTable, the editable table of the app: its rows, cells and column headers, the filter flyout

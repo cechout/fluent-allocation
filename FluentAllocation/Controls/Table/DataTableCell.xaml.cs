@@ -123,6 +123,7 @@ namespace FluentAllocation.Controls
                 CellSeverity.Error => "Error",
                 CellSeverity.Warning => "Warning",
                 CellSeverity.Marked => "SetApart",
+                CellSeverity.Drawn => "FreeSeat",
                 _ => "NoProblem"
             }, false);
             UpdateToolTip();

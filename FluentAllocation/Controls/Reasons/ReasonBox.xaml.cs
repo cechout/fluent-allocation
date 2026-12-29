@@ -30,9 +30,11 @@ namespace FluentAllocation.Controls
             NumberText.Text = line.Number;
             NumberText.Visibility = line.Number.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
 
-            // without a number (or the pencil of one set by hand) the title takes its place, or the column gap would
-            // still push it in
-            bool lead = line.Number.Length > 0 || line.Kind == ReasonKind.ByHand;
+            // without a number (or the glyph of one set by hand or drawn as a free seat) the title takes its place, or the
+            // column gap would still push it in
+            bool glyph = line.Kind is ReasonKind.ByHand or ReasonKind.FreeSeat;
+            HandIcon.Glyph = line.Kind == ReasonKind.FreeSeat ? ViewModels.ResultViewModel.FreeSeatGlyph : ViewModels.ResultViewModel.PencilGlyph;
+            bool lead = line.Number.Length > 0 || glyph;
             Grid.SetColumn(TitleText, lead ? 1 : 0);
             Grid.SetColumnSpan(TitleText, lead ? 1 : 2);
             TitleText.Text = line.Title;

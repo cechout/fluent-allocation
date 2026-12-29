@@ -28,7 +28,7 @@ namespace FluentAllocation.Controls
         private const double LeastAreaAlpha = 18;
         private const double FirstEdgeAlpha = 230; // the closing line of the first choice
         private const double LeastEdgeAlpha = 70;
-        private static readonly Color FreeSeatColor = Color.FromArgb(255, 0xBA, 0x93, 0xFB); // violet, set apart from the blue of the wishes and the yellow of by hand
+        private static readonly Color FreeSeatColor = Color.FromArgb(255, 0xBA, 0x93, 0xFB); // violet, apart from the blue of the wishes and the yellow of by hand; its fill is FreeSeatFillBrush
         // enough and not enough, on the lightness of the palette: its green, and a red beside its coral
         private static readonly Color CoveredColor = Color.FromArgb(255, 0x4F, 0xCE, 0x74);
         private static readonly Color MissingColor = Color.FromArgb(255, 0xF0, 0x67, 0x6A);
@@ -52,6 +52,7 @@ namespace FluentAllocation.Controls
         public static SolidColorBrush AreaBrush(int kind, bool isDark)
         {
             if (kind == ChoicePart.ByHand && ThemeBrush("ByHandFillBrush", isDark) is SolidColorBrush byHand) return byHand;
+            if (kind == ChoicePart.FreeSeat && ThemeBrush("FreeSeatFillBrush", isDark) is SolidColorBrush free) return free;
             return Brush(ColorOf(kind, isDark), kind >= 0 ? Step(kind, FirstAreaAlpha, LeastAreaAlpha) : AreaAlpha);
         }
 

@@ -268,6 +268,13 @@ namespace FluentAllocation.Tests
             Assert.Equal(new[] { "1st", "Free seat" }, _project.Result.ParticipantTable.Rows.Select(row => row.Cells[4].Text).Order());
             Assert.Equal(new[] { "1", "2" }, _project.Result.ParticipantTable.Rows.Select(row => row.Cells[5].Text).Order());
 
+            // the free seat is marked like one set by hand: its glyph and fill in the cell, a box of its own beside it
+            TableRow drawn = _project.Result.ParticipantTable.Rows.Single(row => row.Cells[4].Text == "Free seat");
+            Assert.Equal(ResultViewModel.FreeSeatGlyph, drawn.Cells[3].Glyph);
+            Assert.Equal(CellSeverity.Drawn, drawn.Cells[3].Severity);
+            _project.Result.ParticipantTable.SetChecked(_project.Result.ParticipantTable.Rows.Select(row => (row, row == drawn)));
+            Assert.Contains(Assert.Single(_project.Result.Reasons).Lines, line => line.Kind == ReasonKind.FreeSeat && line.Title == "Music");
+
             BarCell art = Assert.IsType<BarCell>(_project.Result.OptionTable.Rows[0].Cells[3]);
             Assert.Equal("1 / 1", art.Text);
             Assert.Equal(new ChoicePart("1st choice", 1, 0), art.Parts[0]);

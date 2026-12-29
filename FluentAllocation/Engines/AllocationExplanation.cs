@@ -12,6 +12,7 @@ namespace FluentAllocation.Engines
         Missed, // full, or not drawn
         Unused, // not needed any more
         ByHand, // an option set by hand
+        FreeSeat, // an option drawn as a free seat
         Chosen // who got an option, in the color of the choice it was for them
     }
 
@@ -72,14 +73,11 @@ namespace FluentAllocation.Engines
             return lines;
         }
 
-        // how much a participant got against what they need: "1/1", "0/2", with the free seats drawn ("1/1, Week 30
-        // as a free seat")
+        // how much a participant got against what they need: "1/1", "0/2"; a free seat shows as a box of its own
         public static string Summary(Participant participant, AllocationResult run, int needed)
         {
             int got = run.Assignments[participant].Count;
-            string text = $"{got.ToString(CultureInfo.CurrentCulture)}/{Math.Max(needed, got).ToString(CultureInfo.CurrentCulture)}";
-            List<string> free = [.. run.Record.Where(entry => entry.Participant == participant && entry.Outcome == DrawOutcome.FreeSeat).Select(entry => entry.Option.Name.Text)];
-            return free.Count == 0 ? text : $"{text}, {string.Join(", ", free)} as a free seat";
+            return $"{got.ToString(CultureInfo.CurrentCulture)}/{Math.Max(needed, got).ToString(CultureInfo.CurrentCulture)}";
         }
 
         // the record as a table for the exports: one row per step, numbers as numbers, an empty cell where a column
