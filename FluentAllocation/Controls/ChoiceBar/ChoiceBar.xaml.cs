@@ -190,9 +190,8 @@ namespace FluentAllocation.Controls
                 }
                 else
                 {
-                    Windows.UI.Color color = ChoiceBarParts.ColorOf(part.Kind, isDark);
-                    swatch.Background = ChoiceBarParts.AreaBrush(color);
-                    swatch.BorderBrush = ChoiceBarParts.EdgeBrush(color);
+                    swatch.Background = ChoiceBarParts.AreaBrush(part.Kind, isDark);
+                    swatch.BorderBrush = ChoiceBarParts.EdgeBrush(part.Kind, isDark);
                 }
 
                 var entry = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 4 };

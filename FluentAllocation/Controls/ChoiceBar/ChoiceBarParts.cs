@@ -20,18 +20,14 @@ namespace FluentAllocation.Controls
         private const byte AreaAlpha = 35; // the fill of a part, as the area under a graph
         private const byte EdgeAlpha = 204; // the line that closes a part off
 
-        // the colors of the choices from the first on, all close in perceived lightness and about as strong, so no
-        // part stands out; one value for both themes
-        private static readonly Color[] Choices =
-        [
-            Color.FromArgb(255, 0x58, 0xA8, 0xFE), // blue
-            Color.FromArgb(255, 0xBA, 0x93, 0xFB), // violet
-            Color.FromArgb(255, 0xEC, 0x78, 0x5B), // coral
-            Color.FromArgb(255, 0xE2, 0x74, 0xAB), // pink
-            Color.FromArgb(255, 0x4F, 0xCE, 0x74), // green
-            Color.FromArgb(255, 0x05, 0xB3, 0xC1), // teal
-            Color.FromArgb(255, 0xA9, 0xBD, 0x40) // lime
-        ];
+        // the choices are steps of one hue, the first the strongest and every one after it paler, so their order reads
+        // without a legend and any number of them fits; one value for both themes (first cut, to tune)
+        private static readonly Color ChoiceColor = Color.FromArgb(255, 0x58, 0xA8, 0xFE); // blue
+        private const double ChoiceFade = 0.6; // the strength of a choice against the one before it
+        private const double FirstAreaAlpha = 110; // the fill of the first choice; the steps fade toward the least
+        private const double LeastAreaAlpha = 18;
+        private const double FirstEdgeAlpha = 230; // the closing line of the first choice
+        private const double LeastEdgeAlpha = 70;
         private static readonly Color FreeSeatColor = Color.FromArgb(255, 0xE7, 0xAC, 0x2A); // amber, on the same lightness, set apart from the wishes
         // enough and not enough, on the lightness of the palette: its green, and a red beside its coral
         private static readonly Color CoveredColor = Color.FromArgb(255, 0x4F, 0xCE, 0x74);
@@ -41,19 +37,25 @@ namespace FluentAllocation.Controls
 
         // === colors ===
 
-        // each choice from the list, the drawn free seats amber; the same in both themes
+        // every choice the one blue, the drawn free seats amber, the rest in their own colors; the same in both themes
         public static Color ColorOf(int kind, bool isDark)
         {
             if (kind == ChoicePart.FreeSeat) return FreeSeatColor;
             if (kind == ChoicePart.Missing) return MissingColor;
             if (kind == ChoicePart.Covered) return CoveredColor;
             if (kind == ChoicePart.ByHand) return ByHandColor;
-            return Choices[Math.Max(0, kind) % Choices.Length];
+            return ChoiceColor;
         }
 
-        public static SolidColorBrush AreaBrush(Color color) => new(Color.FromArgb(AreaAlpha, color.R, color.G, color.B));
+        // the fill and the closing line of a kind: a choice as strong as its step, anything else at the graph alpha
+        public static SolidColorBrush AreaBrush(int kind, bool isDark) => Brush(ColorOf(kind, isDark), kind >= 0 ? Step(kind, FirstAreaAlpha, LeastAreaAlpha) : AreaAlpha);
 
-        public static SolidColorBrush EdgeBrush(Color color) => new(Color.FromArgb(EdgeAlpha, color.R, color.G, color.B));
+        public static SolidColorBrush EdgeBrush(int kind, bool isDark) => Brush(ColorOf(kind, isDark), kind >= 0 ? Step(kind, FirstEdgeAlpha, LeastEdgeAlpha) : EdgeAlpha);
+
+        // the first choice at first, every later one ChoiceFade of the way left toward least
+        private static byte Step(int choice, double first, double least) => (byte)Math.Round(least + (first - least) * Math.Pow(ChoiceFade, choice));
+
+        private static SolidColorBrush Brush(Color color, byte alpha) => new(Color.FromArgb(alpha, color.R, color.G, color.B));
 
 
         // === drawing ===
@@ -84,8 +86,8 @@ namespace FluentAllocation.Controls
                     panel.Children.Add(new Border
                     {
                         Width = width,
-                        Background = AreaBrush(color),
-                        BorderBrush = EdgeBrush(color),
+                        Background = AreaBrush(part.Kind, isDark),
+                        BorderBrush = EdgeBrush(part.Kind, isDark),
                         BorderThickness = new Thickness(0, 0, 1, 0),
                         CornerRadius = new CornerRadius(startRadius, endRadius, endRadius, startRadius)
                     });
