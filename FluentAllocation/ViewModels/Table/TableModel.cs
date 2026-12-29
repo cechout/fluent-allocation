@@ -127,6 +127,9 @@ namespace FluentAllocation.ViewModels.Table
 
         public bool HasChecked => CheckedCount > 0;
 
+        // the ticked rows changed, once per change, also when their count stays the same
+        public event Action? TicksChanged;
+
         [ObservableProperty]
         public partial bool IsEmpty { get; private set; } = true;
 
@@ -609,6 +612,7 @@ namespace FluentAllocation.ViewModels.Table
             CheckedCount = Rows.Count(row => row.IsChecked);
             OnPropertyChanged(nameof(CheckedText));
             OnPropertyChanged(nameof(AllChecked));
+            TicksChanged?.Invoke();
         }
 
         private string Count(int count) => count == 1 ? $"1 {_one}" : $"{count} {_many}";

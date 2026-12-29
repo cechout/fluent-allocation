@@ -29,6 +29,11 @@ namespace FluentAllocation.Views
         private const double RunAreaHeight = 72; // 16 + a 40 high button + 16, the page padding
 
         private const double SearchGap = 8; // between a command bar and its search box
+
+        // the reasons beside the result table; first cut
+        private const double ReasonsStartWidth = 280;
+        private const double ReasonsMinWidth = 200;
+        private const double ReasonsMaxShare = 0.5; // of the result step
         private const double FactInset = 7.4; // the hint before a first run, on the title of the choice bar
 
         // the value tiles over the result, as the mockup draws them; a first cut
@@ -71,6 +76,11 @@ namespace FluentAllocation.Views
             _participantOverflow = new CommandBarOverflow(ParticipantCommands, () => ParticipantToolsGrid.ActualWidth - ParticipantSearch.ActualWidth - SearchGap);
             _optionOverflow = new CommandBarOverflow(OptionCommands, () => OptionToolsGrid.ActualWidth - OptionSearch.ActualWidth - SearchGap);
             _resultOverflow = new CommandBarOverflow(ResultCommands, () => ResultToolsGrid.ActualWidth - ResultParticipantSearch.ActualWidth - SearchGap);
+
+            // the reasons grow to the left, so the grip drags a negative width
+            ReasonsPane.Width = ReasonsStartWidth;
+            ReasonsGrip.CurrentWidth = () => -ReasonsPane.Width;
+            ReasonsGrip.Resize = width => ReasonsPane.Width = ClampReasons(-width);
 
             foreach (CommandBarOverflow overflow in new[] { _participantOverflow, _optionOverflow, _resultOverflow }) overflow.Placing += PlaceMenuButton;
             MenuButton(ParticipantColumnsButton, menu => FillColumns(menu, ViewModel.ParticipantTable.Table));
@@ -129,6 +139,8 @@ namespace FluentAllocation.Views
         public Thickness GetFactInset(double top) => new(FactInset, top, 0, 0);
 
         public Visibility ResultTableVisibility(bool hasResult, bool isView) => hasResult && isView ? Visibility.Visible : Visibility.Collapsed;
+
+        public Visibility ReasonsVisibility(bool hasResult, bool isParticipantView, bool shows) => hasResult && isParticipantView && shows ? Visibility.Visible : Visibility.Collapsed;
 
         public string ResultStatus(bool participants, string participantStatus, string optionStatus) => participants ? participantStatus : optionStatus;
 
@@ -241,6 +253,11 @@ namespace FluentAllocation.Views
         private void OptionTools_SizeChanged(object sender, SizeChangedEventArgs e) => _optionOverflow.Update();
 
         private void ResultTools_SizeChanged(object sender, SizeChangedEventArgs e) => _resultOverflow.Update();
+
+        // a narrower window takes the reasons down with it, never past half the step
+        private void ResultPanel_SizeChanged(object sender, SizeChangedEventArgs e) => ReasonsPane.Width = ClampReasons(ReasonsPane.Width);
+
+        private double ClampReasons(double width) => Math.Round(Math.Clamp(width, ReasonsMinWidth, Math.Max(ReasonsMinWidth, ResultPanel.ActualWidth * ReasonsMaxShare)));
 
 
         // === participants ===

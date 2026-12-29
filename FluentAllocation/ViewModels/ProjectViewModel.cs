@@ -362,7 +362,7 @@ namespace FluentAllocation.ViewModels
                 AllocationResult result = await Task.Run(() => AllocationEngine.Allocate(input, project.Rules, random));
 
                 _session.Update(current => current with { Result = ProjectResult.From(result, seed) });
-                ShowResult(keepView: true);
+                ShowResult(keepView: true, freshRun: true);
                 State = RunState.Idle;
                 SelectedTabIndex = ResultTab;
             }
@@ -453,13 +453,13 @@ namespace FluentAllocation.ViewModels
         }
 
         // the result over the data as it is now, grouped by the attribute the export groups by
-        private void ShowResult(bool keepView = false)
+        private void ShowResult(bool keepView = false, bool freshRun = false)
         {
             Project? project = _session.Project;
             ExportMessage = string.Empty;
             bool loading = _loading;
             _loading = true;
-            Result.Show(project, keepView);
+            Result.Show(project, keepView, freshRun);
             Result.ParticipantTable.GroupColumn = Result.GroupColumns.FirstOrDefault(column => column.Header == project?.GroupAttribute);
             _loading = loading;
             HasResult = Result.HasResult;

@@ -285,6 +285,25 @@ namespace FluentAllocation.Tests
             Assert.Equal(2, _project.Result.ParticipantTable.Groups.Count);
         }
 
+        // without free seats the one who lost Art is left without: ticked at once, with the reasons beside
+        [Fact]
+        public async Task TheResultTicksThoseLeftShortAndShowsTheReasonsOfTheTicked()
+        {
+            await Import();
+            await _project.AllocateCommand.ExecuteAsync(null);
+
+            TableRow loser = Assert.Single(_project.Result.ParticipantTable.Rows, row => row.IsChecked);
+            ParticipantReasons reasons = Assert.Single(_project.Result.Reasons);
+            Assert.Equal(loser.Cells[1].Text, reasons.Name);
+            Assert.Equal(new[] { "1st Art: full", "Short: 1 option missing" }, reasons.Lines.Select(line => line.Text));
+
+            // every ticked row shows, in the order of the table, and none shows the hint
+            _project.Result.ParticipantTable.CheckAll(true);
+            Assert.Equal(new[] { "Ada", "Ben" }, _project.Result.Reasons.Select(item => item.Name));
+            _project.Result.ParticipantTable.CheckAll(false);
+            Assert.True(_project.Result.HasNoReasons);
+        }
+
         [Fact]
         public async Task AFixedSeedStartsWithTheSeedOfTheLastRunAndRepeatsIt()
         {

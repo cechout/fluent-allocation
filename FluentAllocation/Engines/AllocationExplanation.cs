@@ -5,6 +5,12 @@ using FluentAllocation.Models;
 
 namespace FluentAllocation.Engines
 {
+    // one line of why: the wish ("1st Week 30") and what came of it ("full")
+    public sealed record ReasonLine(string Label, string Status)
+    {
+        public string Text => $"{Label}: {Status}";
+    }
+
     // why every participant got what they got, read from the record of the run
     //
     // a project keeps only who got what and the seed; the record comes back by running the lottery again with that
@@ -31,24 +37,24 @@ namespace FluentAllocation.Engines
 
         // one line per wish that counts, in their order ("1st Week 30: full"), then the free seats drawn and what is
         // still missing
-        public static IReadOnlyList<string> Lines(Participant participant, AllocationRules rules, AllocationResult run, IReadOnlyDictionary<int, Option> options, int needed)
+        public static IReadOnlyList<ReasonLine> Lines(Participant participant, AllocationRules rules, AllocationResult run, IReadOnlyDictionary<int, Option> options, int needed)
         {
             List<DrawEntry> own = [.. run.Record.Where(entry => entry.Participant == participant)];
-            var lines = new List<string>();
+            var lines = new List<ReasonLine>();
 
             List<int> wishes = [.. participant.Priorities.Take(rules.WishesThatCount)];
             for (int rank = 0; rank < wishes.Count; rank++)
             {
                 if (!options.TryGetValue(wishes[rank], out Option? option)) continue;
                 DrawEntry? last = own.LastOrDefault(entry => entry.Rank == rank);
-                lines.Add($"{Ordinal(rank + 1)} {option.Name.Text}: {Status(last)}");
+                lines.Add(new ReasonLine($"{Ordinal(rank + 1)} {option.Name.Text}", Status(last)));
             }
 
             foreach (DrawEntry free in own.Where(entry => entry.Outcome == DrawOutcome.FreeSeat))
-                lines.Add($"Free seat {free.Option.Name.Text}: drawn");
+                lines.Add(new ReasonLine($"Free seat {free.Option.Name.Text}", "drawn"));
 
             int missing = needed - run.Assignments[participant].Count;
-            if (missing > 0) lines.Add(missing == 1 ? "1 option short" : $"{missing} options short");
+            if (missing > 0) lines.Add(new ReasonLine("Short", missing == 1 ? "1 option missing" : $"{missing} options missing"));
             return lines;
         }
 

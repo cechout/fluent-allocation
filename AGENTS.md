@@ -117,7 +117,8 @@ FluentAllocation/
 │                 and under Table/ the TableModel behind a DataTable (columns, rows, sort, filter, search, the
 │                 clipboard and the problems to walk), free of WinUI so the tests cover it,
 │                 ResultViewModel (the value tiles, the choice bar and the participants or the options of the
-│                 last run, in tables only looked at), SettingsViewModel
+│                 last run, in tables only looked at, with the reasons of the ticked participants beside them),
+│                 SettingsViewModel
 └── Views/        ProjectsPage (the tabs in the title bar), StartPage (the start of a new tab, its sections folding),
                   ImportDialog, ProjectPage (Participants, Options, Lottery and Result in a selector bar), SettingsPage
 
