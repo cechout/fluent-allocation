@@ -871,7 +871,8 @@
                         IsDynamicOverflowEnabled="False">
                         <!--  (the view: participants or options, one always on, and the details beside either)  -->
                         <!--  (under trial: the view as a segmented control as high as the bar buttons, each segment 42 wide)  -->
-                        <AppBarElementContainer VerticalAlignment="Center">
+                        <!--  (4 to the box of the details toggle: 2 of its own and the 2 the toggle keeps in its button)  -->
+                        <AppBarElementContainer Margin="0,0,2,0" VerticalAlignment="Center">
                             <toolkit:Segmented
                                 x:Name="ResultViewSegmented"
                                 VerticalAlignment="Center"

@@ -1009,6 +1009,9 @@ namespace FluentAllocation.Controls
                 ChoiceEditor.ItemsSource = items;
                 ChoiceEditor.SelectedIndex = ChoiceIndex(items, typed, _editedCell.Text);
                 ChoiceEditor.PlaceholderText = ChoiceEditor.SelectedIndex < 0 ? _editedCell.Text : string.Empty;
+                // only its list shows: every close takes the pick, so the box itself is never needed, and drawn it
+                // flashed over the cell with the old text for a frame as the list closed
+                ChoiceEditor.Opacity = 0;
                 ChoiceEditor.Focus(FocusState.Programmatic);
                 ChoiceEditor.IsDropDownOpen = true;
                 return;
@@ -1109,6 +1112,14 @@ namespace FluentAllocation.Controls
         private void ChoiceEditor_DropDownClosed(object? sender, object e)
         {
             if (_editing) CommitEdit();
+        }
+
+        // a pick in the open list is taken at once, so the box does not stay over the cell, its old and new text
+        // crossing, for as long as the list takes to close (a quarter second, seen in a frame run); the box changes
+        // its selection only when a pick is committed, a click or Enter, never while the arrows walk the list
+        private void ChoiceEditor_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            if (_editing && ChoiceEditor.IsDropDownOpen) CommitEdit();
         }
 
         private static bool IsWithin(DependencyObject element, DependencyObject parent)

@@ -120,6 +120,7 @@
                         MinHeight="0"
                         DropDownClosed="ChoiceEditor_DropDownClosed"
                         LostFocus="Editor_LostFocus"
+                        SelectionChanged="ChoiceEditor_SelectionChanged"
                         PreviewKeyDown="Editor_PreviewKeyDown"
                         Visibility="Collapsed">
                         <local:ChoiceComboBox.ItemContainerStyle>

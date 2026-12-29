@@ -46,6 +46,13 @@
             VerticalAlignment="Center"
             TextTrimming="CharacterEllipsis"
             TextWrapping="NoWrap" />
+        <!--  (an empty cell: a plain dash in tertiary text, so empty reads as empty and not as missing)  -->
+        <TextBlock
+            x:Name="EmptyLabel"
+            VerticalAlignment="Center"
+            Foreground="{ThemeResource TextFillColorTertiaryBrush}"
+            Text="-"
+            Visibility="Collapsed" />
         <!--  (a glyph before the text, on the text inset; the text moves over by it)  -->
         <FontIcon
             x:Name="LeadGlyph"

@@ -26,6 +26,7 @@ namespace FluentAllocation.Controls
             InitializeComponent();
             Label.Margin = new Thickness(DataTable.TextInset, 0, DataTable.TextInset, 0);
             Label.FontSize = DataTable.TextSize;
+            EmptyLabel.FontSize = DataTable.TextSize;
             BarArea.Margin = Label.Margin;
             BarLabel.FontSize = DataTable.TextSize;
             BarTrack.Height = BarHeight;
@@ -42,6 +43,7 @@ namespace FluentAllocation.Controls
         {
             bool right = column?.IsNumber == true && SettingsService.Instance.NumberAlignment == NumberAlignment.Right;
             Label.HorizontalAlignment = right ? HorizontalAlignment.Right : HorizontalAlignment.Left;
+            EmptyLabel.HorizontalAlignment = Label.HorizontalAlignment;
             VisualStateManager.GoToState(this, column?.IsReadOnly == true ? "Counted" : "Typed", false);
 
             if (ReferenceEquals(cell, _cell)) return;
@@ -110,6 +112,8 @@ namespace FluentAllocation.Controls
             Label.Margin = new Thickness(DataTable.TextInset + (glyph ? GlyphRoom : 0), 0, DataTable.TextInset, 0);
             bool isBar = _cell is BarCell;
             Label.Visibility = isBar ? Visibility.Collapsed : Visibility.Visible;
+            EmptyLabel.Margin = Label.Margin;
+            EmptyLabel.Visibility = !isBar && _cell != null && Label.Text.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
             BarArea.Visibility = isBar ? Visibility.Visible : Visibility.Collapsed;
             BarLabel.Text = Label.Text;
             SizeBar();
