@@ -150,7 +150,7 @@ where it closed (its bounds and whether it was maximized, through `Get` and `Set
 the drag area by hand (the whole strip, but for the tabs and its buttons) rather than through `SetTitleBar`. Every tab
 sits on a `ProjectSession` of its own: a new tab (the plus button, Ctrl+T) starts on the start page and becomes the
 project opened, created or imported there; a project that is open in another tab already moves there instead. The
-settings open from the button right after the plus button, behind a separator, as a tab of their own, once.
+settings open from the button right after the plus button, as a tab of their own, once.
 Ctrl+W closes a tab, Ctrl+Tab moves on, and closing the last one leaves a start tab. A project file dropped onto the
 window opens in a tab of its own, and a dropped workbook or csv files open the import dialog filled in. The window
 title, seen in the taskbar, names the project of the selected tab. The tabs are saved on every change and open
