@@ -337,10 +337,17 @@ namespace FluentAllocation.Tests
             await Import();
             await _project.AllocateCommand.ExecuteAsync(null);
 
-            _project.Result.ParticipantTable.GroupColumn = _project.Result.GroupColumns.Single();
+            _project.Result.ParticipantTable.GroupColumn = _project.Result.GroupColumns.Single(column => column.Header == "Team");
 
             Assert.Equal("Team", ProjectFile.Load(InFolder("staff.allocation")).Project.GroupAttribute);
             Assert.Equal(2, _project.Result.ParticipantTable.Groups.Count);
+
+            // grouped by the option: one group per option, kept through an edit, and the file keeps the attribute
+            TableColumn allocated = _project.Result.GroupColumns.Single(column => column.Header == "Allocated");
+            _project.Result.ParticipantTable.GroupColumn = allocated;
+            Assert.Equal("Team", ProjectFile.Load(InFolder("staff.allocation")).Project.GroupAttribute);
+            _project.Result.ParticipantTable.Rows[0].Cells[3].Text = string.Empty;
+            Assert.Equal("Allocated", _project.Result.ParticipantTable.GroupColumn?.Header);
         }
 
         // without free seats the one who lost Art is left without: ticked at once, with the reasons beside
@@ -396,7 +403,7 @@ namespace FluentAllocation.Tests
             await Import();
             _project.FillFreeSeats = true;
             await _project.AllocateCommand.ExecuteAsync(null);
-            _project.Result.ParticipantTable.GroupColumn = _project.Result.GroupColumns.Single();
+            _project.Result.ParticipantTable.GroupColumn = _project.Result.GroupColumns.Single(column => column.Header == "Team");
 
             _dialogs.Answers.Enqueue(InFolder("result.xlsx"));
             await _project.ExportWorkbookCommand.ExecuteAsync(null);

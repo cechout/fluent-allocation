@@ -604,10 +604,13 @@ namespace FluentAllocation.Views
                 if (button.Flyout != null) return;
                 menu.ShowAt(button, new FlyoutShowOptions { Placement = FlyoutPlacementMode.BottomEdgeAlignedLeft });
             };
-            button.Loaded += (_, _) =>
+            // a button collapsed when it loads has no template yet, so the chevron is shown again once it shows
+            void ShowChevron()
             {
                 if (button.Flyout == null && FindNamed(button, "SubItemChevronPanel") is UIElement chevron) chevron.Visibility = Visibility.Visible;
-            };
+            }
+            button.Loaded += (_, _) => ShowChevron();
+            button.RegisterPropertyChangedCallback(VisibilityProperty, (_, _) => DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, ShowChevron));
         }
 
         // --- revisit: a combo box list under a bar button ---

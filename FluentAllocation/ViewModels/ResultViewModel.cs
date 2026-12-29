@@ -80,7 +80,10 @@ namespace FluentAllocation.ViewModels
         public TableModel ParticipantTable { get; }
 
         // the columns the participants may be grouped by, the attributes
-        public IEnumerable<TableColumn> GroupColumns => ParticipantTable.Columns.Where(column => column.CellIndex >= AttributeCells && column.CellIndex < AttributeCells + _attributeCount);
+        public IEnumerable<TableColumn> GroupColumns => ParticipantTable.Columns.Where(column => column.CellIndex >= AttributeCells && column.CellIndex < AttributeCells + _attributeCount + _slots);
+
+        // an option column of the participants (the export already lists every option on a sheet of its own)
+        public bool IsOptionColumn(TableColumn? column) => column != null && column.CellIndex >= _allocatedCell && column.CellIndex < _allocatedCell + _slots;
 
         // how every option filled, its seats split by the choice they went to
         public TableModel OptionTable { get; }
@@ -281,7 +284,7 @@ namespace FluentAllocation.ViewModels
                     if (run.LotteryNumbers != null && run.LotteryNumbers.TryGetValue(again, out int drawn)) meta.Add($"lottery number {drawn.ToString(CultureInfo.CurrentCulture)}");
                     int now = project.Result!.Current(again.Id).Count;
                     meta.Add(project.Result.SetByHand(again.Id).Count > 0
-                        ? $"{now.ToString(CultureInfo.CurrentCulture)}/{Math.Max(needed, now).ToString(CultureInfo.CurrentCulture)}, changed by hand"
+                        ? $"{now.ToString(CultureInfo.CurrentCulture)}/{Math.Max(needed, now).ToString(CultureInfo.CurrentCulture)}"
                         : AllocationExplanation.Summary(again, run, needed));
                     // the wishes, then every option set by hand
                     IEnumerable<ReasonLine> byHand = project.Result.SetByHand(again.Id).Where(optionsById.ContainsKey)
@@ -370,23 +373,25 @@ namespace FluentAllocation.ViewModels
             _options = [.. input.Options.Select(option => (option.Id, option.Name.Text, Math.Max(0, option.Capacity)))];
             _taken = input.Options.ToDictionary(option => option.Id, option => seats[option].Count);
 
-            // who got every option: their wish number and what it was, a pencil for one set by hand
+            // who got every option, in the colors of the choice it was for them: by their wish, then the free seats, then
+            // those set by hand (the caution fill and a pencil)
             _takers.Clear();
             foreach (Option option in input.Options)
             {
-                List<ReasonLine> lines = [];
+                List<(int Order, int Kind, ReasonLine Line)> takers = [];
                 foreach ((Participant participant, IReadOnlyList<Option> given) in result.Assignments)
                 {
                     if (!given.Contains(option)) continue;
                     if (_saved?.SetByHand(participant.Id).Contains(option.Id) == true)
                     {
-                        lines.Add(new ReasonLine(participant.Name.Text, "set by hand", string.Empty, participant.Name.Text, ReasonKind.ByHand));
+                        takers.Add((2, 0, new ReasonLine(participant.Name.Text, "set by hand", string.Empty, participant.Name.Text, ReasonKind.ByHand)));
                         continue;
                     }
                     int kind = kindOf(participant, option);
                     string number = kind >= 0 ? (kind + 1).ToString(CultureInfo.CurrentCulture) : string.Empty;
-                    lines.Add(new ReasonLine(participant.Name.Text, ChoiceText(kind), number, participant.Name.Text, ReasonKind.Listed));
+                    takers.Add((kind >= 0 ? 0 : 1, kind, new ReasonLine(participant.Name.Text, ChoiceText(kind), number, participant.Name.Text, ReasonKind.Chosen, kind)));
                 }
+                List<ReasonLine> lines = [.. takers.OrderBy(taker => taker.Order).ThenBy(taker => taker.Kind).Select(taker => taker.Line)];
                 string meta = $"Id {option.Id.ToString(CultureInfo.CurrentCulture)} \u00B7 {seats[option].Count.ToString(CultureInfo.CurrentCulture)}/{Math.Max(0, option.Capacity).ToString(CultureInfo.CurrentCulture)}";
                 _takers[option.Id] = new ParticipantReasons(option.Name.Text, meta, lines);
             }

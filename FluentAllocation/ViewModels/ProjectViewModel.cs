@@ -402,6 +402,8 @@ namespace FluentAllocation.ViewModels
             }
         }
 
+        private string? _optionGroup; // the option column the result is grouped by, for this session
+
         // asks whether a new run keeps the options set by hand for that many participants; none keeps them
         public Func<int, Task<KeepByHand>>? AskKeepByHand { get; set; }
 
@@ -513,17 +515,21 @@ namespace FluentAllocation.ViewModels
             bool loading = _loading;
             _loading = true;
             Result.Show(project, keepView, freshRun);
-            Result.ParticipantTable.GroupColumn = Result.GroupColumns.FirstOrDefault(column => column.Header == project?.GroupAttribute);
+            Result.ParticipantTable.GroupColumn = Result.GroupColumns.FirstOrDefault(column => column.Header == (_optionGroup ?? project?.GroupAttribute));
             _loading = loading;
             HasResult = Result.HasResult;
         }
 
-        // the result grouped by another attribute: the export groups by it too
+        // the result grouped by another attribute: the export groups by it too; grouped by an option column it is kept
+        // for this session only, and the export keeps its attribute (its options sheet already lists every option)
         private void SaveGroup()
         {
             if (_loading || _session.Project is not Project project) return;
 
-            string? attribute = Result.ParticipantTable.GroupColumn?.Header;
+            TableColumn? group = Result.ParticipantTable.GroupColumn;
+            _optionGroup = Result.IsOptionColumn(group) ? group!.Header : null;
+            if (_optionGroup != null) return;
+            string? attribute = group?.Header;
             if (attribute != project.GroupAttribute) Save(current => current with { GroupAttribute = attribute });
         }
 

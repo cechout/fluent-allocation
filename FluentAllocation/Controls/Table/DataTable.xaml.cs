@@ -483,37 +483,18 @@ namespace FluentAllocation.Controls
             _root = null;
         }
 
-        // a press beside the rows takes the mark away; a plain one on the empty space of the scroll area the table sits
-        // in drops the ticks too, as a click on empty space does in File Explorer; anything else keeps them: a
-        // button, a tab or a step, the title bar, a pane beside the table (so Delete still has its rows)
+        // a press beside the rows takes the mark away and keeps the ticks; only the box over the check column drops
+        // them all at once
         private void Root_PointerPressed(object sender, PointerRoutedEventArgs e)
         {
             if (!IsPrimaryPress(e)) return;
-            bool onControl = false;
-            bool inScope = false;
-            ScrollViewer? scope = TickScope();
             for (DependencyObject? element = e.OriginalSource as DependencyObject; element != null; element = VisualTreeHelper.GetParent(element))
             {
                 if (ReferenceEquals(element, Body)) return;
-                inScope |= scope != null && ReferenceEquals(element, scope);
-                onControl |= element is ButtonBase or TextBox or ComboBox or AutoSuggestBox or ScrollBar or Thumb or ColumnResizeGrip or DataTable
-                    or SelectorItem or ItemContainer or ToggleSwitch or RangeBase or NumberBox;
             }
-            if (inScope && !onControl && !IsDown(VirtualKey.Shift) && !IsDown(VirtualKey.Control)) ClearTicks();
             if (!_editing && !HasCurrent) return;
             CommitEdit(refocus: false); // the press gave the focus to what it hit
             ClearCurrent();
-        }
-
-        // the scroll area of the step the table is shown in, inside its page; none for the header over the groups, whose
-        // first scroll viewer up the tree is the one around the whole window (title bar and window buttons included)
-        private ScrollViewer? TickScope()
-        {
-            for (DependencyObject? element = VisualTreeHelper.GetParent(this); element != null && element is not Page; element = VisualTreeHelper.GetParent(element))
-            {
-                if (element is ScrollViewer viewer) return viewer;
-            }
-            return null;
         }
 
         // only the left button of a mouse marks and ticks; the middle and the right one leave the ticks as they are

@@ -15,6 +15,7 @@ namespace FluentAllocation.Controls
         {
             InitializeComponent();
             Loaded += (_, _) => Update();
+            ActualThemeChanged += (_, _) => Update();
         }
 
         public ReasonLine? Line
@@ -37,6 +38,9 @@ namespace FluentAllocation.Controls
             TitleText.Text = line.Title;
             ToolTipService.SetToolTip(this, line.Text);
             AutomationProperties.SetName(this, line.Text);
+            // a choice in the area fill of its part of the choice bar, so the colors read the same
+            if (line.Kind == ReasonKind.Chosen) Box.Background = ChoiceBarParts.AreaBrush(ChoiceBarParts.ColorOf(line.Choice, ActualTheme == ElementTheme.Dark));
+            else Box.ClearValue(Panel.BackgroundProperty);
             VisualStateManager.GoToState(this, line.Kind.ToString(), false);
         }
     }

@@ -61,8 +61,8 @@
                         <Setter Target="HandIcon.Visibility" Value="Visible" />
                     </VisualState.Setters>
                 </VisualState>
-                <!--  only named: no fill  -->
-                <VisualState x:Name="Listed" />
+                <!--  who got an option: the fill of their choice, from code  -->
+                <VisualState x:Name="Chosen" />
                 <!--  not needed any more: no fill, the title secondary  -->
                 <VisualState x:Name="Unused">
                     <VisualState.Setters>

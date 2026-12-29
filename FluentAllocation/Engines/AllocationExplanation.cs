@@ -12,12 +12,13 @@ namespace FluentAllocation.Engines
         Missed, // full, or not drawn
         Unused, // not needed any more
         ByHand, // an option set by hand
-        Listed // only named, nothing came of it (who got an option)
+        Chosen // who got an option, in the color of the choice it was for them
     }
 
     // one line of why: the wish ("1st Week 30") and what came of it ("full"), with the number of the wish and its
     // title on their own for a box per wish
-    public sealed record ReasonLine(string Label, string Status, string Number, string Title, ReasonKind Kind)
+    // (Choice is the kind of choice a Chosen line was: the rank of the wish, or a free seat)
+    public sealed record ReasonLine(string Label, string Status, string Number, string Title, ReasonKind Kind, int Choice = 0)
     {
         public string Text => $"{Label}: {Status}";
     }

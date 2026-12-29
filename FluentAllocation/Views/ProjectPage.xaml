@@ -866,23 +866,25 @@
                         HorizontalAlignment="Left"
                         DefaultLabelPosition="Right"
                         IsDynamicOverflowEnabled="False">
-                        <!--  (the view: participants or options, one always on, and the details beside either)  -->
+                        <!--  (the view: participants or options as icons, one always on, and the details beside either)  -->
                         <AppBarToggleButton
                             x:Name="ParticipantViewToggle"
+                            LabelPosition="Collapsed"
                             Click="ParticipantView_Click"
                             IsChecked="{x:Bind ViewModel.Result.IsParticipantView, Mode=OneWay}"
                             Label="Participants"
-                            ToolTipService.ToolTip="Show where every participant landed">
+                            ToolTipService.ToolTip="Participants: show where every participant landed">
                             <AppBarToggleButton.Icon>
                                 <FontIcon Glyph="&#xE716;" />
                             </AppBarToggleButton.Icon>
                         </AppBarToggleButton>
                         <AppBarToggleButton
                             x:Name="OptionViewToggle"
+                            LabelPosition="Collapsed"
                             Click="OptionView_Click"
                             IsChecked="{x:Bind ViewModel.Result.IsOptionView, Mode=OneWay}"
                             Label="Options"
-                            ToolTipService.ToolTip="Show how every option filled">
+                            ToolTipService.ToolTip="Options: show how every option filled">
                             <AppBarToggleButton.Icon>
                                 <FontIcon Glyph="&#xE8FD;" />
                             </AppBarToggleButton.Icon>
