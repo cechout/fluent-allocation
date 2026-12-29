@@ -7,7 +7,7 @@ namespace FluentAllocation.Persistence.Services
 {
     // the live settings:
     // every setter saves and raises its own event; MainWindow applies the theme
-    public class SettingsService : IRecentProjects
+    public class SettingsService : IRecentProjects, IProjectViews
     {
         // === singleton instance ===
 
@@ -17,10 +17,15 @@ namespace FluentAllocation.Persistence.Services
         // === fields ===
 
         private const int RecentProjectLimit = 10;
+        private const int ProjectViewLimit = 30; // more than the recent list, so a project opened from elsewhere keeps its view a while
 
         private AppTheme _appTheme = AppTheme.System;
         private NumberAlignment _numberAlignment = NumberAlignment.Right;
         private List<RecentProjectData> _recentProjects = [];
+        private WindowData? _window;
+        private List<TabData> _tabs = [];
+        private int _selectedTab;
+        private List<ProjectViewData> _projectViews = [];
 
 
         // === events ===
@@ -78,6 +83,52 @@ namespace FluentAllocation.Persistence.Services
         }
 
 
+        // === window and tabs ===
+
+        public WindowData? Window => _window;
+
+        public IReadOnlyList<TabData> Tabs => _tabs;
+
+        public int SelectedTab => _selectedTab;
+
+        // written when the window closes
+        public void SaveWindow(WindowData window)
+        {
+            _window = window;
+            Save();
+        }
+
+        // written whenever the tabs change, so a crash keeps them too
+        public void SaveTabs(IEnumerable<TabData> tabs, int selected)
+        {
+            _tabs = [.. tabs];
+            _selectedTab = selected;
+            Save();
+        }
+
+
+        // === project views ===
+
+        public ProjectViewData? ViewOf(string path) => _projectViews.FirstOrDefault(view => SamePath(view.Path, path));
+
+        public void SaveView(ProjectViewData view)
+        {
+            _projectViews.RemoveAll(other => SamePath(other.Path, view.Path));
+            _projectViews.Insert(0, view);
+            if (_projectViews.Count > ProjectViewLimit) _projectViews.RemoveRange(ProjectViewLimit, _projectViews.Count - ProjectViewLimit);
+            Save();
+        }
+
+        public void MoveView(string oldPath, string newPath)
+        {
+            if (ViewOf(oldPath) is not ProjectViewData view) return;
+            view.Path = newPath;
+            SaveView(view);
+        }
+
+        private static bool SamePath(string a, string b) => string.Equals(a, b, StringComparison.OrdinalIgnoreCase);
+
+
         // === load and save ===
 
         // an unknown theme or alignment in the file falls back to the default
@@ -86,9 +137,22 @@ namespace FluentAllocation.Persistence.Services
             _appTheme = Enum.IsDefined(data.AppTheme) ? data.AppTheme : AppTheme.System;
             _numberAlignment = Enum.IsDefined(data.NumberAlignment) ? data.NumberAlignment : NumberAlignment.Right;
             _recentProjects = data.RecentProjects.Where(item => !string.IsNullOrWhiteSpace(item.Path)).Take(RecentProjectLimit).ToList();
+            _window = data.Window;
+            _tabs = data.Tabs.Where(tab => Enum.IsDefined(tab.Kind)).ToList();
+            _selectedTab = data.SelectedTab;
+            _projectViews = data.ProjectViews.Where(view => !string.IsNullOrWhiteSpace(view.Path)).Take(ProjectViewLimit).ToList();
         }
 
-        public AppSettingsData ToData() => new AppSettingsData { AppTheme = _appTheme, NumberAlignment = _numberAlignment, RecentProjects = _recentProjects.ToList() };
+        public AppSettingsData ToData() => new AppSettingsData
+        {
+            AppTheme = _appTheme,
+            NumberAlignment = _numberAlignment,
+            RecentProjects = _recentProjects.ToList(),
+            Window = _window,
+            Tabs = _tabs.ToList(),
+            SelectedTab = _selectedTab,
+            ProjectViews = _projectViews.ToList()
+        };
 
         private void Save() => PersistenceService.Instance.SaveSettings(ToData());
     }

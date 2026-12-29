@@ -26,6 +26,64 @@ namespace FluentAllocation.Persistence.Models
 
         // the most recent first
         public List<RecentProjectData> RecentProjects { get; set; } = [];
+
+        // where the window was when it closed; null before the first close
+        public WindowData? Window { get; set; }
+
+        // the tabs open when the window closed, in their order, and which was selected
+        public List<TabData> Tabs { get; set; } = [];
+
+        public int SelectedTab { get; set; }
+
+        // how each project was looked at, the most recent first
+        public List<ProjectViewData> ProjectViews { get; set; } = [];
+    }
+
+    // the normal bounds of the window in physical pixels of the desktop, and whether it was maximized over them
+    public class WindowData
+    {
+        public int Left { get; set; }
+        public int Top { get; set; }
+        public int Right { get; set; }
+        public int Bottom { get; set; }
+        public bool IsMaximized { get; set; }
+    }
+
+    public enum TabKind
+    {
+        Start,
+        Project,
+        SourceHelp,
+        InputHelp,
+        Settings
+    }
+
+    // a tab; a project tab names its file
+    public class TabData
+    {
+        public TabKind Kind { get; set; }
+        public string? Path { get; set; }
+    }
+
+    // the view of one project: the step it was on, the view of the result and each of its tables by name
+    public class ProjectViewData
+    {
+        public string Path { get; set; } = string.Empty;
+        public int Step { get; set; }
+        public string? ResultView { get; set; }
+        public Dictionary<string, TableViewData> Tables { get; set; } = [];
+    }
+
+    // the view of a table, its columns by title: their shares of the width, which are hidden, the sort, the grouping
+    // and the groups closed
+    public class TableViewData
+    {
+        public Dictionary<string, double> Widths { get; set; } = [];
+        public List<string> Hidden { get; set; } = [];
+        public string? SortColumn { get; set; } // null while unsorted
+        public bool SortDescending { get; set; }
+        public string? GroupColumn { get; set; }
+        public List<string> Collapsed { get; set; } = [];
     }
 
     public class RecentProjectData

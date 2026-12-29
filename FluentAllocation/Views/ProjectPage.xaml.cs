@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.ComponentModel;
 using System.Linq;
 using FluentAllocation.Controls;
+using FluentAllocation.Persistence.Services;
 using FluentAllocation.Services;
 using FluentAllocation.ViewModels;
 using FluentAllocation.ViewModels.Table;
@@ -44,7 +45,7 @@ namespace FluentAllocation.Views
 
         public ProjectPage(ProjectSession session)
         {
-            ViewModel = new ProjectViewModel(session, App.FileDialogs);
+            ViewModel = new ProjectViewModel(session, App.FileDialogs, views: SettingsService.Instance);
             this.InitializeComponent();
             RunArea.Height = RunAreaHeight;
 

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
+using FluentAllocation.Persistence.Models;
 using FluentAllocation.Persistence.Services;
 using FluentAllocation.Services;
 using FluentAllocation.ViewModels;
@@ -38,6 +39,8 @@ namespace FluentAllocation.Views
         private ScrollViewer? _tabScroller;
         private FrameworkElement? _tabView;
 
+        private bool _restoring; // the saved tabs are opened again, which saves nothing until they are all there
+
 
         // === constructor ===
 
@@ -58,7 +61,7 @@ namespace FluentAllocation.Views
                 }), handledEventsToo: true);
             };
             StripFooter.SizeChanged += (_, _) => StripChanged?.Invoke();
-            AddStartTab();
+            RestoreTabs();
         }
 
 
@@ -97,7 +100,7 @@ namespace FluentAllocation.Views
         // === tabs ===
 
         // a start page on a session of its own; the tab becomes the project once one is opened there
-        private void AddStartTab()
+        private TabViewItem AddStartTab()
         {
             var session = new ProjectSession(SettingsService.Instance);
 
@@ -115,16 +118,80 @@ namespace FluentAllocation.Views
                 Tag = session,
                 UseLayoutRounding = false
             };
-            session.Opened += () => ShowProject(tab, session);
+            session.Opened += () =>
+            {
+                ShowProject(tab, session);
+                SaveTabs();
+            };
             session.Renamed += () =>
             {
                 tab.Header = session.Name;
                 ToolTipService.SetToolTip(tab, session.FilePath);
                 if (ReferenceEquals(Tabs.SelectedItem, tab)) UpdateSelectedName();
+                SaveTabs();
             };
             Tabs.TabItems.Add(tab);
             Tabs.SelectedItem = tab;
+            return tab;
         }
+
+
+        // === saved tabs ===
+
+        // the tabs of the last session, in their order and with the one selected; a project whose file is gone
+        // leaves no tab, one that does not open any more stays a start tab with the reason
+        private void RestoreTabs()
+        {
+            _restoring = true;
+            IReadOnlyList<TabData> saved = SettingsService.Instance.Tabs;
+            TabViewItem? selected = null;
+            for (int index = 0; index < saved.Count; index++)
+            {
+                TabViewItem? tab = RestoreTab(saved[index]);
+                // a selected tab that is gone hands the selection to the next one that came back
+                if (index >= SettingsService.Instance.SelectedTab && selected == null) selected = tab;
+            }
+            if (Tabs.TabItems.Count == 0) AddStartTab();
+            Tabs.SelectedItem = selected != null && Tabs.TabItems.Contains(selected) ? selected : Tabs.TabItems[^1];
+            _restoring = false;
+            SaveTabs();
+        }
+
+        private TabViewItem? RestoreTab(TabData saved)
+        {
+            switch (saved.Kind)
+            {
+                case TabKind.Project:
+                    if (saved.Path == null || !File.Exists(saved.Path)) return null;
+                    TabViewItem tab = AddStartTab();
+                    ((StartPage)((Border)tab.Content).Child).ViewModel.OpenFile(saved.Path);
+                    // a project open in a tab before closes this one and goes there
+                    return Tabs.TabItems.Contains(tab) ? tab : Tabs.SelectedItem as TabViewItem;
+                case TabKind.Start:
+                    return AddStartTab();
+                default:
+                    ShowPageTab(saved.Kind);
+                    return Tabs.SelectedItem as TabViewItem;
+            }
+        }
+
+        // written on every change, so the tabs survive a crash too
+        private void SaveTabs()
+        {
+            if (_restoring) return;
+            SettingsService.Instance.SaveTabs(Tabs.TabItems.OfType<TabViewItem>().Select(DataOf), Tabs.SelectedIndex);
+        }
+
+        private static TabData DataOf(TabViewItem tab) => tab.Tag switch
+        {
+            ProjectSession { IsOpen: true, FilePath: string path } => new TabData { Kind = TabKind.Project, Path = path },
+            SourceHelpTag => new TabData { Kind = TabKind.SourceHelp },
+            InputHelpTag => new TabData { Kind = TabKind.InputHelp },
+            SettingsTag => new TabData { Kind = TabKind.Settings },
+            _ => new TabData { Kind = TabKind.Start }
+        };
+
+        private void Tabs_TabItemsChanged(TabView sender, Windows.Foundation.Collections.IVectorChangedEventArgs args) => SaveTabs();
 
         // the project goes into the tab it was opened from; one that is open in another tab already moves there and
         // the start tab closes, so a file is never open twice
@@ -169,6 +236,7 @@ namespace FluentAllocation.Views
             UpdateSelectedName();
             StripChanged?.Invoke();
             RevealSelected();
+            SaveTabs();
         }
 
         // scrolls the strip exactly as far as it takes to show the selected tab whole, as the Files app does, and not
@@ -229,11 +297,27 @@ namespace FluentAllocation.Views
             return host;
         }
 
-        private void SourceHelp_Click(object sender, RoutedEventArgs e) => ShowPageTab(SourceHelpTag, "Source workbook", "\uE897", () => new SourceHelpPage());
+        private void SourceHelp_Click(object sender, RoutedEventArgs e) => ShowPageTab(TabKind.SourceHelp);
 
-        private void InputHelp_Click(object sender, RoutedEventArgs e) => ShowPageTab(InputHelpTag, "Input", "\uE897", () => new InputHelpPage());
+        private void InputHelp_Click(object sender, RoutedEventArgs e) => ShowPageTab(TabKind.InputHelp);
 
-        private void Settings_Click(object sender, RoutedEventArgs e) => ShowPageTab(SettingsTag, "Settings", "\uE713", () => new SettingsPage());
+        private void Settings_Click(object sender, RoutedEventArgs e) => ShowPageTab(TabKind.Settings);
+
+        private void ShowPageTab(TabKind kind)
+        {
+            switch (kind)
+            {
+                case TabKind.SourceHelp:
+                    ShowPageTab(SourceHelpTag, "Source workbook", "\uE897", () => new SourceHelpPage());
+                    break;
+                case TabKind.InputHelp:
+                    ShowPageTab(InputHelpTag, "Input", "\uE897", () => new InputHelpPage());
+                    break;
+                case TabKind.Settings:
+                    ShowPageTab(SettingsTag, "Settings", "\uE713", () => new SettingsPage());
+                    break;
+            }
+        }
 
         private void UpdateSelectedName()
         {

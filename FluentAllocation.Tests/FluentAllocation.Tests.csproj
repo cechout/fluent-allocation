@@ -18,6 +18,7 @@
     <Compile Include="..\FluentAllocation\Persistence\Models\*.cs" />
     <Compile Include="..\FluentAllocation\Persistence\Services\ProjectFile.cs" />
     <Compile Include="..\FluentAllocation\Persistence\Services\IRecentProjects.cs" />
+    <Compile Include="..\FluentAllocation\Persistence\Services\IProjectViews.cs" />
     <Compile Include="..\FluentAllocation\Services\IFileDialogService.cs" />
     <Compile Include="..\FluentAllocation\Services\ProjectSession.cs" />
     <Compile Include="..\FluentAllocation\ViewModels\TableCell.cs" />
