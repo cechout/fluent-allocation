@@ -21,6 +21,8 @@ namespace FluentAllocation.Persistence.Services
 
         private AppTheme _appTheme = AppTheme.System;
         private NumberAlignment _numberAlignment = NumberAlignment.Right;
+        private bool _templatesCollapsed;
+        private bool _recentCollapsed;
         private List<RecentProjectData> _recentProjects = [];
         private WindowData? _window;
         private List<TabData> _tabs = [];
@@ -60,6 +62,30 @@ namespace FluentAllocation.Persistence.Services
                 _numberAlignment = value;
                 Save();
                 NumberAlignmentChanged?.Invoke();
+            }
+        }
+
+        public bool TemplatesCollapsed
+        {
+            get => _templatesCollapsed;
+            set
+            {
+                if (_templatesCollapsed == value) return;
+
+                _templatesCollapsed = value;
+                Save();
+            }
+        }
+
+        public bool RecentCollapsed
+        {
+            get => _recentCollapsed;
+            set
+            {
+                if (_recentCollapsed == value) return;
+
+                _recentCollapsed = value;
+                Save();
             }
         }
 
@@ -136,6 +162,8 @@ namespace FluentAllocation.Persistence.Services
         {
             _appTheme = Enum.IsDefined(data.AppTheme) ? data.AppTheme : AppTheme.System;
             _numberAlignment = Enum.IsDefined(data.NumberAlignment) ? data.NumberAlignment : NumberAlignment.Right;
+            _templatesCollapsed = data.TemplatesCollapsed;
+            _recentCollapsed = data.RecentCollapsed;
             _recentProjects = data.RecentProjects.Where(item => !string.IsNullOrWhiteSpace(item.Path)).Take(RecentProjectLimit).ToList();
             _window = data.Window;
             _tabs = data.Tabs.Where(tab => Enum.IsDefined(tab.Kind)).ToList();
@@ -147,6 +175,8 @@ namespace FluentAllocation.Persistence.Services
         {
             AppTheme = _appTheme,
             NumberAlignment = _numberAlignment,
+            TemplatesCollapsed = _templatesCollapsed,
+            RecentCollapsed = _recentCollapsed,
             RecentProjects = _recentProjects.ToList(),
             Window = _window,
             Tabs = _tabs.ToList(),

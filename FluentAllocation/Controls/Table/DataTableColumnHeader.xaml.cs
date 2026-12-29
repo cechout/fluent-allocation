@@ -28,7 +28,16 @@ namespace FluentAllocation.Controls
             Grip.CurrentWidth = () => owner.ColumnWidth(index);
             Grip.Resize = width => owner.ResizeColumn(index, width);
             Grip.Ended = owner.EndResize;
-            Grip.Visibility = owner.CanResize(index) ? Visibility.Visible : Visibility.Collapsed;
+            Grip.Visibility = owner.CanResize(index) && !owner.LabelsOnly ? Visibility.Visible : Visibility.Collapsed;
+
+            // under the header over all groups the title is a label: in place, but with no button and no menu
+            if (owner.LabelsOnly)
+            {
+                SortButton.IsHitTestVisible = false;
+                MenuButton.Opacity = 0;
+                MenuButton.IsHitTestVisible = false;
+                AutomationProperties.SetAccessibilityView(MenuButton, Microsoft.UI.Xaml.Automation.Peers.AccessibilityView.Raw);
+            }
             // the Unloaded of an old place can arrive after the Loaded of a new one (the table moving into its expander
             // as a file opens), so subscribe at most once and drop the handler only while really not loaded
             Loaded += (_, _) =>

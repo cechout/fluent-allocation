@@ -31,6 +31,7 @@ namespace FluentAllocation.Controls
         }
 
         private const double BarHeight = 20; // the track of a bar cell; first cut
+        private static readonly TextBlock BarMeasurer = new() { FontSize = DataTable.TextSize };
 
         public void Show(TableCell? cell, TableColumn? column)
         {
@@ -101,6 +102,7 @@ namespace FluentAllocation.Controls
             Label.Visibility = isBar ? Visibility.Collapsed : Visibility.Visible;
             BarArea.Visibility = isBar ? Visibility.Visible : Visibility.Collapsed;
             BarLabel.Text = Label.Text;
+            SizeBar();
             DrawBar();
             VisualStateManager.GoToState(this, _cell?.Severity switch
             {
@@ -112,6 +114,21 @@ namespace FluentAllocation.Controls
         }
 
         private void BarTrack_SizeChanged(object sender, SizeChangedEventArgs e) => DrawBar();
+
+        private void BarArea_SizeChanged(object sender, SizeChangedEventArgs e) => SizeBar();
+
+        // the text in the room of the widest text of the column, the track its share of what is left
+        private void SizeBar()
+        {
+            if (_cell is not BarCell bar) return;
+            BarMeasurer.Text = bar.WidestText;
+            BarMeasurer.Measure(new Windows.Foundation.Size(double.PositiveInfinity, double.PositiveInfinity));
+            double label = Math.Ceiling(BarMeasurer.DesiredSize.Width);
+            BarLabelColumn.Width = new GridLength(label);
+            double room = Math.Max(0, BarArea.ActualWidth - label - BarArea.ColumnSpacing);
+            BarTrack.Width = Math.Round(room * Math.Clamp(bar.Share, 0, 1));
+            BarTrack.Visibility = BarTrack.Width >= 2 ? Visibility.Visible : Visibility.Collapsed;
+        }
 
         private void DrawBar()
         {

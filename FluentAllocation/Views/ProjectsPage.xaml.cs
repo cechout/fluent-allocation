@@ -17,7 +17,7 @@ using Windows.Storage;
 
 namespace FluentAllocation.Views
 {
-    // the tabs at the top of the window: the open projects, start pages, the help and the settings
+    // the tabs at the top of the window: the open projects, start pages and the settings
     public sealed partial class ProjectsPage : Page
     {
         // === fields ===
@@ -25,11 +25,9 @@ namespace FluentAllocation.Views
         private const string StartTitle = "Start";
         private const double CaptionGap = 40; // free strip before the caption buttons to drag the window, as in Files
 
-        private const string SourceHelpTag = "SourceHelp";
-        private const string InputHelpTag = "InputHelp";
         private const string SettingsTag = "Settings";
 
-        // the title of a help or settings page, placed like the file title of a project
+        // the title of the settings page, placed like the file title of a project
         private const string PageTitlePadding = "16,12,16,0";
         private const double PageTitleHeight = 32; // the height of the undo and redo buttons beside a file title
         private const string PageTitleMargin = "8,0,8,0";
@@ -87,12 +85,11 @@ namespace FluentAllocation.Views
                 ? strip.TransformToVisual(root).TransformPoint(new Windows.Foundation.Point(0, strip.ActualHeight)).Y
                 : 0;
 
-        // what takes clicks in the strip: the tabs with the add button, the help and the settings; the rest moves the window
+        // what takes clicks in the strip: the tabs with the add button and the settings; the rest moves the window
         public IEnumerable<FrameworkElement> StripControls()
         {
             if (Find(Tabs, "TabListView") is FrameworkElement list) yield return list;
             if (Find(Tabs, "AddButton") is FrameworkElement add) yield return add;
-            yield return HelpButton;
             yield return SettingsButton;
         }
 
@@ -185,8 +182,6 @@ namespace FluentAllocation.Views
         private static TabData DataOf(TabViewItem tab) => tab.Tag switch
         {
             ProjectSession { IsOpen: true, FilePath: string path } => new TabData { Kind = TabKind.Project, Path = path },
-            SourceHelpTag => new TabData { Kind = TabKind.SourceHelp },
-            InputHelpTag => new TabData { Kind = TabKind.InputHelp },
             SettingsTag => new TabData { Kind = TabKind.Settings },
             _ => new TabData { Kind = TabKind.Start }
         };
@@ -257,7 +252,7 @@ namespace FluentAllocation.Views
             });
         }
 
-        // the help and the settings open in a tab of their own, once; a second click moves to it
+        // the settings open in a tab of their own, once; a second click moves to it
         private void ShowPageTab(string tag, string title, string glyph, Func<UIElement> page)
         {
             TabViewItem? open = Tabs.TabItems.OfType<TabViewItem>().FirstOrDefault(item => Equals(item.Tag, tag));
@@ -297,22 +292,12 @@ namespace FluentAllocation.Views
             return host;
         }
 
-        private void SourceHelp_Click(object sender, RoutedEventArgs e) => ShowPageTab(TabKind.SourceHelp);
-
-        private void InputHelp_Click(object sender, RoutedEventArgs e) => ShowPageTab(TabKind.InputHelp);
-
         private void Settings_Click(object sender, RoutedEventArgs e) => ShowPageTab(TabKind.Settings);
 
         private void ShowPageTab(TabKind kind)
         {
             switch (kind)
             {
-                case TabKind.SourceHelp:
-                    ShowPageTab(SourceHelpTag, "Source workbook", "\uE897", () => new SourceHelpPage());
-                    break;
-                case TabKind.InputHelp:
-                    ShowPageTab(InputHelpTag, "Input", "\uE897", () => new InputHelpPage());
-                    break;
                 case TabKind.Settings:
                     ShowPageTab(SettingsTag, "Settings", "\uE713", () => new SettingsPage());
                     break;

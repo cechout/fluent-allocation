@@ -29,13 +29,13 @@ namespace FluentAllocation.Controls
             Color.FromArgb(255, 0x10, 0x89, 0x3E), // green
             Color.FromArgb(255, 0xE3, 0x00, 0x8C) // pink
         ];
-        private static readonly Color FreeSeatColor = Color.FromArgb(255, 0x7A, 0x75, 0x74); // gray
+        private static readonly Color FreeSeatColor = Color.FromArgb(255, 0xE8, 0xB0, 0x00); // yellow, set apart from the wishes and the empty track; first cut
 
 
         // === colors ===
 
         // the first choice in the accent as an accent fill has it in the theme, the later ones from the list, the
-        // drawn free seats gray
+        // drawn free seats yellow
         public static Color ColorOf(int kind, bool isDark)
         {
             if (kind == 0) return (Color)Application.Current.Resources[isDark ? "SystemAccentColorLight2" : "SystemAccentColorDark1"];

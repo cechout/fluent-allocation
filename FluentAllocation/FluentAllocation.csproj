@@ -38,6 +38,12 @@
     </Content>
   </ItemGroup>
 
+  <!-- the example projects, offered as templates on the start page; in the order they are shown -->
+  <ItemGroup>
+    <EmbeddedResource Include="..\Samples\Vacation weeks.allocation" LogicalName="Template.Vacation weeks" />
+    <EmbeddedResource Include="..\Samples\Team day workshops.allocation" LogicalName="Template.Team day workshops" />
+  </ItemGroup>
+
   <ItemGroup>
     <PackageReference Include="ClosedXML" Version="0.105.1" />
     <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />

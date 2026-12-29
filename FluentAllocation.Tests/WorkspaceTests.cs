@@ -66,6 +66,35 @@ namespace FluentAllocation.Tests
         // === start page ===
 
         [Fact]
+        public async Task ATemplateBecomesAProjectOfItsOwnAndStaysAsItWas()
+        {
+            Project template = Project.Empty with { Rules = new AllocationRules { PriorityCount = 2, OptionsPerParticipant = 1 } };
+            var start = new StartViewModel(_session, _dialogs, _recent, templates: [new ProjectTemplate("Team day", template)]);
+            Assert.Equal("Team day", start.Templates.Single().Name);
+            Assert.Equal("0 participants · 0 options · 2 wishes", start.Templates.Single().Detail);
+
+            _dialogs.Answers.Enqueue(InFolder("my day.allocation"));
+            await start.CreateFromTemplateCommand.ExecuteAsync(start.Templates[0]);
+
+            Assert.True(_session.IsOpen);
+            Assert.Equal("my day", _session.Name);
+            Assert.Equal("save Project Team day", _dialogs.Calls.Last());
+            Assert.Equal(2, _project.PriorityCount);
+            Assert.Same(template, start.Templates[0].Project);
+        }
+
+        [Fact]
+        public async Task ATemplateCalledOffCreatesNothing()
+        {
+            var start = new StartViewModel(_session, _dialogs, _recent, templates: [new ProjectTemplate("Team day", Project.Empty)]);
+
+            _dialogs.Answers.Enqueue(null);
+            await start.CreateFromTemplateCommand.ExecuteAsync(start.Templates[0]);
+
+            Assert.False(_session.IsOpen);
+        }
+
+        [Fact]
         public async Task AnImportCreatesTheProjectFileAndOpensIt()
         {
             await Import();

@@ -40,6 +40,10 @@ namespace FluentAllocation.Controls
         // the count on the right of an expander, from the number of its rows
         public Func<int, string> CountText { get; set; } = count => count.ToString();
 
+        // the header over every group, under the command bar; the titles in the groups are labels then, and a new
+        // column is named there
+        public DataTable? Header { get; set; }
+
 
         // === model ===
 
@@ -81,11 +85,17 @@ namespace FluentAllocation.Controls
             part.Table.Select(row, column);
         }
 
-        // opens the title of a column for renaming, in the first table; the tables may just have been built again
+        // opens the title of a column for renaming, in the header or the first table; the tables may just have been
+        // built again
         public void BeginRename(TableColumn column)
         {
             DispatcherQueue.TryEnqueue(() =>
             {
+                if (Header != null)
+                {
+                    Header.BeginRename(column);
+                    return;
+                }
                 if (_parts.Count == 0) return;
                 _parts[0].Expander.IsExpanded = true;
                 _parts[0].Table.BeginRename(column);
@@ -192,7 +202,7 @@ namespace FluentAllocation.Controls
 
         private void Add(string title, string description, TableGroup? group)
         {
-            var table = new DataTable();
+            var table = new DataTable { LabelsOnly = Header != null };
             table.Model = _model;
             table.Group = group;
             table.GotFocus += (_, _) => _current = table;

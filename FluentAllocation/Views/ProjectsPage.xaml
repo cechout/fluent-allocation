@@ -9,8 +9,8 @@
 
     <!--  tabs:  -->
     <!--
-        the tab strip in the title bar, 10 below the top edge; every tab holds a project, a start page, the help or
-        the settings, and a new tab starts on the start page and becomes the project opened, created or imported there
+        the tab strip in the title bar, 10 below the top edge; every tab holds a project, a start page or the settings,
+        and a new tab starts on the start page and becomes the project opened, created or imported there
     -->
     <!--  (the way the Files app builds it; stretched by hand, since the platform style sets it to the top)  -->
     <TabView
@@ -72,40 +72,34 @@
             <Border Width="4" />
         </TabView.TabStripHeader>
 
-        <!--  strip footer: help button and settings button at its right end  -->
+        <!--  strip footer: a separator and the settings button, right after the add button  -->
         <!--
-            (the free part of the strip moves the window; the gap to the caption buttons keeps the 40 the Files app
-            leaves there to drag the window)
+            (the free part of the strip after them moves the window; the gap to the caption buttons keeps the 40 the
+            Files app leaves there to drag the window)
         -->
         <TabView.TabStripFooter>
             <Grid x:Name="StripFooter">
                 <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="Auto" />
-                    <ColumnDefinition Width="Auto" />
                     <ColumnDefinition x:Name="CaptionGapColumn" Width="0" />
                 </Grid.ColumnDefinitions>
 
-                <!--  help button  -->
-                <Button
-                    x:Name="HelpButton"
-                    Grid.Column="1"
-                    AutomationProperties.Name="Help"
-                    Content="&#xE897;"
-                    Style="{StaticResource StripButtonStyle}"
-                    ToolTipService.ToolTip="Help">
-                    <Button.Flyout>
-                        <MenuFlyout Placement="BottomEdgeAlignedRight">
-                            <MenuFlyoutItem Click="SourceHelp_Click" Text="Source workbook" />
-                            <MenuFlyoutItem Click="InputHelp_Click" Text="Input" />
-                        </MenuFlyout>
-                    </Button.Flyout>
-                </Button>
+                <!--  separator: the line between the tabs, centered on the 24 high buttons that sit 3 above the foot  -->
+                <!--  (right against the add button and the settings button, with no gap)  -->
+                <Border
+                    Width="1"
+                    Height="16"
+                    Margin="0,0,0,7"
+                    VerticalAlignment="Bottom"
+                    Background="{ThemeResource TabViewItemSeparator}" />
 
                 <!--  settings button  -->
                 <Button
                     x:Name="SettingsButton"
-                    Grid.Column="2"
+                    Grid.Column="1"
+                    Margin="0,0,0,3"
                     AutomationProperties.Name="Settings"
                     Click="Settings_Click"
                     Content="&#xE713;"

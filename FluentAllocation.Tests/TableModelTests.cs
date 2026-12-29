@@ -145,6 +145,20 @@ namespace FluentAllocation.Tests
         }
 
         [Fact]
+        public void RowsTickedInOneGoAreCountedOnce()
+        {
+            TableModel table = Table();
+            int counted = 0;
+            table.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(TableModel.CheckedText)) counted++; };
+
+            table.SetChecked(table.VisibleRows.Select(row => (row, true)));
+
+            Assert.Equal(1, counted);
+            Assert.True(table.AllChecked);
+            Assert.Equal($"{table.VisibleRows.Count} selected", table.CheckedText);
+        }
+
+        [Fact]
         public void TheNextProblemWrapsRoundInBothDirections()
         {
             TableModel table = Table();

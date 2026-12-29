@@ -150,7 +150,7 @@ namespace FluentAllocation
         // === title bar ===
 
         // the whole strip down to its foot moves the window, as in the Files app, except where it takes clicks: the tabs,
-        // the add button, the help and the settings; set by hand rather than through SetTitleBar, which left the
+        // the add button and the settings; set by hand rather than through SetTitleBar, which left the
         // caption region empty here (read back from InputNonClientPointerSource, cause not found)
         private void SetDragRegion()
         {
