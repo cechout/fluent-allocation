@@ -28,6 +28,10 @@ namespace FluentAllocation.Controls
             if (Line is not ReasonLine line) return;
             NumberText.Text = line.Number;
             NumberText.Visibility = line.Number.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
+
+            // without a number the title takes its place, or the column gap would still push it in
+            Grid.SetColumn(TitleText, line.Number.Length > 0 ? 1 : 0);
+            Grid.SetColumnSpan(TitleText, line.Number.Length > 0 ? 1 : 2);
             TitleText.Text = line.Title;
             ToolTipService.SetToolTip(this, line.Text);
             AutomationProperties.SetName(this, line.Text);

@@ -25,6 +25,7 @@
             x:Name="NumberText"
             VerticalAlignment="Center"
             FontSize="12"
+            Typography.NumeralAlignment="Tabular"
             Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
         <TextBlock
             x:Name="TitleText"
