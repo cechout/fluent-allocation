@@ -1,5 +1,6 @@
 using System;
 using System.Threading.Tasks;
+using FluentAllocation.Controls;
 using FluentAllocation.Persistence.Services;
 using FluentAllocation.Services;
 using FluentAllocation.ViewModels;
@@ -86,7 +87,7 @@ namespace FluentAllocation.Views
                 await loaded.Task;
             }
 
-            var dialog = new ImportDialog(import) { XamlRoot = this.XamlRoot };
+            var dialog = new ImportDialog(import) { XamlRoot = this.XamlRoot, RequestedTheme = DialogTheme.For(this.XamlRoot) };
             return await dialog.ShowAsync() == ContentDialogResult.Primary;
         }
     }
