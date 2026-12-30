@@ -619,7 +619,6 @@
                         Text="Demand" />
                     <controls:ChoiceBar
                         Title="Seats needed"
-                        Info="{x:Bind views:InfoTexts.SeatsNeeded}"
                         Overflow="{x:Bind ViewModel.OptionTable.SeatOverflow, Mode=OneWay}"
                         Parts="{x:Bind ViewModel.OptionTable.SeatParts, Mode=OneWay}"
                         TotalText="{x:Bind ViewModel.OptionTable.SeatsNeededText, Mode=OneWay}" />
@@ -659,13 +658,8 @@
                         Text="Allocation" />
                     <toolkit:SettingsCard
                         Description="How many options every participant gets"
+                        Header="Options per Participant"
                         HeaderIcon="{ui:FontIcon Glyph=&#xE716;}">
-                        <toolkit:SettingsCard.Header>
-                            <info:InfoPopupControl
-                                Title="Options per Participant"
-                                Description="{x:Bind views:InfoTexts.OptionsPerParticipant}"
-                                PlacementMode="Above" />
-                        </toolkit:SettingsCard.Header>
                         <NumberBox
                             x:Name="OptionsPerParticipantBox"
                             MinWidth="150"
@@ -710,20 +704,15 @@
                             OnContent="On" />
                     </toolkit:SettingsCard>
 
-                    <!--  wishes: how many of the priorities count, from the first  -->
+                    <!--  priorities: how many of them count, from the first  -->
                     <TextBlock
                         Margin="4,12,0,8"
                         Style="{StaticResource BodyStrongTextBlockStyle}"
-                        Text="Wishes" />
+                        Text="Priorities" />
                     <toolkit:SettingsCard
-                        Description="Only the first wishes of every participant take part in the lottery"
+                        Description="Only the first priorities of every participant take part in the lottery"
+                        Header="Priorities That Count"
                         HeaderIcon="{ui:FontIcon Glyph=&#xE9D5;}">
-                        <toolkit:SettingsCard.Header>
-                            <info:InfoPopupControl
-                                Title="Wishes That Count"
-                                Description="{x:Bind views:InfoTexts.WishesThatCount}"
-                                PlacementMode="Above" />
-                        </toolkit:SettingsCard.Header>
                         <StackPanel Orientation="Horizontal" Spacing="12">
                             <TextBlock
                                 MinWidth="48"
@@ -734,7 +723,7 @@
                             <Slider
                                 Width="150"
                                 VerticalAlignment="Center"
-                                AutomationProperties.Name="Wishes that count"
+                                AutomationProperties.Name="Priorities that count"
                                 IsEnabled="{x:Bind ViewModel.HasPriorities, Mode=OneWay}"
                                 Maximum="{x:Bind ViewModel.PriorityCount, Mode=OneWay}"
                                 Minimum="1"
