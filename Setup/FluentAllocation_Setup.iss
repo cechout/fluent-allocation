@@ -8,6 +8,9 @@
 #endif
 #define MyAppPublisher "Daniel Čech"
 #define MyAppExeName "FluentAllocation.exe"
+; the file type of a project; one ProgID, removed again on uninstall
+#define ProjectExtension ".allocation"
+#define ProjectProgId "FluentAllocation.Project"
 ; must stay in sync with PublishDir in FluentAllocation/Properties/PublishProfiles/win-x64.pubxml
 #define PublishDir "..\FluentAllocation\bin\x64\Release\net10.0-windows10.0.19041.0\publish\win-x64"
 
@@ -37,6 +40,8 @@ OutputBaseFilename=FluentAllocation_Installer
 SetupIconFile=..\FluentAllocation\Assets\Icon\Icon.ico
 SolidCompression=yes
 WizardStyle=modern dynamic
+; tells Explorer about the file type below, so project files show the app icon at once
+ChangesAssociations=yes
 
 [Languages]
 Name: "english"; MessagesFile: "compiler:Default.isl"
@@ -48,6 +53,16 @@ Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{
 ; Excludes keeps a local portable marker and its Persistence folder out, so no installed build writes into
 ; Program Files
 Source: "{#PublishDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs; Excludes: "\portable.txt,\Persistence"
+
+[Registry]
+; a project file opens in the app: Explorer starts it with the path, and a running app takes it over as a tab; the
+; extension only points to the ProgID, so another app that owns it keeps it and the app is offered under Open with
+Root: HKA; Subkey: "Software\Classes\{#ProjectExtension}\OpenWithProgids"; ValueType: string; ValueName: "{#ProjectProgId}"; ValueData: ""; Flags: uninsdeletevalue
+Root: HKA; Subkey: "Software\Classes\{#ProjectExtension}"; ValueType: string; ValueName: ""; ValueData: "{#ProjectProgId}"; Flags: uninsdeletevalue createvalueifdoesntexist
+Root: HKA; Subkey: "Software\Classes\{#ProjectProgId}"; ValueType: string; ValueName: ""; ValueData: "Fluent Allocation Project"; Flags: uninsdeletekey
+Root: HKA; Subkey: "Software\Classes\{#ProjectProgId}\DefaultIcon"; ValueType: string; ValueName: ""; ValueData: "{app}\{#MyAppExeName},0"
+Root: HKA; Subkey: "Software\Classes\{#ProjectProgId}\shell\open\command"; ValueType: string; ValueName: ""; ValueData: """{app}\{#MyAppExeName}"" ""%1"""
+Root: HKA; Subkey: "Software\Classes\Applications\{#MyAppExeName}\SupportedTypes"; ValueType: string; ValueName: "{#ProjectExtension}"; ValueData: ""; Flags: uninsdeletekey
 
 [Icons]
 Name: "{autoprograms}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"
