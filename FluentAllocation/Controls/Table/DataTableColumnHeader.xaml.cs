@@ -104,8 +104,11 @@ namespace FluentAllocation.Controls
             MenuButton.Margin = right && !overlays ? new Thickness(4, 0, 0, 0) : new Thickness(0, 0, 4, 0);
             double gap = shown && !overlays ? 0 : 4; // the two buttons touch, each 4 in from its outer edge
             SortButton.Margin = right ? new Thickness(gap, 0, 4, 0) : new Thickness(4, 0, gap, 0);
+            // under the menu button the arrow keeps its room, so the title does not slide under the button
             bool sorted = Column.SortDirection != TableSortDirection.None;
-            SortIcon.Visibility = sorted && !(shown && overlays) ? Visibility.Visible : Visibility.Collapsed;
+            bool underMenu = shown && overlays;
+            SortIcon.Visibility = sorted || underMenu ? Visibility.Visible : Visibility.Collapsed;
+            SortIcon.Opacity = underMenu ? 0 : 1;
         }
 
         private void Header_PointerEntered(object sender, PointerRoutedEventArgs e)
