@@ -77,6 +77,7 @@ namespace FluentAllocation.Controls
         private bool _selecting; // the pointer is down on the rows
         private bool _rowDrag; // the press ticks rows; it ends with no cell marked
         private bool _clickClears; // a press on the marked cell takes its mark away, if it stays a click
+        private bool _freshDrag; // a plain press keeps the ticks; only once it drags over rows does it tick them fresh
         private int _pressRow = -1;
         private int _pressColumn = -1;
         private int _dragFrom = -1; // the row the ticked block reaches from
@@ -482,37 +483,18 @@ namespace FluentAllocation.Controls
             _root = null;
         }
 
-        // a press beside the rows takes the mark away; a plain one on the empty space of the scroll area the table sits
-        // in drops the ticks too, as a click on empty space does in File Explorer; anything else keeps them: a
-        // button, a tab or a step, the title bar, a pane beside the table (so Delete still has its rows)
+        // a press beside the rows takes the mark away and keeps the ticks; only the box over the check column drops
+        // them all at once
         private void Root_PointerPressed(object sender, PointerRoutedEventArgs e)
         {
             if (!IsPrimaryPress(e)) return;
-            bool onControl = false;
-            bool inScope = false;
-            ScrollViewer? scope = TickScope();
             for (DependencyObject? element = e.OriginalSource as DependencyObject; element != null; element = VisualTreeHelper.GetParent(element))
             {
                 if (ReferenceEquals(element, Body)) return;
-                inScope |= scope != null && ReferenceEquals(element, scope);
-                onControl |= element is ButtonBase or TextBox or ComboBox or AutoSuggestBox or ScrollBar or Thumb or ColumnResizeGrip or DataTable
-                    or SelectorItem or ItemContainer or ToggleSwitch or RangeBase or NumberBox;
             }
-            if (inScope && !onControl && !IsDown(VirtualKey.Shift) && !IsDown(VirtualKey.Control)) ClearTicks();
             if (!_editing && !HasCurrent) return;
             CommitEdit(refocus: false); // the press gave the focus to what it hit
             ClearCurrent();
-        }
-
-        // the scroll area of the step the table is shown in, inside its page; none for the header over the groups, whose
-        // first scroll viewer up the tree is the one around the whole window (title bar and window buttons included)
-        private ScrollViewer? TickScope()
-        {
-            for (DependencyObject? element = VisualTreeHelper.GetParent(this); element != null && element is not Page; element = VisualTreeHelper.GetParent(element))
-            {
-                if (element is ScrollViewer viewer) return viewer;
-            }
-            return null;
         }
 
         // only the left button of a mouse marks and ticks; the middle and the right one leave the ticks as they are
@@ -570,13 +552,14 @@ namespace FluentAllocation.Controls
                 return;
             }
 
-            // a plain press drops the ticks and marks the cell; it becomes a drag over rows once it leaves the cell
-            ClearTicks();
+            // a plain press marks the cell and keeps the ticks; it becomes a drag over rows once it leaves the cell,
+            // which drops them and ticks the rows it passes
             _rowAnchor = RowAt(row);
             _clickClears = !wasEditing && HasCurrent && Range.IsSingleCell && _row == row && _column == column;
             MoveTo(row, column);
             BeginRowDrag(row, inverts: false);
             _rowDrag = false;
+            _freshDrag = true;
         }
 
         // the box of a row ticks it alone and makes it the anchor; with Shift it ticks from the anchor, as a click does
@@ -600,6 +583,7 @@ namespace FluentAllocation.Controls
         private void BeginRowDrag(int from, bool inverts)
         {
             _rowDrag = true;
+            _freshDrag = false;
             _dragFrom = from;
             _dragTop = _dragBottom = -1;
             _dragInverts = inverts;
@@ -687,6 +671,11 @@ namespace FluentAllocation.Controls
                 if (row == _pressRow && column == _pressColumn) return;
                 _rowDrag = true;
                 ClearCurrent();
+                if (_freshDrag)
+                {
+                    ClearTicks();
+                    _dragBefore = [];
+                }
             }
             TickRows(row);
         }
@@ -762,15 +751,16 @@ namespace FluentAllocation.Controls
             e.Handled = true;
         }
 
+        // some ticked go to none, none to all, all to none
         private void AllCheck_Click(object sender, RoutedEventArgs e)
         {
             if (_model == null) return;
             if (_group == null)
             {
-                _model.CheckAll(_model.AllChecked != true);
+                _model.CheckAll(_model.AllChecked == false);
                 return;
             }
-            bool value = _group.Rows.Any(row => !row.IsChecked);
+            bool value = !_group.Rows.Any(row => row.IsChecked);
             foreach (TableRow row in _group.Rows) row.IsChecked = value;
             UpdateAllCheck();
         }
@@ -826,7 +816,7 @@ namespace FluentAllocation.Controls
         // typing on a cell replaces its text, the way a spreadsheet does
         private void DataTable_CharacterReceived(UIElement sender, CharacterReceivedRoutedEventArgs args)
         {
-            if (_editing || !HasCurrent || _model!.IsReadOnly || _model.VisibleColumns[_column].IsReadOnly || char.IsControl(args.Character) || args.Character == ' ' || IsDown(VirtualKey.Control)) return;
+            if (_editing || !HasCurrent || !CanEdit(_model!.VisibleColumns[_column]) || char.IsControl(args.Character) || args.Character == ' ' || IsDown(VirtualKey.Control)) return;
             BeginEdit(args.Character.ToString());
             args.Handled = true;
         }
@@ -989,7 +979,7 @@ namespace FluentAllocation.Controls
         // typed starts it with that text instead of the text of the cell
         private void BeginEdit(string? typed)
         {
-            if (!HasCurrent || _model == null || _model.IsReadOnly || _model.VisibleColumns[_column].IsReadOnly) return;
+            if (!HasCurrent || _model == null || !CanEdit(_model.VisibleColumns[_column])) return;
             CommitEdit();
             MoveTo(_row, _column);
 
@@ -1015,10 +1005,13 @@ namespace FluentAllocation.Controls
             if (editor == ChoiceEditor)
             {
                 // a cell that names no option shows its text greyed until something is picked
-                List<string> items = [NoChoice, .. column.Choices];
+                List<TableChoice> items = [new TableChoice(NoChoice), .. column.ChoicesFor?.Invoke(RowAt(_row)) ?? column.Choices.Select(choice => new TableChoice(choice))];
                 ChoiceEditor.ItemsSource = items;
                 ChoiceEditor.SelectedIndex = ChoiceIndex(items, typed, _editedCell.Text);
                 ChoiceEditor.PlaceholderText = ChoiceEditor.SelectedIndex < 0 ? _editedCell.Text : string.Empty;
+                // only its list shows: every close takes the pick, so the box itself is never needed, and drawn it
+                // flashed over the cell with the old text for a frame as the list closed
+                ChoiceEditor.Opacity = 0;
                 ChoiceEditor.Focus(FocusState.Programmatic);
                 ChoiceEditor.IsDropDownOpen = true;
                 return;
@@ -1034,17 +1027,20 @@ namespace FluentAllocation.Controls
             else box.SelectAll();
         }
 
-        // the item to start on: the first option that begins with the typed letter, else the option of the cell, none
-        // for an empty cell, and no item for a text that names no option
-        private static int ChoiceIndex(List<string> items, string? typed, string current)
+        // a typed column of an editable table, or a column edited in a table otherwise only looked at
+        private bool CanEdit(TableColumn column) => _model != null && !column.IsReadOnly && (!_model.IsReadOnly || column.IsEditable);
+
+        // the item to start on: the first option that can be picked and begins with the typed letter, else the option of
+        // the cell, none for an empty cell, and no item for a text that names no option
+        private static int ChoiceIndex(List<TableChoice> items, string? typed, string current)
         {
             if (typed != null)
             {
-                int match = items.FindIndex(1, item => item.StartsWith(typed, StringComparison.CurrentCultureIgnoreCase));
+                int match = items.FindIndex(1, item => item.IsEnabled && item.Text.StartsWith(typed, StringComparison.CurrentCultureIgnoreCase));
                 if (match > 0) return match;
             }
             if (current.Trim().Length == 0) return 0;
-            return items.FindIndex(1, item => string.Equals(item, current.Trim(), StringComparison.CurrentCultureIgnoreCase));
+            return items.FindIndex(1, item => string.Equals(item.Text, current.Trim(), StringComparison.CurrentCultureIgnoreCase));
         }
 
         // a choice editor with nothing picked keeps the text of the cell
@@ -1052,7 +1048,7 @@ namespace FluentAllocation.Controls
         {
             if (!_editing) return;
             string? text = ChoiceEditor.Visibility == Visibility.Visible
-                ? ChoiceEditor.SelectedItem is string chosen ? (chosen == NoChoice ? string.Empty : chosen) : null
+                ? ChoiceEditor.SelectedItem is TableChoice chosen ? (chosen.Text == NoChoice ? string.Empty : chosen.Text) : null
                 : NumberEditor.Visibility == Visibility.Visible
                     ? (FindTextBox(NumberEditor)?.Text ?? NumberEditor.Text)
                     : TextEditor.Text;
@@ -1118,6 +1114,14 @@ namespace FluentAllocation.Controls
             if (_editing) CommitEdit();
         }
 
+        // a pick in the open list is taken at once, so the box does not stay over the cell, its old and new text
+        // crossing, for as long as the list takes to close (a quarter second, seen in a frame run); the box changes
+        // its selection only when a pick is committed, a click or Enter, never while the arrows walk the list
+        private void ChoiceEditor_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            if (_editing && ChoiceEditor.IsDropDownOpen) CommitEdit();
+        }
+
         private static bool IsWithin(DependencyObject element, DependencyObject parent)
         {
             for (DependencyObject? current = element; current != null; current = VisualTreeHelper.GetParent(current))
@@ -1132,6 +1136,7 @@ namespace FluentAllocation.Controls
         // set from code, and it took the room of the number in a narrow cell (checked in a run)
         // fix: cap its width at 0 (Width, MinWidth and MaxWidth; the states only touch Visibility), once its template
         // exists, which for a box just shown is after its first layout
+
         private void HideDeleteButton(TextBox box)
         {
             box.ApplyTemplate();

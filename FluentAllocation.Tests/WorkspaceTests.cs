@@ -268,10 +268,73 @@ namespace FluentAllocation.Tests
             Assert.Equal(new[] { "1st", "Free seat" }, _project.Result.ParticipantTable.Rows.Select(row => row.Cells[4].Text).Order());
             Assert.Equal(new[] { "1", "2" }, _project.Result.ParticipantTable.Rows.Select(row => row.Cells[5].Text).Order());
 
+            // the free seat is marked like one set by hand: its glyph and fill in the cell, a box of its own beside it
+            TableRow drawn = _project.Result.ParticipantTable.Rows.Single(row => row.Cells[4].Text == "Free seat");
+            Assert.Equal(ResultViewModel.FreeSeatGlyph, drawn.Cells[3].Glyph);
+            Assert.Equal(CellSeverity.Drawn, drawn.Cells[3].Severity);
+            _project.Result.ParticipantTable.SetChecked(_project.Result.ParticipantTable.Rows.Select(row => (row, row == drawn)));
+            Assert.Contains(Assert.Single(_project.Result.Reasons).Lines, line => line.Kind == ReasonKind.FreeSeat && line.Title == "Music");
+
             BarCell art = Assert.IsType<BarCell>(_project.Result.OptionTable.Rows[0].Cells[3]);
             Assert.Equal("1 / 1", art.Text);
             Assert.Equal(new ChoicePart("1st choice", 1, 0), art.Parts[0]);
             Assert.Equal(new ResultTile("Free seats", "0", "of 2"), _project.Result.Tiles[3]);
+        }
+
+        // the one left without is given Music in their option cell: marked, warned (never wished), counted, saved,
+        // undone, full for the other one, and kept by a new run that is told so
+        [Fact]
+        public async Task AParticipantMovedByHandIsMarkedSavedAndKept()
+        {
+            await Import();
+            await _project.AllocateCommand.ExecuteAsync(null);
+            TableRow loser = Assert.Single(_project.Result.ParticipantTable.Rows, row => row.IsChecked);
+            int loserId = int.Parse(loser.Cells[0].Text);
+
+            loser.Cells[3].Text = "Music";
+
+            TableRow moved = _project.Result.ParticipantTable.Rows.Single(row => row.Cells[0].Text == loserId.ToString());
+            Assert.Equal("Music", moved.Cells[3].Text);
+            Assert.Equal(ResultViewModel.PencilGlyph, moved.Cells[3].Glyph);
+            Assert.Equal(CellSeverity.Marked, moved.Cells[3].Severity);
+            Assert.Equal("By hand", moved.Cells[4].Text);
+            Assert.Equal(new ResultTile("Changed by hand", "1", "of 2"), _project.Result.Tiles[4]);
+            Assert.Equal(new[] { 2 }, Saved(InFolder("staff.allocation")).Result!.ByHand[loserId]);
+
+            // the details: an orange box for the option set by hand, and Music in the options view lists them so
+            _project.Result.ParticipantTable.SetChecked([(moved, true)]);
+            Assert.Contains(Assert.Single(_project.Result.Reasons).Lines, line => line.Kind == ReasonKind.ByHand && line.Title == "Music");
+            _project.Result.View = ResultView.Options;
+            _project.Result.OptionTable.SetChecked([(_project.Result.OptionTable.Rows[1], true)]);
+            ParticipantReasons takers = Assert.Single(_project.Result.Reasons);
+            Assert.Equal("Music", takers.Name);
+            Assert.Equal(ReasonKind.ByHand, Assert.Single(takers.Lines).Kind);
+            _project.Result.View = ResultView.Participants;
+
+            _project.UndoCommand.Execute(null);
+            Assert.Empty(Saved(InFolder("staff.allocation")).Result!.ByHand);
+            _project.RedoCommand.Execute(null);
+
+            // Music is full now: listed for the other one with how full it is, but not to be picked, and typed in it
+            // puts their option back
+            TableRow winner = _project.Result.ParticipantTable.Rows.Single(row => row.Cells[0].Text != loserId.ToString());
+            string before = winner.Cells[3].Text;
+            TableColumn allocated = _project.Result.ParticipantTable.Columns.Single(column => column.CellIndex == 3);
+            TableChoice music = allocated.ChoicesFor!(winner).Single(choice => choice.Text == "Music");
+            Assert.Equal(new TableChoice("Music", "1 / 1", IsEnabled: false), music);
+            Assert.Contains(allocated.ChoicesFor!(winner), choice => choice.Text == before && choice.IsEnabled);
+            winner.Cells[3].Text = "Music";
+            winner = _project.Result.ParticipantTable.Rows.Single(row => row.Cells[0].Text != loserId.ToString());
+            Assert.Equal(before, winner.Cells[3].Text);
+            Assert.Empty(Saved(InFolder("staff.allocation")).Result!.SetByHand(int.Parse(winner.Cells[0].Text)));
+
+            // the loser kept by the next run
+            _project.AskKeepByHand = count => Task.FromResult(count == 1 ? KeepByHand.Keep : KeepByHand.Cancel);
+            await _project.AllocateCommand.ExecuteAsync(null);
+
+            Project saved = Saved(InFolder("staff.allocation"));
+            Assert.Equal(new[] { 2 }, saved.Result!.Assignments[loserId]);
+            Assert.Equal(new[] { 2 }, saved.Result.SetByHand(loserId));
         }
 
         // the result grouped by an attribute groups the export the same way, and the file keeps it
@@ -281,10 +344,17 @@ namespace FluentAllocation.Tests
             await Import();
             await _project.AllocateCommand.ExecuteAsync(null);
 
-            _project.Result.ParticipantTable.GroupColumn = _project.Result.GroupColumns.Single();
+            _project.Result.ParticipantTable.GroupColumn = _project.Result.GroupColumns.Single(column => column.Header == "Team");
 
             Assert.Equal("Team", ProjectFile.Load(InFolder("staff.allocation")).Project.GroupAttribute);
             Assert.Equal(2, _project.Result.ParticipantTable.Groups.Count);
+
+            // grouped by the option: one group per option, kept through an edit, and the file keeps the attribute
+            TableColumn allocated = _project.Result.GroupColumns.Single(column => column.Header == "Allocated");
+            _project.Result.ParticipantTable.GroupColumn = allocated;
+            Assert.Equal("Team", ProjectFile.Load(InFolder("staff.allocation")).Project.GroupAttribute);
+            _project.Result.ParticipantTable.Rows[0].Cells[3].Text = string.Empty;
+            Assert.Equal("Allocated", _project.Result.ParticipantTable.GroupColumn?.Header);
         }
 
         // without free seats the one who lost Art is left without: ticked at once, with the reasons beside
@@ -340,7 +410,7 @@ namespace FluentAllocation.Tests
             await Import();
             _project.FillFreeSeats = true;
             await _project.AllocateCommand.ExecuteAsync(null);
-            _project.Result.ParticipantTable.GroupColumn = _project.Result.GroupColumns.Single();
+            _project.Result.ParticipantTable.GroupColumn = _project.Result.GroupColumns.Single(column => column.Header == "Team");
 
             _dialogs.Answers.Enqueue(InFolder("result.xlsx"));
             await _project.ExportWorkbookCommand.ExecuteAsync(null);

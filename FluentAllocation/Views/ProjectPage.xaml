@@ -11,6 +11,9 @@
 
     <Page.Resources>
         <ResourceDictionary>
+            <!--  an icon only toggle in a bar whose labels sit at the right; the platform keeps the room of a label  -->
+            <x:Double x:Key="IconToggleWidth">42</x:Double>
+
             <!--  the value tiles over the result, built in code: a card with the name, the value and its unit  -->
             <!--  (the brushes as theme resources in styles, so they follow the theme of the page)  -->
             <Style x:Key="TileStyle" TargetType="Border">
@@ -213,10 +216,19 @@
                         HorizontalAlignment="Left"
                         DefaultLabelPosition="Right"
                         IsDynamicOverflowEnabled="False">
+                        <!--  (an accent button, under trial)  -->
                         <AppBarButton
                             Click="AddParticipant_Click"
                             Icon="Add"
-                            Label="Add row" />
+                            Label="Add row">
+                            <AppBarButton.Resources>
+                                <ResourceDictionary>
+                                    <ResourceDictionary.MergedDictionaries>
+                                        <ResourceDictionary Source="ms-appx:///Views/AccentAppBarButton.xaml" />
+                                    </ResourceDictionary.MergedDictionaries>
+                                </ResourceDictionary>
+                            </AppBarButton.Resources>
+                        </AppBarButton>
                         <AppBarSeparator />
                         <AppBarButton
                             Click="AddPriority_Click"
@@ -404,10 +416,19 @@
                         HorizontalAlignment="Left"
                         DefaultLabelPosition="Right"
                         IsDynamicOverflowEnabled="False">
+                        <!--  (an accent button, under trial)  -->
                         <AppBarButton
                             Click="AddOption_Click"
                             Icon="Add"
-                            Label="Add row" />
+                            Label="Add row">
+                            <AppBarButton.Resources>
+                                <ResourceDictionary>
+                                    <ResourceDictionary.MergedDictionaries>
+                                        <ResourceDictionary Source="ms-appx:///Views/AccentAppBarButton.xaml" />
+                                    </ResourceDictionary.MergedDictionaries>
+                                </ResourceDictionary>
+                            </AppBarButton.Resources>
+                        </AppBarButton>
                         <AppBarSeparator />
                         <!--  (the flyout chevron set from code, as on the participants)  -->
                         <AppBarButton
@@ -848,15 +869,73 @@
                         HorizontalAlignment="Left"
                         DefaultLabelPosition="Right"
                         IsDynamicOverflowEnabled="False">
-                        <!--  (every button opens a menu; the flyout chevron set from code, as on the participants)  -->
-                        <AppBarButton
-                            x:Name="ResultViewButton"
-                            Label="{x:Bind ViewModel.Result.ViewLabel, Mode=OneWay}"
-                            ToolTipService.ToolTip="Show where every participant landed, or how every option filled">
-                            <AppBarButton.Icon>
-                                <FontIcon Glyph="&#xE8FD;" />
-                            </AppBarButton.Icon>
-                        </AppBarButton>
+                        <!--  (the view: participants or options, one always on, and the details beside either)  -->
+                        <!--  (under trial: the view as a segmented control as high as the bar buttons, each segment 42 wide)  -->
+                        <!--  (4 to the box of the details toggle: 2 of its own and the 2 the toggle keeps in its button)  -->
+                        <AppBarElementContainer Margin="0,0,2,0" VerticalAlignment="Center">
+                            <toolkit:Segmented
+                                x:Name="ResultViewSegmented"
+                                VerticalAlignment="Center"
+                                AutomationProperties.Name="View"
+                                SelectionChanged="ResultViewSegmented_SelectionChanged">
+                                <toolkit:SegmentedItem
+                                    Width="{StaticResource IconToggleWidth}"
+                                    AutomationProperties.Name="Participants"
+                                    ToolTipService.ToolTip="Participants: show where every participant landed">
+                                    <toolkit:SegmentedItem.Icon>
+                                        <FontIcon Glyph="&#xE716;" />
+                                    </toolkit:SegmentedItem.Icon>
+                                </toolkit:SegmentedItem>
+                                <toolkit:SegmentedItem
+                                    Width="{StaticResource IconToggleWidth}"
+                                    AutomationProperties.Name="Options"
+                                    ToolTipService.ToolTip="Options: show how every option filled">
+                                    <toolkit:SegmentedItem.Icon>
+                                        <FontIcon Glyph="&#xE8FD;" />
+                                    </toolkit:SegmentedItem.Icon>
+                                </toolkit:SegmentedItem>
+                            </toolkit:Segmented>
+                        </AppBarElementContainer>
+                        <!--
+                            the view as two toggles, icons only and 42 wide, kept while the segmented control is tried:
+                            <AppBarToggleButton
+                                x:Name="ParticipantViewToggle"
+                                Width="{StaticResource IconToggleWidth}"
+                                LabelPosition="Collapsed"
+                                Click="ParticipantView_Click"
+                                IsChecked="{x:Bind ViewModel.Result.IsParticipantView, Mode=OneWay}"
+                                Label="Participants"
+                                ToolTipService.ToolTip="Participants: show where every participant landed">
+                                <AppBarToggleButton.Icon>
+                                    <FontIcon Glyph="&#xE716;" />
+                                </AppBarToggleButton.Icon>
+                            </AppBarToggleButton>
+                            <AppBarToggleButton
+                                x:Name="OptionViewToggle"
+                                Width="{StaticResource IconToggleWidth}"
+                                LabelPosition="Collapsed"
+                                Click="OptionView_Click"
+                                IsChecked="{x:Bind ViewModel.Result.IsOptionView, Mode=OneWay}"
+                                Label="Options"
+                                ToolTipService.ToolTip="Options: show how every option filled">
+                                <AppBarToggleButton.Icon>
+                                    <FontIcon Glyph="&#xE8FD;" />
+                                </AppBarToggleButton.Icon>
+                            </AppBarToggleButton>
+                        -->
+                        <AppBarToggleButton
+                            x:Name="DetailsToggle"
+                            Width="{StaticResource IconToggleWidth}"
+                            IsChecked="{x:Bind ViewModel.Result.ShowsReasons, Mode=TwoWay}"
+                            Label="Details"
+                            LabelPosition="Collapsed"
+                            ToolTipService.ToolTip="Details: show beside the table why the ticked participants got what they got, or who got the ticked options">
+                            <AppBarToggleButton.Icon>
+                                <FontIcon Glyph="&#xE90D;" />
+                            </AppBarToggleButton.Icon>
+                        </AppBarToggleButton>
+                        <AppBarSeparator />
+                        <!--  (the menus: the flyout chevron set from code, as on the participants)  -->
                         <AppBarButton
                             x:Name="ResultGroupButton"
                             Label="Group by: None"
@@ -866,7 +945,6 @@
                                 <FontIcon Glyph="&#xF168;" />
                             </AppBarButton.Icon>
                         </AppBarButton>
-                        <AppBarSeparator />
                         <AppBarButton
                             x:Name="ExportButton"
                             IsEnabled="{x:Bind ViewModel.HasResult, Mode=OneWay}"
@@ -876,16 +954,6 @@
                                 <FontIcon Glyph="&#xEDE1;" />
                             </AppBarButton.Icon>
                         </AppBarButton>
-                        <AppBarSeparator Visibility="{x:Bind ViewModel.Result.IsParticipantView, Mode=OneWay}" />
-                        <AppBarToggleButton
-                            IsChecked="{x:Bind ViewModel.Result.ShowsReasons, Mode=TwoWay}"
-                            Label="Reasons"
-                            ToolTipService.ToolTip="Show beside the table why the ticked participants got what they got"
-                            Visibility="{x:Bind ViewModel.Result.IsParticipantView, Mode=OneWay}">
-                            <AppBarToggleButton.Icon>
-                                <FontIcon Glyph="&#xE90D;" />
-                            </AppBarToggleButton.Icon>
-                        </AppBarToggleButton>
                     </CommandBar>
                     <AutoSuggestBox
                         x:Name="ResultParticipantSearch"
@@ -1004,8 +1072,7 @@
                         VerticalAlignment="Center"
                         Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                         Style="{StaticResource CaptionTextBlockStyle}"
-                        Text="{x:Bind ViewModel.Result.ParticipantTable.CheckedText, Mode=OneWay}"
-                        Visibility="{x:Bind ViewModel.Result.IsParticipantView, Mode=OneWay}" />
+                        Text="{x:Bind ResultChecked(ViewModel.Result.IsParticipantView, ViewModel.Result.ParticipantTable.CheckedText, ViewModel.Result.OptionTable.CheckedText), Mode=OneWay}" />
 
                     <!--  how the run drew, and a flat button that copies its seed and shows a check for a moment  -->
                     <StackPanel
@@ -1035,19 +1102,19 @@
                         </Button>
                     </StackPanel>
 
+                    <!--  (the problems at the far right)  -->
                     <CommandBar
                         Grid.Column="3"
                         VerticalAlignment="Center"
                         DefaultLabelPosition="Right"
-                        IsDynamicOverflowEnabled="False"
-                        Visibility="{x:Bind ViewModel.Result.IsParticipantView, Mode=OneWay}">
+                        IsDynamicOverflowEnabled="False">
                         <AppBarButton
                             Click="SelectProblems_Click"
                             IsEnabled="{x:Bind ViewModel.Result.HasProblems, Mode=OneWay}"
                             Label="Select problems"
-                            ToolTipService.ToolTip="Tick every participant who got fewer options than they need">
+                            ToolTipService.ToolTip="Tick every row with a problem: a participant short of options or set to an option they never wished, an option past its capacity">
                             <AppBarButton.Icon>
-                                <FontIcon Glyph="&#xE7BA;" />
+                                <FontIcon Glyph="&#xEA52;" />
                             </AppBarButton.Icon>
                         </AppBarButton>
                     </CommandBar>
@@ -1055,7 +1122,7 @@
             </Border>
 
 
-            <!--  reasons: why every ticked participant got what they got, beside the table  -->
+            <!--  details: why every ticked participant got what they got, or who got every ticked option, beside the table  -->
             <!--  (as the info panel of a detail page: a line on its left, the page padding inside; width in code)  -->
             <Border
                 x:Name="ReasonsPane"
@@ -1064,10 +1131,10 @@
                 Grid.Column="1"
                 BorderBrush="{ThemeResource ControlStrokeColorSecondaryBrush}"
                 BorderThickness="1,0,0,0"
-                Visibility="{x:Bind ReasonsVisibility(ViewModel.HasResult, ViewModel.Result.IsParticipantView, ViewModel.Result.ShowsReasons), Mode=OneWay}">
+                Visibility="{x:Bind ReasonsVisibility(ViewModel.HasResult, ViewModel.Result.ShowsReasons), Mode=OneWay}">
                 <ScrollViewer VerticalScrollBarVisibility="Auto" VerticalScrollMode="Auto">
                     <StackPanel Margin="16" Spacing="24">
-                        <TextBlock Style="{ThemeResource BodyStrongTextBlockStyle}" Text="Reasons" />
+                        <TextBlock Style="{ThemeResource BodyStrongTextBlockStyle}" Text="Details" />
                         <TextBlock
                             Foreground="{ThemeResource TextFillColorTertiaryBrush}"
                             Text="{x:Bind ViewModel.Result.ReasonsHint, Mode=OneWay}"
@@ -1080,7 +1147,7 @@
                             <ItemsRepeater.ItemTemplate>
                                 <DataTemplate x:DataType="vm:ParticipantReasons">
                                     <StackPanel Spacing="8">
-                                        <!--  who: the name, the Id and the lottery number  -->
+                                        <!--  who or what: the name, the Id and the lottery number or the seats  -->
                                         <StackPanel Spacing="2">
                                             <TextBlock
                                                 Style="{ThemeResource BodyStrongTextBlockStyle}"
@@ -1092,7 +1159,10 @@
                                                 Text="{x:Bind Meta}"
                                                 TextWrapping="Wrap" />
                                         </StackPanel>
-                                        <!--  why: every wish as a box like a cell of the table, green when given, red when missed  -->
+                                        <!--
+                                            why: every wish as a box like a cell of the table, green when given, red when
+                                            missed, orange with a pencil for an option set by hand; for an option, who got it
+                                        -->
                                         <ItemsRepeater ItemsSource="{x:Bind Lines}">
                                             <ItemsRepeater.Layout>
                                                 <StackLayout Spacing="4" />
@@ -1122,7 +1192,7 @@
                 Width="9"
                 Margin="-4,0,0,0"
                 HorizontalAlignment="Left"
-                Visibility="{x:Bind ReasonsVisibility(ViewModel.HasResult, ViewModel.Result.IsParticipantView, ViewModel.Result.ShowsReasons), Mode=OneWay}" />
+                Visibility="{x:Bind ReasonsVisibility(ViewModel.HasResult, ViewModel.Result.ShowsReasons), Mode=OneWay}" />
         </Grid>
     </Grid>
 </Page>

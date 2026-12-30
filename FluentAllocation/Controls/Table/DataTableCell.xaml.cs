@@ -14,6 +14,8 @@ namespace FluentAllocation.Controls
     // one cell of a DataTable row; reused for another cell when its row is recycled, so it follows its cell by hand
     public sealed partial class DataTableCell : UserControl
     {
+        private const double GlyphRoom = 18; // a 12 glyph and 6 to the text; first cut
+
         private TableCell? _cell;
         private bool _pointerOver;
         private bool _pressed;
@@ -24,6 +26,7 @@ namespace FluentAllocation.Controls
             InitializeComponent();
             Label.Margin = new Thickness(DataTable.TextInset, 0, DataTable.TextInset, 0);
             Label.FontSize = DataTable.TextSize;
+            EmptyLabel.FontSize = DataTable.TextSize;
             BarArea.Margin = Label.Margin;
             BarLabel.FontSize = DataTable.TextSize;
             BarTrack.Height = BarHeight;
@@ -40,6 +43,7 @@ namespace FluentAllocation.Controls
         {
             bool right = column?.IsNumber == true && SettingsService.Instance.NumberAlignment == NumberAlignment.Right;
             Label.HorizontalAlignment = right ? HorizontalAlignment.Right : HorizontalAlignment.Left;
+            EmptyLabel.HorizontalAlignment = Label.HorizontalAlignment;
             VisualStateManager.GoToState(this, column?.IsReadOnly == true ? "Counted" : "Typed", false);
 
             if (ReferenceEquals(cell, _cell)) return;
@@ -101,8 +105,15 @@ namespace FluentAllocation.Controls
         private void Update()
         {
             Label.Text = _cell?.Text ?? string.Empty;
+            bool glyph = _cell?.Glyph != null;
+            LeadGlyph.Glyph = _cell?.Glyph ?? string.Empty;
+            LeadGlyph.Visibility = glyph ? Visibility.Visible : Visibility.Collapsed;
+            LeadGlyph.Margin = new Thickness(DataTable.TextInset, 0, 0, 0);
+            Label.Margin = new Thickness(DataTable.TextInset + (glyph ? GlyphRoom : 0), 0, DataTable.TextInset, 0);
             bool isBar = _cell is BarCell;
             Label.Visibility = isBar ? Visibility.Collapsed : Visibility.Visible;
+            EmptyLabel.Margin = Label.Margin;
+            EmptyLabel.Visibility = !isBar && _cell != null && Label.Text.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
             BarArea.Visibility = isBar ? Visibility.Visible : Visibility.Collapsed;
             BarLabel.Text = Label.Text;
             SizeBar();
@@ -111,6 +122,8 @@ namespace FluentAllocation.Controls
             {
                 CellSeverity.Error => "Error",
                 CellSeverity.Warning => "Warning",
+                CellSeverity.Marked => "SetApart",
+                CellSeverity.Drawn => "FreeSeat",
                 _ => "NoProblem"
             }, false);
             UpdateToolTip();

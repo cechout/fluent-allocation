@@ -4,10 +4,14 @@
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:local="using:FluentAllocation.Controls"
+    xmlns:table="using:FluentAllocation.ViewModels.Table"
     IsTabStop="True"
     UseSystemFocusVisuals="False">
 
     <UserControl.Resources>
+        <!--  first cut: between an item of the choice editor and its detail  -->
+        <x:Double x:Key="ChoiceDetailGap">24</x:Double>
+
         <!--  group line: before a column that starts a group, through header and rows  -->
         <DataTemplate x:Key="GroupLineTemplate">
             <Rectangle
@@ -109,15 +113,37 @@
                         Visibility="Collapsed" />
 
                     <!--  choice editor  -->
-                    <!--  (the options and none, nothing else to type)  -->
-                    <ComboBox
+                    <!--  (the options and none, nothing else to type; a detail on the right of an item, how full it is)  -->
+                    <local:ChoiceComboBox
                         x:Name="ChoiceEditor"
                         MinWidth="0"
                         MinHeight="0"
                         DropDownClosed="ChoiceEditor_DropDownClosed"
                         LostFocus="Editor_LostFocus"
+                        SelectionChanged="ChoiceEditor_SelectionChanged"
                         PreviewKeyDown="Editor_PreviewKeyDown"
-                        Visibility="Collapsed" />
+                        Visibility="Collapsed">
+                        <local:ChoiceComboBox.ItemContainerStyle>
+                            <Style BasedOn="{StaticResource DefaultComboBoxItemStyle}" TargetType="ComboBoxItem">
+                                <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                            </Style>
+                        </local:ChoiceComboBox.ItemContainerStyle>
+                        <local:ChoiceComboBox.ItemTemplate>
+                            <DataTemplate x:DataType="table:TableChoice">
+                                <Grid ColumnSpacing="{StaticResource ChoiceDetailGap}">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="{x:Bind Text}" TextTrimming="CharacterEllipsis" />
+                                    <TextBlock
+                                        Grid.Column="1"
+                                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                        Text="{x:Bind Detail}" />
+                                </Grid>
+                            </DataTemplate>
+                        </local:ChoiceComboBox.ItemTemplate>
+                    </local:ChoiceComboBox>
 
                     <!--  number editor  -->
                     <!--  (typed, or stepped with its buttons and the arrow keys)  -->

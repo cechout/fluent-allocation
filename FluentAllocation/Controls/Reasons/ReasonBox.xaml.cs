@@ -15,6 +15,7 @@ namespace FluentAllocation.Controls
         {
             InitializeComponent();
             Loaded += (_, _) => Update();
+            ActualThemeChanged += (_, _) => Update();
         }
 
         public ReasonLine? Line
@@ -29,12 +30,19 @@ namespace FluentAllocation.Controls
             NumberText.Text = line.Number;
             NumberText.Visibility = line.Number.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
 
-            // without a number the title takes its place, or the column gap would still push it in
-            Grid.SetColumn(TitleText, line.Number.Length > 0 ? 1 : 0);
-            Grid.SetColumnSpan(TitleText, line.Number.Length > 0 ? 1 : 2);
+            // without a number (or the glyph of one set by hand or drawn as a free seat) the title takes its place, or the
+            // column gap would still push it in
+            bool glyph = line.Kind is ReasonKind.ByHand or ReasonKind.FreeSeat;
+            HandIcon.Glyph = line.Kind == ReasonKind.FreeSeat ? ViewModels.ResultViewModel.FreeSeatGlyph : ViewModels.ResultViewModel.PencilGlyph;
+            bool lead = line.Number.Length > 0 || glyph;
+            Grid.SetColumn(TitleText, lead ? 1 : 0);
+            Grid.SetColumnSpan(TitleText, lead ? 1 : 2);
             TitleText.Text = line.Title;
             ToolTipService.SetToolTip(this, line.Text);
             AutomationProperties.SetName(this, line.Text);
+            // a choice in the area fill of its part of the choice bar, so the colors read the same
+            if (line.Kind == ReasonKind.Chosen) Box.Background = ChoiceBarParts.AreaBrush(line.Choice, ActualTheme == ElementTheme.Dark);
+            else Box.ClearValue(Panel.BackgroundProperty);
             VisualStateManager.GoToState(this, line.Kind.ToString(), false);
         }
     }

@@ -11,9 +11,11 @@
         (both buttons are subtle with the platform radius, 4 in from the header edges and touching, the text 12 in
         like the cells; the right edge is where the column is dragged wider, without a line; the menu button shows
         only while the pointer is in the header, its menu is open or the column is filtered, and the title takes the
-        whole width otherwise)
+        whole width otherwise; in a number column whose numbers stand right, the title stands right and the two
+        buttons change sides, from code)
     -->
     <Grid
+        x:Name="Columns"
         Background="Transparent"
         PointerEntered="Header_PointerEntered"
         PointerExited="Header_PointerExited">

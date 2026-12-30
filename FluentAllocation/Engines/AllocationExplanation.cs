@@ -10,12 +10,16 @@ namespace FluentAllocation.Engines
     {
         Granted, // the wish or a free seat was given
         Missed, // full, or not drawn
-        Unused // not needed any more
+        Unused, // not needed any more
+        ByHand, // an option set by hand
+        FreeSeat, // an option drawn as a free seat
+        Chosen // who got an option, in the color of the choice it was for them
     }
 
     // one line of why: the wish ("1st Week 30") and what came of it ("full"), with the number of the wish and its
     // title on their own for a box per wish
-    public sealed record ReasonLine(string Label, string Status, string Number, string Title, ReasonKind Kind)
+    // (Choice is the kind of choice a Chosen line was: the rank of the wish, or a free seat)
+    public sealed record ReasonLine(string Label, string Status, string Number, string Title, ReasonKind Kind, int Choice = 0)
     {
         public string Text => $"{Label}: {Status}";
     }
@@ -35,13 +39,13 @@ namespace FluentAllocation.Engines
             AllocationResult again;
             try
             {
-                again = AllocationEngine.Allocate(input, rules, new Random(seed));
+                again = AllocationEngine.Allocate(input, rules, new Random(seed), saved.Pinned);
             }
             catch (Exception exception) when (exception is KeyNotFoundException or InvalidOperationException)
             {
                 return null; // a priority to an option that is gone
             }
-            return Same(ProjectResult.From(again, seed), saved) ? again : null;
+            return Same(ProjectResult.From(again, seed, saved.Pinned), saved) ? again : null;
         }
 
         // one line per wish that counts, in their order ("1st Week 30: full"), then the free seats drawn and what is
@@ -69,14 +73,11 @@ namespace FluentAllocation.Engines
             return lines;
         }
 
-        // how much a participant got against what they need: "1/1", "0/2", with the free seats drawn ("1/1, Week 30
-        // as a free seat")
+        // how much a participant got against what they need: "1/1", "0/2"; a free seat shows as a box of its own
         public static string Summary(Participant participant, AllocationResult run, int needed)
         {
             int got = run.Assignments[participant].Count;
-            string text = $"{got.ToString(CultureInfo.CurrentCulture)}/{Math.Max(needed, got).ToString(CultureInfo.CurrentCulture)}";
-            List<string> free = [.. run.Record.Where(entry => entry.Participant == participant && entry.Outcome == DrawOutcome.FreeSeat).Select(entry => entry.Option.Name.Text)];
-            return free.Count == 0 ? text : $"{text}, {string.Join(", ", free)} as a free seat";
+            return $"{got.ToString(CultureInfo.CurrentCulture)}/{Math.Max(needed, got).ToString(CultureInfo.CurrentCulture)}";
         }
 
         // the record as a table for the exports: one row per step, numbers as numbers, an empty cell where a column

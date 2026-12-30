@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.ComponentModel;
 using System.Linq;
 using System.Numerics;
+using System.Threading.Tasks;
 using FluentAllocation.Controls;
 using FluentAllocation.Persistence.Services;
 using FluentAllocation.Services;
@@ -91,7 +92,7 @@ namespace FluentAllocation.Views
             MenuButton(ParticipantColumnsButton, menu => FillColumns(menu, ViewModel.ParticipantTable.Table));
             MenuButton(GroupButton, FillGroup);
             MenuButton(OptionColumnsButton, menu => FillColumns(menu, ViewModel.OptionTable.Table));
-            MenuButton(ResultViewButton, FillResultView);
+            ViewModel.AskKeepByHand = AskKeepByHandAsync;
             MenuButton(ResultGroupButton, FillResultGroup);
             MenuButton(ExportButton, FillExport);
 
@@ -117,7 +118,10 @@ namespace FluentAllocation.Views
             ViewModel.Result.PropertyChanged += (_, e) =>
             {
                 if (e.PropertyName == nameof(ResultViewModel.Tiles)) ShowTiles();
+                if (e.PropertyName == nameof(ResultViewModel.View)) ShowResultView();
             };
+            DetailsToggle.SizeChanged += (_, _) => ShowResultView();
+            ShowResultView();
             ViewModel.OptionTable.PropertyChanged += (_, e) =>
             {
                 if (e.PropertyName == nameof(OptionTableViewModel.Crowded)) ShowCrowded();
@@ -147,9 +151,11 @@ namespace FluentAllocation.Views
 
         public bool Both(bool first, bool second) => first && second;
 
-        public Visibility ReasonsVisibility(bool hasResult, bool isParticipantView, bool shows) => hasResult && isParticipantView && shows ? Visibility.Visible : Visibility.Collapsed;
+        public Visibility ReasonsVisibility(bool hasResult, bool shows) => hasResult && shows ? Visibility.Visible : Visibility.Collapsed;
 
         public string ResultStatus(bool participants, string participantStatus, string optionStatus) => participants ? participantStatus : optionStatus;
+
+        public string ResultChecked(bool participants, string participantChecked, string optionChecked) => participants ? participantChecked : optionChecked;
 
 
         // === renaming ===
@@ -274,6 +280,29 @@ namespace FluentAllocation.Views
 
         private void SelectProblems_Click(object sender, RoutedEventArgs e) => ViewModel.Result.SelectProblems();
 
+        // a new run while options are set by hand: keep them for the draw, draw them again, or run nothing
+        private async Task<KeepByHand> AskKeepByHandAsync(int count)
+        {
+            var dialog = new ContentDialog
+            {
+                XamlRoot = XamlRoot,
+                Title = count == 1 ? "Keep the change by hand?" : $"Keep the {count} changes by hand?",
+                Content = count == 1
+                    ? "One participant has an option set by hand. Keep reserves it before the lottery draws the others; Discard draws them again like everyone else."
+                    : $"{count} participants have options set by hand. Keep reserves them before the lottery draws the others; Discard draws them again like everyone else.",
+                PrimaryButtonText = "Keep",
+                SecondaryButtonText = "Discard",
+                CloseButtonText = "Cancel",
+                DefaultButton = ContentDialogButton.Primary
+            };
+            return await dialog.ShowAsync() switch
+            {
+                ContentDialogResult.Primary => KeepByHand.Keep,
+                ContentDialogResult.Secondary => KeepByHand.Discard,
+                _ => KeepByHand.Cancel
+            };
+        }
+
         // a narrower window takes the reasons down with it, never past half the step
         private void ResultPanel_SizeChanged(object sender, SizeChangedEventArgs e) => ReasonsPane.Width = ClampReasons(ReasonsPane.Width);
 
@@ -393,16 +422,49 @@ namespace FluentAllocation.Views
 
         // === result ===
 
-        // the view menu: the participants or the options
-        private void FillResultView(MenuFlyout menu)
+        // the participants or the options, one segment for each; the segments as high as the bar buttons beside them
+        private void ResultViewSegmented_SelectionChanged(object sender, SelectionChangedEventArgs e)
         {
-            foreach ((ResultView view, string text) in new[] { (ResultView.Participants, "Participants"), (ResultView.Options, "Options") })
+            if (ResultViewSegmented.SelectedIndex >= 0) ViewModel.Result.View = ResultViewSegmented.SelectedIndex == 1 ? ResultView.Options : ResultView.Participants;
+        }
+
+        private void ShowResultView()
+        {
+            ResultViewSegmented.SelectedIndex = ViewModel.Result.View == ResultView.Options ? 1 : 0;
+            // the box a bar toggle shows is its inner border, 6 in from the top and the bottom of the button
+            if (FindNamed(DetailsToggle, "AppBarToggleButtonInnerBorder") is not FrameworkElement { ActualHeight: > 0 } box) return;
+            ResultViewSegmented.Height = box.ActualHeight;
+            FillSegments(ResultViewSegmented, box.ActualHeight);
+        }
+
+        // --- workaround: segments that do not fill their control ---
+        // the toolkit Segmented sizes each segment to its content and draws its hover 3 in from the segment
+        // (CommunityToolkit.WinUI.Controls.Segmented 8.3, SegmentedItem.xaml, PART_Hover and its margin converter),
+        // so in a control taller than the content the selection and the hover leave a strip of the track free; each
+        // segment takes the whole inner height and its hover the whole segment
+        private static void FillSegments(CommunityToolkit.WinUI.Controls.Segmented segmented, double height)
+        {
+            foreach (CommunityToolkit.WinUI.Controls.SegmentedItem item in segmented.Items.OfType<CommunityToolkit.WinUI.Controls.SegmentedItem>())
             {
-                var item = new RadioMenuFlyoutItem { Text = text, GroupName = "ResultView", IsChecked = ViewModel.Result.View == view };
-                item.Click += (_, _) => ViewModel.Result.View = view;
-                menu.Items.Add(item);
+                item.Height = height; // the segments lie over the frame of the track, not inside it
+                if (FindNamed(item, "PART_Hover") is FrameworkElement hover) hover.Margin = new Thickness(0);
+                else item.Loaded += (_, _) => { if (FindNamed(item, "PART_Hover") is FrameworkElement late) late.Margin = new Thickness(0); };
             }
         }
+
+        // the view as two toggles, kept while the segmented control is tried (their Click handlers):
+        //
+        // private void ParticipantView_Click(object sender, RoutedEventArgs e)
+        // {
+        //     ViewModel.Result.View = ResultView.Participants;
+        //     ParticipantViewToggle.IsChecked = true;
+        // }
+        //
+        // private void OptionView_Click(object sender, RoutedEventArgs e)
+        // {
+        //     ViewModel.Result.View = ResultView.Options;
+        //     OptionViewToggle.IsChecked = true;
+        // }
 
         // the group menu of the result: none, or one of the attributes
         private void FillResultGroup(MenuFlyout menu)
@@ -573,13 +635,92 @@ namespace FluentAllocation.Views
             _menus[button] = menu;
             button.Click += (_, _) =>
             {
-                if (button.Flyout == null) menu.ShowAt(button, new FlyoutShowOptions { Placement = FlyoutPlacementMode.BottomEdgeAlignedLeft });
+                if (button.Flyout != null) return;
+                menu.ShowAt(button, new FlyoutShowOptions { Placement = FlyoutPlacementMode.BottomEdgeAlignedLeft });
             };
-            button.Loaded += (_, _) =>
+            // a button collapsed when it loads has no template yet, so the chevron is shown again once it shows
+            void ShowChevron()
             {
                 if (button.Flyout == null && FindNamed(button, "SubItemChevronPanel") is UIElement chevron) chevron.Visibility = Visibility.Visible;
-            };
+            }
+            button.Loaded += (_, _) => ShowChevron();
+            button.RegisterPropertyChangedCallback(VisibilityProperty, (_, _) => DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, ShowChevron));
         }
+
+        // --- revisit: a combo box list under a bar button ---
+        // tried 2026-12-29 for View and Group by and taken back, kept to come back to: in the bar the button opened
+        // the list of a combo box laid exactly over it and hidden (Opacity 0; its list still shows), with the picked
+        // item over the button; MenuButton took a Func<ButtonList> and its Click called OpenList before the menu, and
+        // the boxes were kept in a Dictionary<AppBarButton, ComboBox> _lists
+        //
+        // // the items of the list a bar button opens, the one picked now, and what picking one does
+        // private sealed record ButtonList(IReadOnlyList<string> Items, int Selected, Action<int> Pick);
+        //
+        // // opens the list of a combo box laid exactly over the button and hidden, so only its list shows, over the
+        // // button with the picked item on it, as a combo box opens; false where the bar does not sit in a grid
+        // private bool OpenList(AppBarButton button, ButtonList list)
+        // {
+        //     if (FindAncestor<CommandBar>(button) is not { Parent: Grid host }) return false;
+        //     if (!_lists.TryGetValue(button, out ComboBox? box))
+        //     {
+        //         box = new ComboBox
+        //         {
+        //             Opacity = 0,
+        //             IsHitTestVisible = false,
+        //             IsTabStop = false,
+        //             MinWidth = 0,
+        //             HorizontalAlignment = HorizontalAlignment.Left,
+        //             VerticalAlignment = VerticalAlignment.Top
+        //         };
+        //         box.DropDownClosed += (_, _) => button.Focus(FocusState.Programmatic);
+        //         Grid.SetRowSpan(box, Math.Max(1, host.RowDefinitions.Count));
+        //         Grid.SetColumnSpan(box, Math.Max(1, host.ColumnDefinitions.Count));
+        //         host.Children.Add(box);
+        //         _lists[button] = box;
+        //     }
+        //
+        //     // filled fresh, the pick handled only once the list is up
+        //     AutomationProperties.SetName(box, button.Label);
+        //     box.SelectionChanged -= List_SelectionChanged;
+        //     box.ItemsSource = list.Items;
+        //     box.SelectedIndex = list.Selected;
+        //     box.Tag = list;
+        //     box.SelectionChanged += List_SelectionChanged;
+        //
+        //     Windows.Foundation.Point at = button.TransformToVisual(host).TransformPoint(default);
+        //     box.Margin = new Thickness(at.X - host.Padding.Left, at.Y - host.Padding.Top, 0, 0);
+        //     box.Width = button.ActualWidth;
+        //     box.Height = button.ActualHeight;
+        //     box.UpdateLayout();
+        //     box.Focus(FocusState.Programmatic);
+        //     box.IsDropDownOpen = true;
+        //     return true;
+        // }
+        //
+        // private static void List_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        // {
+        //     if (sender is ComboBox { Tag: ButtonList list, SelectedIndex: >= 0 and var index }) list.Pick(index);
+        // }
+        //
+        // private ButtonList ResultViewList() => new(["Participants", "Options"], ViewModel.Result.View == ResultView.Options ? 1 : 0,
+        //     index => ViewModel.Result.View = index == 1 ? ResultView.Options : ResultView.Participants);
+        //
+        // // none, then the columns a table may be grouped by
+        // private static ButtonList GroupList(TableModel table, IEnumerable<TableColumn> columns)
+        // {
+        //     List<TableColumn?> choices = [null, .. columns];
+        //     return new([.. choices.Select(column => column?.Header ?? "None")], Math.Max(0, choices.IndexOf(table.GroupColumn)),
+        //         index => table.GroupColumn = choices[index]);
+        // }
+        //
+        // private static T? FindAncestor<T>(DependencyObject element) where T : DependencyObject
+        // {
+        //     for (DependencyObject? current = element; current != null; current = VisualTreeHelper.GetParent(current))
+        //     {
+        //         if (current is T found) return found;
+        //     }
+        //     return null;
+        // }
 
         // a menu button hands its menu over as its Flyout before it goes into the "more" menu, where the platform
         // opens a Flyout as a sub menu on hover; it only does so for a button that has one when it is added

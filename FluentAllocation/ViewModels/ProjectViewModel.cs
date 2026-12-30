@@ -27,6 +27,14 @@ namespace FluentAllocation.ViewModels
     // every edit and every setting is written to the project file the moment it changes, and can be undone
     //
     // the run goes to the thread pool, so the window keeps responding during a large one
+    // what a new run does with the options set by hand
+    public enum KeepByHand
+    {
+        Keep, // reserved before the draw
+        Discard, // drawn again like the rest
+        Cancel // no run
+    }
+
     public partial class ProjectViewModel : ObservableObject
     {
         // === fields ===
@@ -63,6 +71,7 @@ namespace FluentAllocation.ViewModels
             {
                 if (e.PropertyName == nameof(TableModel.GroupColumn)) SaveGroup();
             };
+            Result.OptionEdited += SetOption;
 
             foreach ((string _, TableModel table) in ViewTables) table.ViewChanged += SaveView;
             Result.PropertyChanged += (_, e) =>
@@ -353,15 +362,25 @@ namespace FluentAllocation.ViewModels
                 return;
             }
 
+            // options set by hand are kept for the draw, or dropped, as the user says; no answer runs nothing
+            IReadOnlyDictionary<int, IReadOnlyList<int>>? pinned = null;
+            IReadOnlyDictionary<int, IReadOnlyList<int>> handSet = project.Result?.HandSet() ?? new Dictionary<int, IReadOnlyList<int>>();
+            if (handSet.Count > 0)
+            {
+                KeepByHand answer = AskKeepByHand == null ? KeepByHand.Keep : await AskKeepByHand(handSet.Count);
+                if (answer == KeepByHand.Cancel) return;
+                if (answer == KeepByHand.Keep) pinned = handSet;
+            }
+
             State = RunState.Running;
             try
             {
                 int seed = project.FixedSeed ?? _newSeed();
                 var random = new Random(seed);
                 AllocationInput input = project.Data.ToInput();
-                AllocationResult result = await Task.Run(() => AllocationEngine.Allocate(input, project.Rules, random));
+                AllocationResult result = await Task.Run(() => AllocationEngine.Allocate(input, project.Rules, random, pinned));
 
-                _session.Update(current => current with { Result = ProjectResult.From(result, seed) });
+                _session.Update(current => current with { Result = ProjectResult.From(result, seed, pinned) });
                 if (!UseFixedSeed)
                 {
                     _followingCount = true; // a seed that is off follows the last run, so switching it on repeats that
@@ -381,6 +400,35 @@ namespace FluentAllocation.ViewModels
                 // nothing the engine knows to explain; the raw message is still more than nothing
                 Fail($"Something unexpected went wrong: {exception.Message}");
             }
+        }
+
+        private string? _optionGroup; // the option column the result is grouped by, for this session
+
+        // asks whether a new run keeps the options set by hand for that many participants; none keeps them
+        public Func<int, Task<KeepByHand>>? AskKeepByHand { get; set; }
+
+        // one option cell of a participant in the result, typed or picked; an option they have in another place
+        // puts the cell back
+        private void SetOption(int participant, int place, int? option)
+        {
+            ProjectResult? saved = _session.Project?.Result;
+            if (saved == null) return;
+            List<int> current = [.. saved.Current(participant)];
+            bool unchanged = place < current.Count ? current[place] == option : option == null;
+            bool twice = option is int id && current.Where((_, index) => index != place).Contains(id);
+            if (unchanged || twice)
+            {
+                ShowResult(keepView: true);
+                return;
+            }
+            if (place < current.Count)
+            {
+                if (option is int given) current[place] = given;
+                else current.RemoveAt(place);
+            }
+            else if (option is int added) current.Add(added);
+            Try(() => _session.Update(project => project with { Result = project.Result!.WithHand(new Dictionary<int, IReadOnlyList<int>> { [participant] = current }) }));
+            ShowResult(keepView: true);
         }
 
         // a click on the error brings the allocate button back
@@ -467,17 +515,21 @@ namespace FluentAllocation.ViewModels
             bool loading = _loading;
             _loading = true;
             Result.Show(project, keepView, freshRun);
-            Result.ParticipantTable.GroupColumn = Result.GroupColumns.FirstOrDefault(column => column.Header == project?.GroupAttribute);
+            Result.ParticipantTable.GroupColumn = Result.GroupColumns.FirstOrDefault(column => column.Header == (_optionGroup ?? project?.GroupAttribute));
             _loading = loading;
             HasResult = Result.HasResult;
         }
 
-        // the result grouped by another attribute: the export groups by it too
+        // the result grouped by another attribute: the export groups by it too; grouped by an option column it is kept
+        // for this session only, and the export keeps its attribute (its options sheet already lists every option)
         private void SaveGroup()
         {
             if (_loading || _session.Project is not Project project) return;
 
-            string? attribute = Result.ParticipantTable.GroupColumn?.Header;
+            TableColumn? group = Result.ParticipantTable.GroupColumn;
+            _optionGroup = Result.IsOptionColumn(group) ? group!.Header : null;
+            if (_optionGroup != null) return;
+            string? attribute = group?.Header;
             if (attribute != project.GroupAttribute) Save(current => current with { GroupAttribute = attribute });
         }
 
@@ -598,9 +650,11 @@ namespace FluentAllocation.ViewModels
             string? path = await _fileDialogs.PickToSaveAsync(kind, $"{_session.Name} result");
             if (path == null) return;
 
-            // the run again with its seed, which carries the record of its draws, as long as it comes out as stored
+            // the run again with its seed, which carries the record of its draws, as long as it comes out as stored;
+            // the options set by hand over it
             AllocationInput input = project.Data.ToInput();
-            AllocationResult result = AllocationExplanation.Reproduce(input, project.Rules, project.Result) ?? project.Result.For(input);
+            AllocationResult drawn = AllocationExplanation.Reproduce(input, project.Rules, project.Result) ?? project.Result.Drawn(input);
+            AllocationResult result = project.Result.WithHandOver(drawn, input, project.Rules.OptionsPerParticipant);
 
             // as many option columns as the result fills, even when the setting changed after the run
             int optionColumns = Math.Max(project.Rules.OptionsPerParticipant, result.Assignments.Values.Select(given => given.Count).DefaultIfEmpty(0).Max());

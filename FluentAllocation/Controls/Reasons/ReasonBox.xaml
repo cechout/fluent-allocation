@@ -5,7 +5,11 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     IsTabStop="False">
 
-    <!--  one wish of a participant as a box of a table cell: the number and the title, what came of it as the fill  -->
+    <UserControl.Resources>
+        <x:Double x:Key="ReasonLeadWidth">12</x:Double>
+    </UserControl.Resources>
+
+    <!--  one wish of a participant as a box of a table cell: the number (or a glyph) and the title, what came of it as the fill  -->
     <!--
         (28 high with the platform radius and the text 8 in, as the problem fill of a cell; it reaches out by 8, so
         its text stands on the content line like the name above it)
@@ -17,16 +21,25 @@
         Padding="8,0,8,0"
         CornerRadius="{ThemeResource ControlCornerRadius}"
         ColumnSpacing="8">
+        <!--  (the lead column at least as wide as a glyph, number and glyph centered in it, so every title starts on one line)  -->
         <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="Auto" />
+            <ColumnDefinition Width="Auto" MinWidth="{StaticResource ReasonLeadWidth}" />
             <ColumnDefinition Width="*" />
         </Grid.ColumnDefinitions>
         <TextBlock
             x:Name="NumberText"
+            HorizontalAlignment="Center"
             VerticalAlignment="Center"
             FontSize="12"
             Typography.NumeralAlignment="Tabular"
             Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+        <FontIcon
+            x:Name="HandIcon"
+            HorizontalAlignment="Center"
+            VerticalAlignment="Center"
+            FontSize="12"
+            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+            Visibility="Collapsed" />
         <TextBlock
             x:Name="TitleText"
             Grid.Column="1"
@@ -47,6 +60,22 @@
                         <Setter Target="Box.Background" Value="{ThemeResource SystemFillColorCriticalBackgroundBrush}" />
                     </VisualState.Setters>
                 </VisualState>
+                <!--  set by hand: the by hand fill, the pencil in place of the number  -->
+                <VisualState x:Name="ByHand">
+                    <VisualState.Setters>
+                        <Setter Target="Box.Background" Value="{ThemeResource ByHandFillBrush}" />
+                        <Setter Target="HandIcon.Visibility" Value="Visible" />
+                    </VisualState.Setters>
+                </VisualState>
+                <!--  drawn as a free seat: the free seat fill, its glyph in place of the number  -->
+                <VisualState x:Name="FreeSeat">
+                    <VisualState.Setters>
+                        <Setter Target="Box.Background" Value="{ThemeResource FreeSeatFillBrush}" />
+                        <Setter Target="HandIcon.Visibility" Value="Visible" />
+                    </VisualState.Setters>
+                </VisualState>
+                <!--  who got an option: the fill of their choice, from code  -->
+                <VisualState x:Name="Chosen" />
                 <!--  not needed any more: no fill, the title secondary  -->
                 <VisualState x:Name="Unused">
                     <VisualState.Setters>

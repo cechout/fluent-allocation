@@ -9,12 +9,15 @@ namespace FluentAllocation.Engines
     //
     // only the first WishesThatCount wishes of a participant count; whoever still lacks options at the end is
     // unallocated
+    //
+    // pinned participants (options set by hand that a new run keeps) have their options before anything is drawn and
+    // take part in nothing; they still get a lottery number, so the others draw as without them
     public static class AllocationEngine
     {
         // random is handed in, so a test can seed it
-        public static AllocationResult Allocate(AllocationInput input, AllocationRules rules, Random random)
+        public static AllocationResult Allocate(AllocationInput input, AllocationRules rules, Random random, IReadOnlyDictionary<int, IReadOnlyList<int>>? pinned = null)
         {
-            var run = new Run(input, rules);
+            var run = new Run(input, rules, pinned);
             IReadOnlyList<Participant> order;
             Dictionary<Participant, int>? lotteryNumbers = null;
 
@@ -32,7 +35,7 @@ namespace FluentAllocation.Engines
 
             if (rules.FillFreeSeats) run.FillFreeSeats(order, random);
 
-            List<Participant> unallocated = input.Participants.Where(run.StillNeeds).ToList();
+            List<Participant> unallocated = input.Participants.Where(run.IsShort).ToList();
 
             return new AllocationResult(
                 run.Assignments.ToDictionary(pair => pair.Key, pair => (IReadOnlyList<Option>)pair.Value),
@@ -51,20 +54,36 @@ namespace FluentAllocation.Engines
             private readonly Dictionary<Option, int> _seatsLeft;
             private readonly Dictionary<int, Option> _optionsById;
 
-            public Run(AllocationInput input, AllocationRules rules)
+            public Run(AllocationInput input, AllocationRules rules, IReadOnlyDictionary<int, IReadOnlyList<int>>? pinned)
             {
                 _input = input;
                 _rules = rules;
                 _seatsLeft = input.Options.ToDictionary(option => option, option => option.Capacity);
                 _optionsById = input.Options.ToDictionary(option => option.Id);
                 Assignments = input.Participants.ToDictionary(participant => participant, _ => new List<Option>());
+
+                // the seats set by hand go first; an option they fill past its capacity takes nobody else
+                foreach (Participant participant in input.Participants)
+                {
+                    if (pinned == null || !pinned.TryGetValue(participant.Id, out IReadOnlyList<int>? options)) continue;
+                    _pinned.Add(participant);
+                    foreach (int id in options)
+                    {
+                        if (_optionsById.TryGetValue(id, out Option? option)) Give(participant, option);
+                    }
+                }
             }
+
+            private readonly HashSet<Participant> _pinned = [];
 
             public Dictionary<Participant, List<Option>> Assignments { get; }
 
             public List<DrawEntry> Record { get; } = [];
 
-            public bool StillNeeds(Participant participant) => Assignments[participant].Count < _rules.OptionsPerParticipant;
+            // a pinned participant keeps what was set by hand, also when it is fewer options than needed
+            public bool StillNeeds(Participant participant) => !_pinned.Contains(participant) && Assignments[participant].Count < _rules.OptionsPerParticipant;
+
+            public bool IsShort(Participant participant) => Assignments[participant].Count < _rules.OptionsPerParticipant;
 
             // in rounds of one option each, the order reversed every round (snake), so the first number does not
             // take every top seat when everyone needs several
@@ -82,7 +101,7 @@ namespace FluentAllocation.Engines
                         {
                             Option option = wishes[rank];
                             if (Assignments[participant].Contains(option)) continue;
-                            if (_seatsLeft[option] == 0)
+                            if (_seatsLeft[option] <= 0)
                             {
                                 Record.Add(new DrawEntry(round + 1, participant, rank, option, DrawOutcome.Full));
                                 continue;
@@ -115,7 +134,7 @@ namespace FluentAllocation.Engines
                             .ToList();
 
                         // a full option takes nobody; it draws no number from the random, so seeded runs stay as before
-                        int seats = _seatsLeft[option];
+                        int seats = Math.Max(0, _seatsLeft[option]);
                         if (seats == 0)
                         {
                             foreach (Participant participant in candidates) Record.Add(new DrawEntry(rank + 1, participant, rank, option, DrawOutcome.Full, candidates.Count, 0));

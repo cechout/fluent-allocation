@@ -83,11 +83,13 @@ FluentAllocation/
 │                 SettingsExpanderRepaintFix, which redraws the items of an expander a quick collapse left blank;
 │                 TileValuePanel, the value of a tile with its unit beside it or, when narrow, whole under it;
 │   ├── Reasons/  ReasonBox, one wish of a participant beside the result as a box like a table cell, green when
-│   │             given and red when missed
+│   │             given, red when missed, yellow with a pencil for an option set by hand, violet with a check for
+│   │             one drawn as a free seat
 │   ├── ChoiceBar/ ChoiceBar, the places of a result split by the wish they were granted for, drawn like a graph
 │   │             card with a colored legend under it and what goes past the whole as a dashed bar beside it; ChoiceBarParts draws the parts, also into a bar cell of a table
 │   └── Table/    DataTable, the editable table of the app: its rows, cells and column headers, the filter flyout
-│                 of a column, and TrailingIconPanel, which keeps the sort arrow by the title; DataTableGroups
+│                 of a column, ChoiceComboBox, the editor of a choice cell, which lists the items it cannot take
+│                 disabled, and TrailingIconPanel, which keeps the sort arrow by the title; DataTableGroups
 │                 puts a table into one expander, or one per value while it is grouped, under one DataTable that
 │                 shows only its header and sorts, filters and sizes the columns of them all
 ├── Distribution/ the channel the running build came from, installer or portable: AppDistribution
@@ -120,10 +122,13 @@ FluentAllocation/
 │                 and under Table/ the TableModel behind a DataTable (columns, rows, sort, filter, search, the
 │                 clipboard and the problems to walk), free of WinUI so the tests cover it,
 │                 ResultViewModel (the value tiles, the choice bar and the participants or the options of the
-│                 last run, in tables only looked at, with the reasons of the ticked participants beside them),
+│                 last run, in tables only looked at but for the options of a participant, which are set by hand
+│                 there from a list that shows how full every option is and takes none that is full, with the
+│                 details of the ticked rows beside them: why a participant got what they got, who got an option),
 │                 SettingsViewModel
 └── Views/        ProjectsPage (the tabs in the title bar), StartPage (the start of a new tab, its sections folding),
-                  ImportDialog, ProjectPage (Participants, Options, Lottery and Result in a selector bar), SettingsPage
+                  ImportDialog, ProjectPage (Participants, Options, Lottery and Result in a selector bar), SettingsPage;
+                  AccentAppBarButton, the brushes that make a bar button an accent button
 
 Kurszuteilung/
 ├── Classes/      the allocation pipeline and its helpers: EvaluateC runs it, Functions1 reads the workbook
