@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<UserControl
+    x:Class="FluentAllocation.Controls.SeatSquare"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    IsTabStop="False">
+
+    <UserControl.Resources>
+        <!--  (the colors of the choice bar, one value for both themes: covered green, free seat violet)  -->
+        <SolidColorBrush x:Key="SeatTakenNowBrush" Color="#4FCE74" />
+        <SolidColorBrush x:Key="SeatFreeSeatBrush" Color="#BA93FB" />
+    </UserControl.Resources>
+
+    <!--  one seat of an option: an outline while free, filled once taken  -->
+    <Border
+        x:Name="Box"
+        Width="14"
+        Height="14"
+        BorderBrush="{ThemeResource ControlStrongStrokeColorDefaultBrush}"
+        BorderThickness="1"
+        CornerRadius="3">
+        <VisualStateManager.VisualStateGroups>
+            <VisualStateGroup x:Name="SeatStates">
+                <VisualState x:Name="Free" />
+                <VisualState x:Name="Taken">
+                    <VisualState.Setters>
+                        <Setter Target="Box.Background" Value="{ThemeResource ControlStrongFillColorDisabledBrush}" />
+                        <Setter Target="Box.BorderThickness" Value="0" />
+                    </VisualState.Setters>
+                </VisualState>
+                <VisualState x:Name="TakenNow">
+                    <VisualState.Setters>
+                        <Setter Target="Box.Background" Value="{StaticResource SeatTakenNowBrush}" />
+                        <Setter Target="Box.BorderThickness" Value="0" />
+                    </VisualState.Setters>
+                </VisualState>
+                <VisualState x:Name="FreeSeatNow">
+                    <VisualState.Setters>
+                        <Setter Target="Box.Background" Value="{StaticResource SeatFreeSeatBrush}" />
+                        <Setter Target="Box.BorderThickness" Value="0" />
+                    </VisualState.Setters>
+                </VisualState>
+            </VisualStateGroup>
+        </VisualStateManager.VisualStateGroups>
+    </Border>
+</UserControl>

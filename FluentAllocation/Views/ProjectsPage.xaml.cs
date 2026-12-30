@@ -26,6 +26,7 @@ namespace FluentAllocation.Views
         private const double CaptionGap = 40; // free strip before the caption buttons to drag the window, as in Files
 
         private const string SettingsTag = "Settings";
+        private const string ExplainTag = "Explain";
 
         // the title of the settings page, placed like the file title of a project
         private const string PageTitlePadding = "16,12,16,0";
@@ -183,6 +184,7 @@ namespace FluentAllocation.Views
         {
             ProjectSession { IsOpen: true, FilePath: string path } => new TabData { Kind = TabKind.Project, Path = path },
             SettingsTag => new TabData { Kind = TabKind.Settings },
+            ExplainTag => new TabData { Kind = TabKind.Explain },
             _ => new TabData { Kind = TabKind.Start }
         };
 
@@ -294,12 +296,18 @@ namespace FluentAllocation.Views
 
         private void Settings_Click(object sender, RoutedEventArgs e) => ShowPageTab(TabKind.Settings);
 
+        // how the allocation works, asked for from a step of a project
+        public void ShowExplain() => ShowPageTab(TabKind.Explain);
+
         private void ShowPageTab(TabKind kind)
         {
             switch (kind)
             {
                 case TabKind.Settings:
                     ShowPageTab(SettingsTag, "Settings", "\uE713", () => new SettingsPage());
+                    break;
+                case TabKind.Explain:
+                    ShowPageTab(ExplainTag, "How the Allocation Works", "\uE946", () => new ExplainPage());
                     break;
             }
         }
