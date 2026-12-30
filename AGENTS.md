@@ -8,7 +8,8 @@ writing the allocation back into one. `FluentAllocation/` rewrites it as a C#/.N
 and that rewrite is no longer tied to students and courses: the same principle has to work in any setting, for
 example employees picking their vacation days. Its default procedure is a lottery number per participant (each in turn
 gets their highest wish that still has a seat); the rank by rank procedure of version 1 stays as a setting. It ships
-unpackaged and self-contained through an installer and as a portable zip, and needs no elevation.
+self-contained, unpackaged through an installer and as a portable zip, and packaged as an MSIX in the Microsoft
+Store, and needs no elevation.
 
 - In the WinUI version, keep names, UI strings and docs general. Nothing there may assume a school, students or
   courses; those words belong to the WPF version 1 only.
@@ -77,7 +78,7 @@ The WPF version 1 predates these conventions and is left as it was written.
 
 ```text
 FluentAllocation/
-├── Assets/       the app icon
+├── Assets/       the app icon, and the tiles and logos of the package manifest in every scale
 ├── Controls/     SheetPreview, a few rows of a worksheet drawn in XAML for the import dialog, laid out by SheetGrid;
 │                 CommandBarOverflow, which moves the commands of a bar into its "more" menu as the room shrinks;
 │                 SettingsExpanderRepaintFix, which redraws the items of an expander a quick collapse left blank;
@@ -93,7 +94,7 @@ FluentAllocation/
 │                 disabled, and TrailingIconPanel, which keeps the sort arrow by the title; DataTableGroups
 │                 puts a table into one expander, or one per value while it is grouped, under one DataTable that
 │                 shows only its header and sorts, filters and sizes the columns of them all
-├── Distribution/ the channel the running build came from, installer or portable: AppDistribution
+├── Distribution/ the channel the running build came from, installer, portable or store: AppDistribution
 ├── Engines/      the allocation, UI-free: SourceWorkbookReader (which also finds the layout of a workbook),
 │                 CsvSource (two csv files as a workbook), AllocationEngine (which keeps a record of every draw),
 │                 AllocationExplanation (the run again from its seed, and why each participant got what they got),
@@ -103,8 +104,8 @@ FluentAllocation/
 │                 AllocationInput for a run), ProjectResult (the last run by Id, with its seed and lottery
 │                 numbers), AllocationResult, DrawEntry (one step of the record of a run), AllocationException (a
 │                 message meant for the user)
-├── Persistence/  what survives a restart, as json under %LocalAppData%\FluentAllocation, or in a Persistence
-│                 folder next to the exe in the portable build:
+├── Persistence/  what survives a restart, as json under %LocalAppData%\FluentAllocation, in the LocalState of
+│                 the package in the store build, or in a Persistence folder next to the exe in the portable build:
 │   ├── Models/   the file shapes, whose initial values are the defaults: AppSettingsData, and ProjectFileData,
 │   │             the shape of an .allocation project file
 │   └── Services/ PersistenceService (the disk), AppDataFolder, the live SettingsService (which keeps the
@@ -191,7 +192,10 @@ dotnet publish FluentAllocation/FluentAllocation.csproj --no-build -c Release -p
 
 A version tag runs `release.yml`: it builds and publishes as above, compiles `Setup/FluentAllocation_Setup.iss` with
 Inno Setup 6 into `FluentAllocation_Installer.exe`, packs the publish output with `Setup/Portable/portable.txt` into
-`FluentAllocation_Portable_<version>.zip`, and drafts the release with both. Locally, after a publish:
+`FluentAllocation_Portable_<version>.zip`, and drafts the release with both. Last it publishes once more with
+`WindowsPackageType=MSIX` into an unsigned `.msixupload` for the Store, which signs it; that file is a workflow
+artifact, uploaded to Partner Center by hand, never a release asset. `Package.appxmanifest` is read by that build
+only, and its identity has to match the product identity in Partner Center exactly. Locally, after a publish:
 
 ```powershell
 & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" Setup\FluentAllocation_Setup.iss
@@ -305,7 +309,7 @@ repository setting, not in the build.
   output.** Every component ships a package fragment that becomes part of the embedded WinRT manifest; deleting
   only the binaries leaves the manifest declaring classes that are gone, and the process does not start. The
   excluded component versions move together with `Microsoft.WindowsAppSDK`.
-- **`EnableMsixTooling=true` stays, although the app is unpackaged.** Without it a publish leaves
+- **`EnableMsixTooling=true` stays, although the installer and the zip are unpackaged.** Without it a publish leaves
   `FluentAllocation.pri` out, which holds every page; the build is green and the installed app crashes on start.
   Both workflows fail when the file is missing from the publish output.
 - **Every `Microsoft.WindowsAppSDK` package stays on one version.** The metapackage and the components excluded
