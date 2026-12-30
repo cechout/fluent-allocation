@@ -35,6 +35,22 @@
     <Manifest Include="$(ApplicationManifest)" />
   </ItemGroup>
 
+  <!--
+    the tiles, logos and splash images of the package manifest, every scale the manifest designer writes;
+    packaged builds only, the installer payload should not carry a tile set nothing shows
+  -->
+  <ItemGroup Condition="'$(WindowsPackageType)' != 'None'">
+    <Content Update="Assets\*.png">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+    </Content>
+  </ItemGroup>
+
+  <!-- lets the MSIX tooling activate before the Windows App SDK package is restored -->
+  <ItemGroup Condition="'$(DisableMsixProjectCapabilityAddedByProject)'!='true' and '$(EnableMsixTooling)'=='true'">
+    <ProjectCapability Include="Msix" />
+  </ItemGroup>
+
   <ItemGroup>
     <Content Include="Assets\Icon\Icon.ico">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
@@ -81,4 +97,25 @@
     <!-- never on: trimming strips the WinRT/COM interop types resolved at runtime, and the app crashes -->
     <PublishTrimmed>False</PublishTrimmed>
   </PropertyGroup>
+
+  <!--
+    the store package: this project with WindowsPackageType=MSIX from release.yml
+    stamps the four part store version from Version onto a copy of the manifest in obj
+    (@(AppxManifest) points at the copy; _ValidatePresenceOfAppxManifestItems reads the version from it)
+  -->
+  <Target Name="StampAppxManifestVersion" BeforeTargets="_ValidatePresenceOfAppxManifestItems" Condition="'$(WindowsPackageType)' != 'None' and '@(AppxManifest)' != ''">
+    <PropertyGroup>
+      <_StampedAppxManifest>$(IntermediateOutputPath)Package.appxmanifest</_StampedAppxManifest>
+    </PropertyGroup>
+    <Copy SourceFiles="@(AppxManifest)" DestinationFiles="$(_StampedAppxManifest)" />
+    <XmlPoke XmlInputPath="$(_StampedAppxManifest)"
+             Query="/pkg:Package/pkg:Identity/@Version"
+             Value="$(Version).0"
+             Namespaces="&lt;Namespace Prefix='pkg' Uri='http://schemas.microsoft.com/appx/manifest/foundation/windows10' /&gt;" />
+    <ItemGroup>
+      <AppxManifest Remove="@(AppxManifest)" />
+      <AppxManifest Include="$(_StampedAppxManifest)" />
+    </ItemGroup>
+    <Message Importance="high" Text="stamped AppxManifest version $(Version).0" />
+  </Target>
 </Project>

@@ -1,12 +1,17 @@
 using System;
 using System.IO;
 using FluentAllocation.Distribution;
+using Windows.Storage;
 
 namespace FluentAllocation.Persistence.Services
 {
     // where the json files live:
-    // %LocalAppData%\FluentAllocation for the installer build, a Persistence folder next to the exe for the
-    // portable build
+    // %LocalAppData%\FluentAllocation for the installer build, the package LocalState for the store build, and a
+    // Persistence folder next to the exe for the portable build
+    //
+    // the store build asks the app model rather than building the path: msix redirects a write to
+    // %LocalAppData% into the package, so the literal path works for the app but sends "Open" to an empty
+    // folder in an Explorer outside it; LocalState is the one both agree on, and goes with an uninstall
     public static class AppDataFolder
     {
         // === fields ===
@@ -21,6 +26,15 @@ namespace FluentAllocation.Persistence.Services
 
         public static string Resolve()
         {
+            if (AppDistribution.IsPackaged)
+            {
+                try
+                {
+                    return ApplicationData.Current.LocalFolder.Path;
+                }
+                catch { /* no app data for this identity; the per user folder below still keeps the state */ }
+            }
+
             string localAppData = Path.Combine(
                 Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), LocalFolderName);
 
