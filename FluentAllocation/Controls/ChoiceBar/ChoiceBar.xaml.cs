@@ -68,6 +68,15 @@ namespace FluentAllocation.Controls
         public static readonly DependencyProperty TitleProperty =
             DependencyProperty.Register(nameof(Title), typeof(string), typeof(ChoiceBar), new PropertyMetadata(string.Empty));
 
+        // what the bar shows, in the info popup behind its title; no button while empty
+        public string Info
+        {
+            get => (string)GetValue(InfoProperty);
+            set => SetValue(InfoProperty, value);
+        }
+        public static readonly DependencyProperty InfoProperty =
+            DependencyProperty.Register(nameof(Info), typeof(string), typeof(ChoiceBar), new PropertyMetadata(string.Empty));
+
         public string TotalText
         {
             get => (string)GetValue(TotalTextProperty);
@@ -83,6 +92,7 @@ namespace FluentAllocation.Controls
         private CornerRadius GetTrackCornerRadius() => new(ChoiceBarParts.TrackCornerRadius);
         private Thickness GetStatusRowMargin() => new(0, 0, 0, TextGap - 1);
         private Thickness GetTitleInset() => new(TitleInset, 0, 0, 0);
+        private bool HasInfo(string info) => !string.IsNullOrEmpty(info);
         private Thickness GetValueInset() => new(0, 0, ValueInset, 0);
         private Thickness GetLegendMargin() => new(TitleInset, TextGap, ValueInset, 0);
 
