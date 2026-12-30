@@ -62,6 +62,7 @@ namespace FluentAllocation.Controls
         private bool _resizing; // a column edge is dragged; the widths are pixels until it ends
         private bool _showsRows = true;
         private bool _labelsOnly;
+        private bool _isStatic;
         private static readonly TextBlock Measurer = new() { FontSize = TextSize };
         private readonly HashSet<DataTableRow> _shownRows = [];
 
@@ -149,6 +150,25 @@ namespace FluentAllocation.Controls
                 Rebuild();
             }
         }
+
+        // true for a table that is only shown (an example on the page that explains the allocation): no check
+        // column, its titles labels, and nothing in it takes the pointer or the keyboard
+        public bool IsStatic
+        {
+            get => _isStatic;
+            set
+            {
+                _isStatic = value;
+                HeaderCheckColumn.Width = new GridLength(CheckWidth);
+                AllCheck.Visibility = value ? Visibility.Collapsed : Visibility.Visible;
+                Body.IsHitTestVisible = !value;
+                IsTabStop = !value && _showsRows;
+                LabelsOnly = value;
+            }
+        }
+
+        // the room of the check column, none in a table that is only shown
+        public double CheckWidth => _isStatic ? 0 : CheckColumnWidth;
 
 
         // === model ===
@@ -318,7 +338,7 @@ namespace FluentAllocation.Controls
 
         private double ColumnLeft(int index)
         {
-            double x = CheckColumnWidth;
+            double x = CheckWidth;
             for (int column = 0; column < index && column < _widths.Length; column++) x += _widths[column];
             return x;
         }
@@ -372,7 +392,7 @@ namespace FluentAllocation.Controls
             if (_resizing) return;
             IReadOnlyList<TableColumn> columns = _model?.VisibleColumns ?? [];
             _fits = [.. columns.Select(FitWidth)];
-            double available = Math.Max(0, ActualWidth - CheckColumnWidth);
+            double available = Math.Max(0, ActualWidth - CheckWidth);
             double shared = Math.Max(0, available - _fits.Where(fit => !double.IsNaN(fit)).Sum());
             double weights = columns.Where(column => !column.FitsContent).Sum(column => column.Weight);
 
@@ -401,7 +421,7 @@ namespace FluentAllocation.Controls
         private void ApplyWidths()
         {
             IReadOnlyList<TableColumn> columns = _model?.VisibleColumns ?? [];
-            Sheet.Width = Math.Max(ActualWidth, CheckColumnWidth + _widths.Sum());
+            Sheet.Width = Math.Max(ActualWidth, CheckWidth + _widths.Sum());
             PlaceGroupLines(columns);
             HeaderCells.Relayout();
             foreach (DataTableRow row in _shownRows) row.Relayout();
@@ -505,8 +525,8 @@ namespace FluentAllocation.Controls
         private (int Row, int Column) HitTest(Point point)
         {
             int row = (int)Math.Floor(point.Y / RowHeight);
-            if (point.X < CheckColumnWidth) return (row, -1);
-            double x = CheckColumnWidth;
+            if (point.X < CheckWidth) return (row, -1);
+            double x = CheckWidth;
             for (int column = 0; column < _widths.Length; column++)
             {
                 x += _widths[column];

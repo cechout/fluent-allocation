@@ -44,6 +44,10 @@ namespace FluentAllocation.Controls
         // column is named there
         public DataTable? Header { get; set; }
 
+        // the tables are only shown, as an example: no check column, no sorting, nothing to mark; no gap above the
+        // first expander either, the page places it
+        public bool IsStatic { get; set; }
+
 
         // === model ===
 
@@ -202,7 +206,7 @@ namespace FluentAllocation.Controls
 
         private void Add(string title, string description, TableGroup? group)
         {
-            var table = new DataTable { LabelsOnly = Header != null };
+            var table = new DataTable { LabelsOnly = Header != null, IsStatic = IsStatic };
             table.Model = _model;
             table.Group = group;
             table.GotFocus += (_, _) => _current = table;
@@ -224,7 +228,7 @@ namespace FluentAllocation.Controls
 
             var expander = new SettingsExpander
             {
-                Margin = new Thickness(0, ExpanderGap, 0, 0),
+                Margin = new Thickness(0, IsStatic ? 0 : ExpanderGap, 0, 0),
                 IsExpanded = !_model!.IsCollapsed(title), // the model keeps the groups closed, so they are saved with its view
                 HeaderIcon = new FontIcon { Glyph = Glyph },
                 Header = Line(title),

@@ -6,12 +6,11 @@
     IsTabStop="False">
 
     <UserControl.Resources>
-        <!--  (the colors of the choice bar, one value for both themes: covered green, free seat violet)  -->
-        <SolidColorBrush x:Key="SeatTakenNowBrush" Color="#4FCE74" />
+        <!--  (the violet of a free seat in the choice bar, one value for both themes)  -->
         <SolidColorBrush x:Key="SeatFreeSeatBrush" Color="#BA93FB" />
     </UserControl.Resources>
 
-    <!--  one seat of an option: an outline while free, filled once taken  -->
+    <!--  one seat of an option: an outline while free, gray once taken, framed in the accent when taken in this turn  -->
     <Border
         x:Name="Box"
         Width="14"
@@ -30,14 +29,16 @@
                 </VisualState>
                 <VisualState x:Name="TakenNow">
                     <VisualState.Setters>
-                        <Setter Target="Box.Background" Value="{StaticResource SeatTakenNowBrush}" />
-                        <Setter Target="Box.BorderThickness" Value="0" />
+                        <Setter Target="Box.Background" Value="{ThemeResource ControlStrongFillColorDisabledBrush}" />
+                        <Setter Target="Box.BorderBrush" Value="{ThemeResource AccentFillColorDefaultBrush}" />
+                        <Setter Target="Box.BorderThickness" Value="2" />
                     </VisualState.Setters>
                 </VisualState>
                 <VisualState x:Name="FreeSeatNow">
                     <VisualState.Setters>
                         <Setter Target="Box.Background" Value="{StaticResource SeatFreeSeatBrush}" />
-                        <Setter Target="Box.BorderThickness" Value="0" />
+                        <Setter Target="Box.BorderBrush" Value="{ThemeResource AccentFillColorDefaultBrush}" />
+                        <Setter Target="Box.BorderThickness" Value="2" />
                     </VisualState.Setters>
                 </VisualState>
             </VisualStateGroup>
