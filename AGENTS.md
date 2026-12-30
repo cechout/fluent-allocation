@@ -85,6 +85,7 @@ FluentAllocation/
 │                 TileValuePanel, the value of a tile with its unit beside it or, when narrow, whole under it;
 │                 DialogTheme, which hands a dialog the theme of its window;
 │   ├── InfoPopup/ InfoPopupControl, a title with an info button and the popup that explains it
+│   ├── Seats/    SeatSquares, the seats of an option as a square each, outlined while free and filled once taken
 │   ├── Reasons/  ReasonBox, one wish of a participant beside the result as a box like a table cell, green when
 │   │             given, red when missed, yellow with a pencil for an option set by hand, violet with a check for
 │   │             one drawn as a free seat
@@ -128,9 +129,11 @@ FluentAllocation/
 │                 last run, in tables only looked at but for the options of a participant, which are set by hand
 │                 there from a list that shows how full every option is and takes none that is full, with the
 │                 details of the ticked rows beside them: why a participant got what they got, who got an option),
-│                 SettingsViewModel
+│                 SettingsViewModel, ExplainExample (the made-up example of the page that explains the allocation,
+                 written out by hand as the engine would run it)
 └── Views/        ProjectsPage (the tabs in the title bar), StartPage (the start of a new tab, its sections folding),
-                  InfoTexts (the texts of the info buttons), ImportDialog, ProjectPage (Participants, Options, Lottery and Result in a selector bar), SettingsPage;
+                  InfoTexts (the texts of the info buttons), ExplainPage (how the allocation works: one example in pictures, each
+                  procedure in its own shape, then the points), ImportDialog, ProjectPage (Participants, Options, Lottery and Result in a selector bar), SettingsPage;
                   AccentAppBarButton, the brushes that make a bar button an accent button
 
 Kurszuteilung/
@@ -161,7 +164,8 @@ project opened, created or imported there; a project that is open in another tab
 `Program` replaces the generated entry point so only one instance runs: a project file opened from Explorer (the
 installer registers `.allocation`) starts the app with its path, and a start while the app runs hands the path over
 to the window there, which opens it in a tab and comes to the front. The
-settings open from the button right after the plus button, as a tab of their own, once.
+settings open from the button right after the plus button, as a tab of their own, once; so does the page that
+explains the allocation, from a link in the Lottery step.
 Ctrl+W closes a tab, Ctrl+Tab moves on, and closing the last one leaves a start tab. A project file dropped onto the
 window opens in a tab of its own, and a dropped workbook or csv files open the import dialog filled in. The window
 title, seen in the taskbar, names the project of the selected tab. The tabs are saved on every change and open
