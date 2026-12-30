@@ -352,6 +352,12 @@ namespace FluentAllocation.Views
             if (added && tab.Tag is ProjectSession { IsOpen: false } && Tabs.TabItems.Contains(tab)) Close(tab);
         }
 
+        // project files opened from Explorer, each in a tab as if dropped
+        public void OpenFiles(IEnumerable<string> paths)
+        {
+            foreach (string path in paths.Where(IsProjectFile)) StartTab(out _).OpenFile(path);
+        }
+
         private StartViewModel StartTab(out TabViewItem tab) => StartTab(out tab, out _);
 
         // the selected tab if it shows the start page, otherwise a new start tab

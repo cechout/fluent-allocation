@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Runtime.InteropServices;
 using FluentAllocation.Persistence.Models;
@@ -65,6 +66,16 @@ namespace FluentAllocation
             _windowManager.MinHeight = MinHeight;
             RestorePlacement();
             AppWindow.Closing += (_, _) => SavePlacement();
+        }
+
+        // project files from Explorer, each in a tab of its own, or the tab that has it open already
+        public void OpenFiles(IReadOnlyList<string> paths) => TabsPage.OpenFiles(paths);
+
+        // a later start of the app shows this window again, also from the taskbar
+        public void BringToFront()
+        {
+            if (AppWindow.Presenter is OverlappedPresenter { State: OverlappedPresenterState.Minimized } presenter) presenter.Restore();
+            Activate();
         }
 
         private void ShowProjectName(string name) => this.Title = name.Length > 0 ? $"{name} · {AppName}" : AppName;

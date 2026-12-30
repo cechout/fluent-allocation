@@ -286,6 +286,7 @@ namespace FluentAllocation.Views
             var dialog = new ContentDialog
             {
                 XamlRoot = XamlRoot,
+                RequestedTheme = DialogTheme.For(XamlRoot),
                 Title = count == 1 ? "Keep the change by hand?" : $"Keep the {count} changes by hand?",
                 Content = count == 1
                     ? "One participant has an option set by hand. Keep reserves it before the lottery draws the others; Discard draws them again like everyone else."

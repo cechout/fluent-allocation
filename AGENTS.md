@@ -82,6 +82,7 @@ FluentAllocation/
 │                 CommandBarOverflow, which moves the commands of a bar into its "more" menu as the room shrinks;
 │                 SettingsExpanderRepaintFix, which redraws the items of an expander a quick collapse left blank;
 │                 TileValuePanel, the value of a tile with its unit beside it or, when narrow, whole under it;
+│                 DialogTheme, which hands a dialog the theme of its window;
 │   ├── Reasons/  ReasonBox, one wish of a participant beside the result as a box like a table cell, green when
 │   │             given, red when missed, yellow with a pencil for an option set by hand, violet with a check for
 │   │             one drawn as a free seat
@@ -111,7 +112,7 @@ FluentAllocation/
 │                 looked at), and ProjectFile, which reads and writes a project file
 ├── Properties/   PublishProfiles, launchSettings
 ├── Services/     IFileDialogService and the Windows App SDK pickers behind it, so no view model touches a
-│                 picker; ProjectSession, the project open in one tab, saved after every change and renamed in its
+│                 picker; ActivationFiles, the project files a start of the app names; ProjectSession, the project open in one tab, saved after every change and renamed in its
 │                 folder, with one undo stack for all of it; ProjectTemplates, the sample projects built into the
 │                 app and offered on the start page
 ├── ViewModels/   StartViewModel (new, open, import, templates, recent), ImportViewModel (the import dialog),
@@ -154,7 +155,10 @@ the only navigation. The window carries Mica, applies the theme, sizes itself th
 where it closed (its bounds and whether it was maximized, through `Get` and `SetWindowPlacement`) and sets
 the drag area by hand (the whole strip, but for the tabs and its buttons) rather than through `SetTitleBar`. Every tab
 sits on a `ProjectSession` of its own: a new tab (the plus button, Ctrl+T) starts on the start page and becomes the
-project opened, created or imported there; a project that is open in another tab already moves there instead. The
+project opened, created or imported there; a project that is open in another tab already moves there instead.
+`Program` replaces the generated entry point so only one instance runs: a project file opened from Explorer (the
+installer registers `.allocation`) starts the app with its path, and a start while the app runs hands the path over
+to the window there, which opens it in a tab and comes to the front. The
 settings open from the button right after the plus button, as a tab of their own, once.
 Ctrl+W closes a tab, Ctrl+Tab moves on, and closing the last one leaves a start tab. A project file dropped onto the
 window opens in a tab of its own, and a dropped workbook or csv files open the import dialog filled in. The window
