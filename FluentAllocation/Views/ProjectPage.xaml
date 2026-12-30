@@ -5,6 +5,8 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:controls="using:FluentAllocation.Controls"
     xmlns:engines="using:FluentAllocation.Engines"
+    xmlns:info="using:FluentAllocation.Controls.InfoPopup"
+    xmlns:views="using:FluentAllocation.Views"
     xmlns:toolkit="using:CommunityToolkit.WinUI.Controls"
     xmlns:ui="using:CommunityToolkit.WinUI"
     xmlns:vm="using:FluentAllocation.ViewModels">
@@ -617,6 +619,7 @@
                         Text="Demand" />
                     <controls:ChoiceBar
                         Title="Seats needed"
+                        Info="{x:Bind views:InfoTexts.SeatsNeeded}"
                         Overflow="{x:Bind ViewModel.OptionTable.SeatOverflow, Mode=OneWay}"
                         Parts="{x:Bind ViewModel.OptionTable.SeatParts, Mode=OneWay}"
                         TotalText="{x:Bind ViewModel.OptionTable.SeatsNeededText, Mode=OneWay}" />
@@ -656,8 +659,13 @@
                         Text="Allocation" />
                     <toolkit:SettingsCard
                         Description="How many options every participant gets"
-                        Header="Options per Participant"
                         HeaderIcon="{ui:FontIcon Glyph=&#xE716;}">
+                        <toolkit:SettingsCard.Header>
+                            <info:InfoPopupControl
+                                Title="Options per Participant"
+                                Description="{x:Bind views:InfoTexts.OptionsPerParticipant}"
+                                PlacementMode="Above" />
+                        </toolkit:SettingsCard.Header>
                         <NumberBox
                             x:Name="OptionsPerParticipantBox"
                             MinWidth="150"
@@ -669,8 +677,13 @@
                     </toolkit:SettingsCard>
                     <toolkit:SettingsCard
                         Description="How the order of the participants is drawn"
-                        Header="Lottery"
                         HeaderIcon="{ui:FontIcon Glyph=&#xE8B1;}">
+                        <toolkit:SettingsCard.Header>
+                            <info:InfoPopupControl
+                                Title="Lottery"
+                                Description="{x:Bind views:InfoTexts.Lottery}"
+                                PlacementMode="Above" />
+                        </toolkit:SettingsCard.Header>
                         <ComboBox
                             MinWidth="150"
                             AutomationProperties.Name="Lottery procedure"
@@ -682,8 +695,13 @@
                     </toolkit:SettingsCard>
                     <toolkit:SettingsCard
                         Description="Participants left without an option draw for the seats nobody got"
-                        Header="Free Seats"
                         HeaderIcon="{ui:FontIcon Glyph=&#xE8FB;}">
+                        <toolkit:SettingsCard.Header>
+                            <info:InfoPopupControl
+                                Title="Free Seats"
+                                Description="{x:Bind views:InfoTexts.FreeSeats}"
+                                PlacementMode="Above" />
+                        </toolkit:SettingsCard.Header>
                         <ToggleSwitch
                             AutomationProperties.Name="Free seats"
                             IsEnabled="{x:Bind ViewModel.IsFormEnabled, Mode=OneWay}"
@@ -699,8 +717,13 @@
                         Text="Wishes" />
                     <toolkit:SettingsCard
                         Description="Only the first wishes of every participant take part in the lottery"
-                        Header="Wishes That Count"
                         HeaderIcon="{ui:FontIcon Glyph=&#xE9D5;}">
+                        <toolkit:SettingsCard.Header>
+                            <info:InfoPopupControl
+                                Title="Wishes That Count"
+                                Description="{x:Bind views:InfoTexts.WishesThatCount}"
+                                PlacementMode="Above" />
+                        </toolkit:SettingsCard.Header>
                         <StackPanel Orientation="Horizontal" Spacing="12">
                             <TextBlock
                                 MinWidth="48"
@@ -731,8 +754,13 @@
                         Text="Reproduce" />
                     <toolkit:SettingsCard
                         Description="Every run draws the same lottery again, so a result can be checked"
-                        Header="Fixed Seed"
                         HeaderIcon="{ui:FontIcon Glyph=&#xE72C;}">
+                        <toolkit:SettingsCard.Header>
+                            <info:InfoPopupControl
+                                Title="Fixed Seed"
+                                Description="{x:Bind views:InfoTexts.FixedSeed}"
+                                PlacementMode="Above" />
+                        </toolkit:SettingsCard.Header>
                         <StackPanel Orientation="Horizontal" Spacing="12">
                             <NumberBox
                                 x:Name="FixedSeedBox"
@@ -1029,6 +1057,7 @@
                         <Grid x:Name="ResultTiles" Margin="0,16,0,0" />
                         <controls:ChoiceBar
                             Title="Choices granted"
+                            Info="{x:Bind views:InfoTexts.ChoicesGranted}"
                             Margin="0,16,0,8"
                             Parts="{x:Bind ViewModel.Result.Choices, Mode=OneWay}"
                             TotalText="{x:Bind ViewModel.Result.ChoicesTotalText, Mode=OneWay}" />
@@ -1134,7 +1163,11 @@
                 Visibility="{x:Bind ReasonsVisibility(ViewModel.HasResult, ViewModel.Result.ShowsReasons), Mode=OneWay}">
                 <ScrollViewer VerticalScrollBarVisibility="Auto" VerticalScrollMode="Auto">
                     <StackPanel Margin="16" Spacing="24">
-                        <TextBlock Style="{ThemeResource BodyStrongTextBlockStyle}" Text="Details" />
+                        <info:InfoPopupControl
+                            Description="{x:Bind views:InfoTexts.Details}"
+                            PlacementMode="Left"
+                            Title="Details"
+                            TitleStyle="{ThemeResource BodyStrongTextBlockStyle}" />
                         <TextBlock
                             Foreground="{ThemeResource TextFillColorTertiaryBrush}"
                             Text="{x:Bind ViewModel.Result.ReasonsHint, Mode=OneWay}"

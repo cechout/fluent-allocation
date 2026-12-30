@@ -3,7 +3,8 @@
     x:Class="FluentAllocation.Controls.ChoiceBar"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    xmlns:controls="using:FluentAllocation.Controls">
+    xmlns:controls="using:FluentAllocation.Controls"
+    xmlns:info="using:FluentAllocation.Controls.InfoPopup">
 
     <!--  the legend, built in code: its brushes as theme resources in styles, so they follow the theme of the page  -->
     <!--  (a brush looked up in the application resources from code is always the one of the default theme)  -->
@@ -32,13 +33,17 @@
             Grid.Row="0"
             Height="18"
             Margin="{x:Bind GetStatusRowMargin()}">
-            <TextBlock
+            <!--  (the button fits the row, so the row keeps the height of a graph status row)  -->
+            <info:InfoPopupControl
+                Title="{x:Bind Title, Mode=OneWay}"
                 Margin="{x:Bind GetTitleInset()}"
                 VerticalAlignment="Center"
-                Style="{StaticResource CaptionTextBlockStyle}"
-                Text="{x:Bind Title, Mode=OneWay}"
-                TextTrimming="CharacterEllipsis"
-                TextWrapping="NoWrap" />
+                ButtonSize="18"
+                Description="{x:Bind Info, Mode=OneWay}"
+                PlacementMode="Below"
+                ShowInfoButton="{x:Bind HasInfo(Info), Mode=OneWay}"
+                TitleStyle="{StaticResource CaptionTextBlockStyle}"
+                TitleTextTrimming="CharacterEllipsis" />
             <TextBlock
                 Padding="{x:Bind GetValueInset()}"
                 HorizontalAlignment="Right"
