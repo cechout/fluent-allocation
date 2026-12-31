@@ -1,20 +1,26 @@
+using System;
+using System.Numerics;
 using FluentAllocation.Controls;
 using FluentAllocation.Engines;
 using FluentAllocation.ViewModels;
 using Microsoft.UI.Xaml;
+using Microsoft.UI.Composition;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Hosting;
 
 namespace FluentAllocation.Views
 {
     // how the allocation works: one example in the tables of the app, then the points; a tab of its own, opened once
     public sealed partial class ExplainPage : Page
     {
-        // below this width of the page what stands side by side goes one under the other; 0 for never, until
-        // the width it takes is known
-        private const double PairStackWidth = 0;
+        // below this width of the page the two tables of the example go one under the other (Daniel: a window 765 wide)
+        private const double PairStackWidth = 720;
+
+        // below this width the two rows of the draw no longer fit side by side: ten cells of 84, the arrow and its gaps
+        private const double DrawStackWidth = 880;
 
         private const double StackGap = 16; // between the two parts of a pair once they stand one under the other
-        private const double TileGap = 8; // between two tiles, beside and under each other
+        private const double FlatTableRadius = 3; // inside the frame of a flat table, whose own corner is 4
 
         public ExplainPage()
         {
@@ -73,15 +79,23 @@ namespace FluentAllocation.Views
 
         private void Root_SizeChanged(object sender, SizeChangedEventArgs e)
         {
-            bool stacked = e.NewSize.Width < PairStackWidth;
-            Stack(ExamplePair, 1, stacked, StackGap);
-            Stack(ResultPair, 1, stacked, StackGap);
-            Stack(SeatsPair, 1, stacked, TileGap);
-            Stack(FairPair, 1, stacked, StackGap);
+            Stack(ExamplePair, 1, e.NewSize.Width < PairStackWidth, StackGap);
 
-            // the draw: the order goes under the list, and the arrow between them goes away
+            // the draw: the order goes under the list once it would be cut off, and the arrow between them goes away
+            bool stacked = e.NewSize.Width < DrawStackWidth;
             Stack(DrawPair, 2, stacked, StackGap);
             DrawArrow.Visibility = stacked ? Visibility.Collapsed : Visibility.Visible;
+        }
+
+        // cuts a flat table to the round corners of its frame
+        private void FlatTable_SizeChanged(object sender, SizeChangedEventArgs e)
+        {
+            var frame = (Border)sender;
+            Visual table = ElementCompositionPreview.GetElementVisual(frame.Child);
+            CompositionRoundedRectangleGeometry shape = table.Compositor.CreateRoundedRectangleGeometry();
+            shape.Size = new Vector2((float)Math.Max(0, e.NewSize.Width - 2), (float)Math.Max(0, e.NewSize.Height - 2));
+            shape.CornerRadius = new Vector2((float)FlatTableRadius);
+            table.Clip = table.Compositor.CreateGeometricClip(shape);
         }
 
         // puts the last part of a pair under the first, or back beside it in its column

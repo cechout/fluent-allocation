@@ -23,6 +23,9 @@ namespace FluentAllocation.ViewModels.Table
 
         [ObservableProperty]
         public partial bool IsChecked { get; set; }
+
+        // a second line of the row above it (a round with two for one option): no line is drawn between the two
+        public bool ContinuesRow { get; init; }
     }
 
     // a block of cells by their place on screen: rows of the shown rows, columns of the shown columns, both ends in

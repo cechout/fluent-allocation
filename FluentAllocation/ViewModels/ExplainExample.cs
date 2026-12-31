@@ -94,8 +94,8 @@ namespace FluentAllocation.ViewModels
         // === rank by rank ===
 
         // a round per row and a week per column: who asked for the week in that round, green when they got it and
-        // red when not, and at the end who drew which seat left over; a round with two for one week takes a second
-        // row, which leaves its name out
+        // red when not, and at the end who drew which seat left over; a round with two for one week is two lines
+        // high: a second row with no line above it, which leaves its name and its empty weeks blank
         public static TableModel Rounds(bool freeSeats)
         {
             List<TableColumn> columns = [new TableColumn("Round", 0, 1, fitsContent: true)];
@@ -104,7 +104,7 @@ namespace FluentAllocation.ViewModels
             List<TableRow> rows =
             [
                 Round("Round 1", Asked(1, true), Asked(2, true), Asked(3, true), new TableCell(string.Empty)),
-                Round(Continued, Asked(4, false), Asked(0, false), new TableCell(string.Empty), new TableCell(string.Empty)),
+                Round(Continued, continues: true, Asked(4, false), Asked(0, false), new TableCell(Continued), new TableCell(Continued)),
                 Round("Round 2", Asked(0, false), Asked(4, false), new TableCell(string.Empty), new TableCell(string.Empty))
             ];
             if (freeSeats) rows.Add(Round("Free seats", new TableCell(string.Empty), new TableCell(string.Empty), Drawn(4), Drawn(0)));
@@ -138,7 +138,7 @@ namespace FluentAllocation.ViewModels
 
         // === private helpers ===
 
-        // the name of a round in its second row: a space that is no text, so the cell shows no dash either
+        // a cell in the second line of a round that says nothing: a space that is no text, so it shows no dash either
         private const string Continued = "\u00A0";
 
         private static TableColumn Id() => new("Id", 0, 0.6, isNumber: true, fitsContent: true);
@@ -182,7 +182,9 @@ namespace FluentAllocation.ViewModels
             ];
         }
 
-        private static TableRow Round(string name, params TableCell[] weeks) => new([new TableCell(name), .. weeks]);
+        private static TableRow Round(string name, params TableCell[] weeks) => Round(name, false, weeks);
+
+        private static TableRow Round(string name, bool continues, params TableCell[] weeks) => new([new TableCell(name), .. weeks]) { ContinuesRow = continues };
 
         // a participant who asked for a week in a round
         private static TableCell Asked(int who, bool given)

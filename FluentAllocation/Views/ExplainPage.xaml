@@ -37,6 +37,7 @@
             </Style>
 
             <!--  a table that explains a procedure: flat, with no expander around it, in the frame and corners of a card  -->
+            <!--  (the border does not cut the fills of the rows to its corners, so the page clips the table itself)  -->
             <Style x:Key="FlatTableStyle" TargetType="Border">
                 <Setter Property="BorderBrush" Value="{ThemeResource CardStrokeColorDefaultBrush}" />
                 <Setter Property="BorderThickness" Value="1" />
@@ -60,7 +61,22 @@
             <!--  first cut: the cell of a participant in the draw, whose box is 4 in on every side  -->
             <x:Double x:Key="DrawCellWidth">84</x:Double>
 
-            <!--  a participant of the draw: the name as a marked table cell, the lottery number in its label under it  -->
+            <!--  a participant in the order of the lottery: the name as a marked table cell, the number plain under it  -->
+            <DataTemplate x:Key="OrderTemplate" x:DataType="vm:ExampleNumber">
+                <StackPanel Width="{StaticResource DrawCellWidth}">
+                    <controls:DataTableCell
+                        Height="36"
+                        Loaded="DrawnCell_Loaded"
+                        Tag="{x:Bind Name}" />
+                    <TextBlock
+                        Margin="0,2,0,2"
+                        HorizontalAlignment="Center"
+                        Style="{StaticResource CaptionTextBlockStyle}"
+                        Text="{x:Bind Number}" />
+                </StackPanel>
+            </DataTemplate>
+
+            <!--  a participant of the draw: the name as a marked table cell, the lottery number drawn in its label under it  -->
             <DataTemplate x:Key="DrawnTemplate" x:DataType="vm:ExampleNumber">
                 <StackPanel Width="{StaticResource DrawCellWidth}">
                     <controls:DataTableCell
@@ -211,7 +227,7 @@
                             Text="The order of the lottery" />
                         <ItemsControl
                             IsTabStop="False"
-                            ItemTemplate="{StaticResource DrawnTemplate}"
+                            ItemTemplate="{StaticResource OrderTemplate}"
                             ItemsPanel="{StaticResource DrawnPanel}"
                             ItemsSource="{x:Bind vm:ExplainExample.Order}" />
                     </StackPanel>
@@ -220,7 +236,7 @@
                     x:Name="TurnsLead"
                     Margin="4,0,0,8"
                     TextWrapping="Wrap" />
-                <Border Style="{StaticResource FlatTableStyle}">
+                <Border SizeChanged="FlatTable_SizeChanged" Style="{StaticResource FlatTableStyle}">
                     <controls:DataTable
                         x:Name="TurnsTable"
                         AutomationProperties.Name="The turns"
@@ -243,7 +259,7 @@
                     Margin="4,0,0,8"
                     Text="No lottery numbers. One round per rank, for everyone at once; only where an option has more wishes than seats, a draw decides."
                     TextWrapping="Wrap" />
-                <Border Style="{StaticResource FlatTableStyle}">
+                <Border SizeChanged="FlatTable_SizeChanged" Style="{StaticResource FlatTableStyle}">
                     <controls:DataTable
                         x:Name="RoundsTable"
                         AutomationProperties.Name="The rounds"
@@ -310,7 +326,7 @@
                     Margin="4,0,0,8"
                     Style="{StaticResource BodyStrongTextBlockStyle}"
                     Text="The Difference" />
-                <Border Style="{StaticResource FlatTableStyle}">
+                <Border SizeChanged="FlatTable_SizeChanged" Style="{StaticResource FlatTableStyle}">
                     <controls:DataTable
                         x:Name="DifferenceTable"
                         AutomationProperties.Name="The difference"
@@ -352,7 +368,7 @@
                             </TextBlock>
                         </StackPanel>
                     </Border>
-                    <Border Style="{StaticResource TileStyle}">
+                    <Border Grid.Column="1" Style="{StaticResource TileStyle}">
                         <StackPanel>
                             <controls:ReasonBox
                                 Margin="8,0,8,0"
@@ -399,7 +415,7 @@
                             <Run FontWeight="SemiBold" Text="Open" /><Run Text=" - every draw is recorded, and Details says why each participant got what they got" />
                         </TextBlock>
                     </StackPanel>
-                    <StackPanel>
+                    <StackPanel Grid.Column="1">
                         <TextBlock
                             Margin="4,0,0,8"
                             Style="{StaticResource BodyStrongTextBlockStyle}"
