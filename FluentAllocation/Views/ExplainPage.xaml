@@ -51,15 +51,6 @@
                 <Setter Property="BorderThickness" Value="1" />
                 <Setter Property="CornerRadius" Value="{ThemeResource ControlCornerRadius}" />
             </Style>
-            <!--  (the title of a tile in a row as high as the box of the tiles that have one)  -->
-            <Style
-                x:Key="TileTitleStyle"
-                BasedOn="{StaticResource BodyStrongTextBlockStyle}"
-                TargetType="TextBlock">
-                <Setter Property="Height" Value="28" />
-                <Setter Property="Padding" Value="0,4,0,0" />
-            </Style>
-
             <!--  command bar: no fill and no frame, as the bars of a project  -->
             <StaticResource x:Key="CommandBarBackground" ResourceKey="SubtleFillColorTransparentBrush" />
             <StaticResource x:Key="CommandBarBackgroundOpen" ResourceKey="SubtleFillColorTransparentBrush" />
@@ -329,8 +320,8 @@
                 <Rectangle Style="{StaticResource SectionLineStyle}" />
 
 
-                <!--  the points: four tiles, a term and its explanation per line  -->
-                <!--  (the two kinds of outcome that are no wish under the box the result shows them in)  -->
+                <!--  the points: a term and its explanation per line  -->
+                <!--  (the two kinds of outcome that are no wish as tiles, each under the box the result shows it in, inside the padding of its tile)  -->
                 <TextBlock
                     Margin="4,0,0,8"
                     Style="{StaticResource BodyStrongTextBlockStyle}"
@@ -346,7 +337,10 @@
                     </Grid.RowDefinitions>
                     <Border Style="{StaticResource TileStyle}">
                         <StackPanel>
-                            <controls:ReasonBox HorizontalAlignment="Left" Line="{x:Bind FreeSeatTitle}" />
+                            <controls:ReasonBox
+                                Margin="8,0,8,0"
+                                HorizontalAlignment="Left"
+                                Line="{x:Bind FreeSeatTitle}" />
                             <TextBlock Margin="0,8,0,0" Style="{StaticResource TilePointStyle}">
                                 <Run FontWeight="SemiBold" Text="Who" /><Run Text=" - participants still short of options after their wishes" />
                             </TextBlock>
@@ -360,7 +354,10 @@
                     </Border>
                     <Border Style="{StaticResource TileStyle}">
                         <StackPanel>
-                            <controls:ReasonBox HorizontalAlignment="Left" Line="{x:Bind ByHandTitle}" />
+                            <controls:ReasonBox
+                                Margin="8,0,8,0"
+                                HorizontalAlignment="Left"
+                                Line="{x:Bind ByHandTitle}" />
                             <TextBlock Margin="0,8,0,0" Style="{StaticResource TilePointStyle}">
                                 <Run FontWeight="SemiBold" Text="How" /><Run Text=" - in the result, pick another option in the cell of a participant; a full one cannot be picked" />
                             </TextBlock>
@@ -374,10 +371,11 @@
                     </Border>
                 </Grid>
 
+                <!--  (what holds for every run: plain points under their titles, no tiles)  -->
                 <Grid
                     x:Name="FairPair"
-                    Margin="0,8,0,0"
-                    ColumnSpacing="8">
+                    Margin="0,16,0,0"
+                    ColumnSpacing="32">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="*" />
@@ -386,34 +384,36 @@
                         <RowDefinition Height="Auto" />
                         <RowDefinition Height="Auto" />
                     </Grid.RowDefinitions>
-                    <Border Style="{StaticResource TileStyle}">
-                        <StackPanel>
-                            <TextBlock Style="{StaticResource TileTitleStyle}" Text="Why It Is Fair" />
-                            <TextBlock Margin="0,8,0,0" Style="{StaticResource TilePointStyle}">
-                                <Run FontWeight="SemiBold" Text="Same chances" /><Run Text=" - every outcome of a draw is equally likely, nobody is favoured by their place in the list" />
-                            </TextBlock>
-                            <TextBlock Style="{StaticResource TilePointStyle}">
-                                <Run FontWeight="SemiBold" Text="Wishes first" /><Run Text=" - a seat goes to a wish before anyone is given a seat they did not ask for" />
-                            </TextBlock>
-                            <TextBlock Style="{StaticResource TilePointStyle}">
-                                <Run FontWeight="SemiBold" Text="Open" /><Run Text=" - every draw is recorded, and Details says why each participant got what they got" />
-                            </TextBlock>
-                        </StackPanel>
-                    </Border>
-                    <Border Style="{StaticResource TileStyle}">
-                        <StackPanel>
-                            <TextBlock Style="{StaticResource TileTitleStyle}" Text="Check a Result" />
-                            <TextBlock Margin="0,8,0,0" Style="{StaticResource TilePointStyle}">
-                                <Run FontWeight="SemiBold" Text="Seed" /><Run Text=" - the starting point of the random draw, shown under every result" />
-                            </TextBlock>
-                            <TextBlock Style="{StaticResource TilePointStyle}">
-                                <Run FontWeight="SemiBold" Text="Same data and seed" /><Run Text=" - the same draws and the same result, on any computer" />
-                            </TextBlock>
-                            <TextBlock Style="{StaticResource TilePointStyle}">
-                                <Run FontWeight="SemiBold" Text="Fixed Seed" /><Run Text=" - in the Lottery step, to run exactly that draw again" />
-                            </TextBlock>
-                        </StackPanel>
-                    </Border>
+                    <StackPanel>
+                        <TextBlock
+                            Margin="4,0,0,8"
+                            Style="{StaticResource BodyStrongTextBlockStyle}"
+                            Text="Why It Is Fair" />
+                        <TextBlock Style="{StaticResource PointStyle}">
+                            <Run FontWeight="SemiBold" Text="Same chances" /><Run Text=" - every outcome of a draw is equally likely, nobody is favoured by their place in the list" />
+                        </TextBlock>
+                        <TextBlock Style="{StaticResource PointStyle}">
+                            <Run FontWeight="SemiBold" Text="Wishes first" /><Run Text=" - a seat goes to a wish before anyone is given a seat they did not ask for" />
+                        </TextBlock>
+                        <TextBlock Style="{StaticResource PointStyle}">
+                            <Run FontWeight="SemiBold" Text="Open" /><Run Text=" - every draw is recorded, and Details says why each participant got what they got" />
+                        </TextBlock>
+                    </StackPanel>
+                    <StackPanel>
+                        <TextBlock
+                            Margin="4,0,0,8"
+                            Style="{StaticResource BodyStrongTextBlockStyle}"
+                            Text="Check a Result" />
+                        <TextBlock Style="{StaticResource PointStyle}">
+                            <Run FontWeight="SemiBold" Text="Seed" /><Run Text=" - the starting point of the random draw, shown under every result" />
+                        </TextBlock>
+                        <TextBlock Style="{StaticResource PointStyle}">
+                            <Run FontWeight="SemiBold" Text="Same data and seed" /><Run Text=" - the same draws and the same result, on any computer" />
+                        </TextBlock>
+                        <TextBlock Style="{StaticResource PointStyle}">
+                            <Run FontWeight="SemiBold" Text="Fixed Seed" /><Run Text=" - in the Lottery step, to run exactly that draw again" />
+                        </TextBlock>
+                    </StackPanel>
                 </Grid>
             </StackPanel>
         </ScrollViewer>

@@ -121,17 +121,13 @@ namespace FluentAllocation.ViewModels
         // === the difference ===
 
         // the two procedures side by side, a point per row
-        public static TableModel Difference(bool freeSeats)
+        public static TableModel Difference()
         {
             (string Point, string Lottery, string Rank)[] points =
             [
-                ("Lottery numbers", "One for every participant", "None"),
                 ("Order", "One turn each, by lottery number", "One round per rank, everyone at once"),
                 ("A draw decides", "The order, once at the start", "Every option with more wishes than seats"),
-                ("A second wish", "Can beat the first wish of a later number", "Never beats a first wish"),
-                ("Who misses out", "The last numbers, when their wishes are full", "Who loses a draw; the second wish is often full too"),
-                ("Several options each", "One per round, the order reversed every round", "Rank by rank, as with one"),
-                ("In the example", freeSeats ? "2 first wishes, 2 second, 1 free seat" : "2 first wishes, 2 second, 1 without an option", freeSeats ? "3 first wishes, 0 second, 2 free seats" : "3 first wishes, 0 second, 2 without an option")
+                ("A second wish", "Can beat the first wish of a later number", "Never beats a first wish")
             ];
             return Table(
                 [new TableColumn(string.Empty, 0, 1), new TableColumn("Lottery number", 1, 2, startsGroup: true), new TableColumn("Rank by rank", 2, 2)],

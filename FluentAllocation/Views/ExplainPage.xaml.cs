@@ -9,8 +9,9 @@ namespace FluentAllocation.Views
     // how the allocation works: one example in the tables of the app, then the points; a tab of its own, opened once
     public sealed partial class ExplainPage : Page
     {
-        // below this width of the page what stands side by side goes one under the other (first cut)
-        private const double PairStackWidth = 760;
+        // below this width of the page what stands side by side goes one under the other; 0 for never, until
+        // the width it takes is known
+        private const double PairStackWidth = 0;
 
         private const double StackGap = 16; // between the two parts of a pair once they stand one under the other
         private const double TileGap = 8; // between two tiles, beside and under each other
@@ -23,6 +24,7 @@ namespace FluentAllocation.Views
             ParticipantsTable.Model = ExplainExample.Participants();
             OptionsTable.CountText = _ => "5 seats";
             OptionsTable.Model = ExplainExample.Options();
+            DifferenceTable.Model = ExplainExample.Difference();
             ShowExample(freeSeats: true);
         }
 
@@ -56,8 +58,6 @@ namespace FluentAllocation.Views
             RankResultTable.CountText = _ => ExplainExample.RankCount(freeSeats);
             RankResultTable.Model = ExplainExample.RankResult(freeSeats);
             RankBar.Parts = ExplainExample.RankChoices(freeSeats);
-
-            DifferenceTable.Model = ExplainExample.Difference(freeSeats);
         }
 
         // a participant of the draw is a table cell on its own, marked like the current cell of a table
@@ -77,7 +77,7 @@ namespace FluentAllocation.Views
             Stack(ExamplePair, 1, stacked, StackGap);
             Stack(ResultPair, 1, stacked, StackGap);
             Stack(SeatsPair, 1, stacked, TileGap);
-            Stack(FairPair, 1, stacked, TileGap);
+            Stack(FairPair, 1, stacked, StackGap);
 
             // the draw: the order goes under the list, and the arrow between them goes away
             Stack(DrawPair, 2, stacked, StackGap);

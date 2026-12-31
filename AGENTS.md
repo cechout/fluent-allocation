@@ -134,7 +134,7 @@ FluentAllocation/
                  written out by hand as the engine would run it, with the free seats and without them, as tables of the app)
 └── Views/        ProjectsPage (the tabs in the title bar), StartPage (the start of a new tab, its sections folding),
                   InfoTexts (the texts of the info buttons), ExplainPage (how the allocation works: one example in the tables of the
-                  app, only shown there, with a bar that switches its free seats, then the points in tiles), ImportDialog, ProjectPage (Participants, Options, Lottery and Result in a selector bar), SettingsPage;
+                  app, only shown there, with a bar that switches its free seats, then the points), ImportDialog, ProjectPage (Participants, Options, Lottery and Result in a selector bar), SettingsPage;
                   AccentAppBarButton, the brushes that make a bar button an accent button
 
 Kurszuteilung/
