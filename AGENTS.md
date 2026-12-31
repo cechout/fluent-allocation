@@ -85,8 +85,9 @@ FluentAllocation/
 │                 TileValuePanel, the value of a tile with its unit beside it or, when narrow, whole under it;
 │                 DialogTheme, which hands a dialog the theme of its window;
 │   ├── InfoPopup/ InfoPopupControl, a title with an info button and the popup that explains it
-│   ├── Seats/    SeatSquares, the seats of an option as a square each, outlined while free, gray once taken,
-│   │             framed in the accent when taken in the turn shown, yellow when set by hand
+│   ├── Seats/    SeatSquares, the seats of an option as a square each, as large as the box of a table cell: outlined
+│   │             while free, gray once taken, framed in the accent when taken in the turn shown, in the fill of
+│   │             its cell when drawn as a free seat or set by hand
 │   ├── Reasons/  ReasonBox, one wish of a participant beside the result as a box like a table cell, green when
 │   │             given, red when missed, yellow with a pencil for an option set by hand, violet with a check for
 │   │             one drawn as a free seat

@@ -183,6 +183,12 @@
                         Glyph="&#xE8FD;"
                         IsStatic="True" />
                 </Grid>
+                <TextBlock
+                    x:Name="ByHandNote"
+                    Margin="4,8,4,0"
+                    Style="{StaticResource NoteStyle}"
+                    Text="Set by hand: after an earlier run, Parker was moved to Week 31 in the result. A new run keeps that seat, so it is taken before the lottery starts."
+                    Visibility="Collapsed" />
 
                 <Rectangle Style="{StaticResource SectionLineStyle}" />
 
@@ -276,7 +282,7 @@
                 </Border>
                 <StackPanel Margin="0,8,0,0">
                     <TextBlock x:Name="RoundsByHand" Style="{StaticResource PointStyle}">
-                        <Run FontWeight="SemiBold" Text="By hand" /><Run Text=" - the seat of Parker in Week 31 is taken before the first round, and Parker is in no round" />
+                        <Run FontWeight="SemiBold" Text="By hand" /><Run Text=" - the seat of Parker in Week 31 was set after an earlier run and is kept, so it is taken before the first round and Parker is in no round" />
                     </TextBlock>
                     <TextBlock Style="{StaticResource PointStyle}">
                         <Run FontWeight="SemiBold" Text="Round 1" /><Run Text=" - the first wishes: Week 28 and Week 29 each have two for one seat, so each is drawn; Casey and Lane win" />
@@ -403,7 +409,7 @@
                 <Grid
                     x:Name="FairPair"
                     Margin="0,16,0,0"
-                    ColumnSpacing="32">
+                    ColumnSpacing="8">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="*" />

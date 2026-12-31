@@ -47,13 +47,14 @@ namespace FluentAllocation.Views
         private void ShowExample(bool freeSeats, bool byHand)
         {
             OptionsTable.Model = ExplainExample.Options(byHand);
+            ByHandNote.Visibility = byHand ? Visibility.Visible : Visibility.Collapsed;
 
             TurnsLead.Text = "Then one turn each, in that order: the highest wish that still has a seat. "
                 + (freeSeats ? "Whoever finds every wish full draws a free seat." : "Whoever finds every wish full gets nothing.");
             TurnsTable.Model = ExplainExample.Turns(freeSeats, byHand);
             TurnsNote.Text = "A wish is green when it was granted and red when its option was full. The squares are the seats of a week after the turn: gray taken, framed taken in this turn"
                 + (freeSeats ? ", violet a free seat" : string.Empty)
-                + (byHand ? ", yellow set by hand. Parker holds a seat before the first turn and takes no turn." : ".")
+                + (byHand ? ", yellow set by hand. Parker keeps the seat from the earlier run and takes no turn." : ".")
                 + (freeSeats ? string.Empty : byHand ? " Avery finds both wishes full, and a seat in Week 30 stays free." : " Avery finds both wishes full, and the seat in Week 31 stays free.");
 
             RoundsTable.Model = ExplainExample.Rounds(freeSeats, byHand);
