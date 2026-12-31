@@ -8,9 +8,11 @@
     <UserControl.Resources>
         <!--  (the violet of a free seat in the choice bar, one value for both themes)  -->
         <SolidColorBrush x:Key="SeatFreeSeatBrush" Color="#BA93FB" />
+        <!--  (the yellow of by hand, one value for both themes)  -->
+        <SolidColorBrush x:Key="SeatByHandBrush" Color="#FCE100" />
     </UserControl.Resources>
 
-    <!--  one seat of an option: an outline while free, gray once taken, framed in the accent when taken in this turn  -->
+    <!--  one seat of an option: an outline while free, gray once taken, framed in the accent when taken in this turn, yellow when set by hand  -->
     <Border
         x:Name="Box"
         Width="14"
@@ -39,6 +41,12 @@
                         <Setter Target="Box.Background" Value="{StaticResource SeatFreeSeatBrush}" />
                         <Setter Target="Box.BorderBrush" Value="{ThemeResource AccentFillColorDefaultBrush}" />
                         <Setter Target="Box.BorderThickness" Value="2" />
+                    </VisualState.Setters>
+                </VisualState>
+                <VisualState x:Name="ByHand">
+                    <VisualState.Setters>
+                        <Setter Target="Box.Background" Value="{StaticResource SeatByHandBrush}" />
+                        <Setter Target="Box.BorderThickness" Value="0" />
                     </VisualState.Setters>
                 </VisualState>
             </VisualStateGroup>

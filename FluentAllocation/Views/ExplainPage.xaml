@@ -103,7 +103,7 @@
     </Page.Resources>
 
     <!--  how the allocation works:  -->
-    <!--  a bar that switches the free seats of the example, then the example in the tables of the app and the points  -->
+    <!--  a bar that switches the free seats and the seat set by hand of the example, then the example in the tables of the app and the points  -->
     <!--  (the title stands over the page, set by the tab; the bar keeps 8 to it, first cut)  -->
     <!--  (the scroll area has no margin, so its bar sits on the edge of the page; the stack carries the margin itself)  -->
     <Grid>
@@ -124,12 +124,21 @@
                 IsDynamicOverflowEnabled="False">
                 <AppBarToggleButton
                     x:Name="FreeSeatsToggle"
-                    Click="FreeSeatsToggle_Click"
+                    Click="Toggle_Click"
                     IsChecked="True"
                     Label="Free seats"
                     ToolTipService.ToolTip="Free seats: show the example with or without the draw for the seats left over">
                     <AppBarToggleButton.Icon>
                         <FontIcon Glyph="&#xE8FB;" />
+                    </AppBarToggleButton.Icon>
+                </AppBarToggleButton>
+                <AppBarToggleButton
+                    x:Name="ByHandToggle"
+                    Click="Toggle_Click"
+                    Label="Set by hand"
+                    ToolTipService.ToolTip="Set by hand: show the example with Parker set by hand to Week 31">
+                    <AppBarToggleButton.Icon>
+                        <FontIcon Glyph="&#xE70F;" />
                     </AppBarToggleButton.Icon>
                 </AppBarToggleButton>
             </CommandBar>
@@ -266,6 +275,9 @@
                         IsStatic="True" />
                 </Border>
                 <StackPanel Margin="0,8,0,0">
+                    <TextBlock x:Name="RoundsByHand" Style="{StaticResource PointStyle}">
+                        <Run FontWeight="SemiBold" Text="By hand" /><Run Text=" - the seat of Parker in Week 31 is taken before the first round, and Parker is in no round" />
+                    </TextBlock>
                     <TextBlock Style="{StaticResource PointStyle}">
                         <Run FontWeight="SemiBold" Text="Round 1" /><Run Text=" - the first wishes: Week 28 and Week 29 each have two for one seat, so each is drawn; Casey and Lane win" />
                     </TextBlock>

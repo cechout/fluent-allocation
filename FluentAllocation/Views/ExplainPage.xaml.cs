@@ -29,9 +29,8 @@ namespace FluentAllocation.Views
             ParticipantsTable.CountText = _ => "5 participants, one option each";
             ParticipantsTable.Model = ExplainExample.Participants();
             OptionsTable.CountText = _ => "5 seats";
-            OptionsTable.Model = ExplainExample.Options();
             DifferenceTable.Model = ExplainExample.Difference();
-            ShowExample(freeSeats: true);
+            ShowExample(freeSeats: true, byHand: false);
         }
 
         // the titles of the two tiles about an outcome that is no wish, in the box the result shows it in
@@ -42,28 +41,33 @@ namespace FluentAllocation.Views
 
         // === the example ===
 
-        private void FreeSeatsToggle_Click(object sender, RoutedEventArgs e) => ShowExample(FreeSeatsToggle.IsChecked == true);
+        private void Toggle_Click(object sender, RoutedEventArgs e) => ShowExample(FreeSeatsToggle.IsChecked == true, ByHandToggle.IsChecked == true);
 
-        // everything that comes out differently with the free seats and without them
-        private void ShowExample(bool freeSeats)
+        // everything that comes out differently with the free seats and without them, and with Parker set by hand
+        private void ShowExample(bool freeSeats, bool byHand)
         {
+            OptionsTable.Model = ExplainExample.Options(byHand);
+
             TurnsLead.Text = "Then one turn each, in that order: the highest wish that still has a seat. "
                 + (freeSeats ? "Whoever finds every wish full draws a free seat." : "Whoever finds every wish full gets nothing.");
-            TurnsTable.Model = ExplainExample.Turns(freeSeats);
+            TurnsTable.Model = ExplainExample.Turns(freeSeats, byHand);
             TurnsNote.Text = "A wish is green when it was granted and red when its option was full. The squares are the seats of a week after the turn: gray taken, framed taken in this turn"
-                + (freeSeats ? ", violet a free seat." : ". Avery finds both wishes full, and the seat in Week 31 stays free.");
+                + (freeSeats ? ", violet a free seat" : string.Empty)
+                + (byHand ? ", yellow set by hand. Parker holds a seat before the first turn and takes no turn." : ".")
+                + (freeSeats ? string.Empty : byHand ? " Avery finds both wishes full, and a seat in Week 30 stays free." : " Avery finds both wishes full, and the seat in Week 31 stays free.");
 
-            RoundsTable.Model = ExplainExample.Rounds(freeSeats);
+            RoundsTable.Model = ExplainExample.Rounds(freeSeats, byHand);
+            RoundsByHand.Visibility = byHand ? Visibility.Visible : Visibility.Collapsed;
             RoundsLast.Text = freeSeats
-                ? " - Avery and Robin each draw one of the seats left over"
-                : " - off, so Avery and Robin get nothing, and Week 30 and Week 31 keep a seat each";
+                ? (byHand ? " - Avery and Robin each draw one of the two seats left over in Week 30" : " - Avery and Robin each draw one of the seats left over")
+                : (byHand ? " - off, so Avery and Robin get nothing, and both seats of Week 30 stay free" : " - off, so Avery and Robin get nothing, and Week 30 and Week 31 keep a seat each");
 
             LotteryResultTable.CountText = _ => ExplainExample.LotteryCount(freeSeats);
-            LotteryResultTable.Model = ExplainExample.LotteryResult(freeSeats);
-            LotteryBar.Parts = ExplainExample.LotteryChoices(freeSeats);
+            LotteryResultTable.Model = ExplainExample.LotteryResult(freeSeats, byHand);
+            LotteryBar.Parts = ExplainExample.LotteryChoices(freeSeats, byHand);
             RankResultTable.CountText = _ => ExplainExample.RankCount(freeSeats);
-            RankResultTable.Model = ExplainExample.RankResult(freeSeats);
-            RankBar.Parts = ExplainExample.RankChoices(freeSeats);
+            RankResultTable.Model = ExplainExample.RankResult(freeSeats, byHand);
+            RankBar.Parts = ExplainExample.RankChoices(freeSeats, byHand);
         }
 
         // a participant of the draw is a table cell on its own, marked like the current cell of a table
