@@ -162,9 +162,6 @@ namespace FluentAllocation.Controls
                 _isStatic = value;
                 HeaderCheckColumn.Width = new GridLength(CheckWidth);
                 AllCheck.Visibility = value ? Visibility.Collapsed : Visibility.Visible;
-
-                // the wheel scrolls the page such a table stands on, never the table sideways; its scroll bar still does
-                HorizontalScroller.HorizontalScrollMode = value ? ScrollMode.Disabled : ScrollMode.Auto;
                 LabelsOnly = value;
             }
         }
@@ -517,6 +514,22 @@ namespace FluentAllocation.Controls
             if (!_editing && !HasCurrent) return;
             CommitEdit(refocus: false); // the press gave the focus to what it hit
             ClearCurrent();
+        }
+
+        // --- workaround: a scroll viewer that only scrolls sideways keeps the wheel ---
+        // problem: once the columns are wider than the table its scroll viewer takes the wheel, scrolls sideways and
+        // never hands it on, so the page stops under the pointer; seen on the page that explains the allocation at
+        // the least window width, no public issue found
+        // fix: a table that is only shown scrolls the page around it itself; Shift and a sideways wheel stay with the table
+        private void Sheet_PointerWheelChanged(object sender, PointerRoutedEventArgs e)
+        {
+            if (!_isStatic || HorizontalScroller.ScrollableWidth <= 0 || IsDown(VirtualKey.Shift)) return;
+            Microsoft.UI.Input.PointerPointProperties wheel = e.GetCurrentPoint(this).Properties;
+            if (wheel.IsHorizontalMouseWheel) return;
+            _scroller ??= FindScroller();
+            if (_scroller == null) return;
+            _scroller.ChangeView(null, _scroller.VerticalOffset - wheel.MouseWheelDelta, null, disableAnimation: true);
+            e.Handled = true;
         }
 
         // only the left button of a mouse marks and ticks; the middle and the right one leave the ticks as they are

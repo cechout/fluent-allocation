@@ -40,7 +40,10 @@
         IsTabStop="False"
         VerticalScrollBarVisibility="Disabled"
         VerticalScrollMode="Disabled">
-        <Grid x:Name="Sheet" HorizontalAlignment="Left">
+        <Grid
+            x:Name="Sheet"
+            HorizontalAlignment="Left"
+            PointerWheelChanged="Sheet_PointerWheelChanged">
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto" />
                 <RowDefinition Height="Auto" />
