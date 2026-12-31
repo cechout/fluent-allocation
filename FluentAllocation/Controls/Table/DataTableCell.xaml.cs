@@ -80,6 +80,9 @@ namespace FluentAllocation.Controls
             UpdatePointer();
         }
 
+        // a cell that stands alone, outside a table, gets its release itself
+        private void Cell_PointerReleased(object sender, PointerRoutedEventArgs e) => Release(true);
+
         // the table captures the pointer on a press, so the release reaches the cell through the table, with
         // whether the pointer is over it now
         public void Release(bool pointerOver)

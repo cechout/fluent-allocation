@@ -152,7 +152,8 @@ namespace FluentAllocation.Controls
         }
 
         // true for a table that is only shown (an example on the page that explains the allocation): no check
-        // column, its titles labels, and nothing in it takes the pointer or the keyboard
+        // column and its titles labels; its cells still hover and one is marked, but no row is ticked and nothing
+        // is typed
         public bool IsStatic
         {
             get => _isStatic;
@@ -161,8 +162,9 @@ namespace FluentAllocation.Controls
                 _isStatic = value;
                 HeaderCheckColumn.Width = new GridLength(CheckWidth);
                 AllCheck.Visibility = value ? Visibility.Collapsed : Visibility.Visible;
-                Body.IsHitTestVisible = !value;
-                IsTabStop = !value && _showsRows;
+
+                // the wheel scrolls the page such a table stands on, never the table sideways; its scroll bar still does
+                HorizontalScroller.HorizontalScrollMode = value ? ScrollMode.Disabled : ScrollMode.Auto;
                 LabelsOnly = value;
             }
         }
@@ -559,6 +561,15 @@ namespace FluentAllocation.Controls
             _pressColumn = column;
             _selecting = Body.CapturePointer(e.Pointer);
 
+            // a table that is only shown marks the cell, or takes the mark off it again, and ticks nothing
+            if (_isStatic)
+            {
+                _clickClears = HasCurrent && _row == row && _column == column;
+                MoveTo(row, column);
+                _rowDrag = false;
+                return;
+            }
+
             // Shift ticks from the anchor row to this one, instead of the ticks (with Ctrl on top of them); Ctrl turns
             // this row over and makes it the anchor; neither marks a cell
             if (shift || control)
@@ -653,7 +664,7 @@ namespace FluentAllocation.Controls
         // the block follows the pointer; past the edge of the scroll area the rows scroll on under it
         private void Body_PointerMoved(object sender, PointerRoutedEventArgs e)
         {
-            if (!_selecting || _model == null) return;
+            if (!_selecting || _model == null || _isStatic) return;
             _scroller ??= FindScroller();
             if (_scroller != null)
             {
@@ -760,7 +771,7 @@ namespace FluentAllocation.Controls
 
         private void Body_DoubleTapped(object sender, DoubleTappedRoutedEventArgs e)
         {
-            if (_model == null) return;
+            if (_model == null || _isStatic) return;
             (int row, int column) = HitTest(e.GetPosition(Body));
             if (row < 0 || row >= RowCount || column < 0) return;
             // the second click of a double click may have taken the mark away, or would on its release
@@ -799,6 +810,12 @@ namespace FluentAllocation.Controls
             int lastColumn = _model.VisibleColumns.Count - 1;
             if (lastRow < 0 || lastColumn < 0) return;
 
+            // a table that is only shown moves the mark it has and copies it, and leaves every other key to the page
+            if (_isStatic && (!HasCurrent || shift || e.Key is not (VirtualKey.Up or VirtualKey.Down or VirtualKey.Left or VirtualKey.Right or VirtualKey.Home or VirtualKey.End or VirtualKey.Escape or VirtualKey.C)))
+            {
+                return;
+            }
+
             // the first key a table gets without a current cell starts at the top left
             if (!HasCurrent && e.Key is VirtualKey.Up or VirtualKey.Down or VirtualKey.Left or VirtualKey.Right or VirtualKey.Tab or VirtualKey.Enter or VirtualKey.F2)
             {
@@ -836,7 +853,7 @@ namespace FluentAllocation.Controls
         // typing on a cell replaces its text, the way a spreadsheet does
         private void DataTable_CharacterReceived(UIElement sender, CharacterReceivedRoutedEventArgs args)
         {
-            if (_editing || !HasCurrent || !CanEdit(_model!.VisibleColumns[_column]) || char.IsControl(args.Character) || args.Character == ' ' || IsDown(VirtualKey.Control)) return;
+            if (_editing || _isStatic || !HasCurrent || !CanEdit(_model!.VisibleColumns[_column]) || char.IsControl(args.Character) || args.Character == ' ' || IsDown(VirtualKey.Control)) return;
             BeginEdit(args.Character.ToString());
             args.Handled = true;
         }

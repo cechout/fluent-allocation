@@ -44,7 +44,7 @@ namespace FluentAllocation.Controls
         // column is named there
         public DataTable? Header { get; set; }
 
-        // the tables are only shown, as an example: no check column, no sorting, nothing to mark; no gap above the
+        // the tables are only shown, as an example: no check column, no sorting, no row to tick; no gap above the
         // first expander either, the page places it
         public bool IsStatic { get; set; }
 

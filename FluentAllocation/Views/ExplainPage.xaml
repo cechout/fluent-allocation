@@ -7,63 +7,131 @@
     xmlns:vm="using:FluentAllocation.ViewModels">
 
     <Page.Resources>
-        <Style
-            x:Key="NoteStyle"
-            BasedOn="{StaticResource CaptionTextBlockStyle}"
-            TargetType="TextBlock">
-            <Setter Property="Foreground" Value="{ThemeResource TextFillColorSecondaryBrush}" />
-            <Setter Property="TextWrapping" Value="Wrap" />
-        </Style>
-        <Style
-            x:Key="PointStyle"
-            BasedOn="{StaticResource BodyTextBlockStyle}"
-            TargetType="TextBlock">
-            <Setter Property="Margin" Value="4,0,0,4" />
-            <Setter Property="TextWrapping" Value="Wrap" />
-        </Style>
-        <Style x:Key="SectionLineStyle" TargetType="Rectangle">
-            <Setter Property="Height" Value="1" />
-            <Setter Property="Margin" Value="-20,20,-20,20" />
-            <Setter Property="Fill" Value="{ThemeResource DividerStrokeColorDefaultBrush}" />
-            <Setter Property="IsHitTestVisible" Value="False" />
-        </Style>
+        <ResourceDictionary>
+            <Style
+                x:Key="NoteStyle"
+                BasedOn="{StaticResource CaptionTextBlockStyle}"
+                TargetType="TextBlock">
+                <Setter Property="Foreground" Value="{ThemeResource TextFillColorSecondaryBrush}" />
+                <Setter Property="TextWrapping" Value="Wrap" />
+            </Style>
+            <Style
+                x:Key="PointStyle"
+                BasedOn="{StaticResource BodyTextBlockStyle}"
+                TargetType="TextBlock">
+                <Setter Property="Margin" Value="4,0,0,4" />
+                <Setter Property="TextWrapping" Value="Wrap" />
+            </Style>
+            <Style
+                x:Key="TilePointStyle"
+                BasedOn="{StaticResource BodyTextBlockStyle}"
+                TargetType="TextBlock">
+                <Setter Property="Margin" Value="0,4,0,0" />
+                <Setter Property="TextWrapping" Value="Wrap" />
+            </Style>
+            <Style x:Key="SectionLineStyle" TargetType="Rectangle">
+                <Setter Property="Height" Value="1" />
+                <Setter Property="Margin" Value="-16,20,-16,20" />
+                <Setter Property="Fill" Value="{ThemeResource DividerStrokeColorDefaultBrush}" />
+                <Setter Property="IsHitTestVisible" Value="False" />
+            </Style>
 
-        <!--  first cut: the box of a participant in the draw  -->
-        <x:Double x:Key="DrawBoxWidth">76</x:Double>
+            <!--  a table that explains a procedure: flat, with no expander around it, in the frame and corners of a card  -->
+            <Style x:Key="FlatTableStyle" TargetType="Border">
+                <Setter Property="BorderBrush" Value="{ThemeResource CardStrokeColorDefaultBrush}" />
+                <Setter Property="BorderThickness" Value="1" />
+                <Setter Property="CornerRadius" Value="{ThemeResource ControlCornerRadius}" />
+            </Style>
 
-        <!--  a participant of the draw: the name in the box of a marked table cell, the lottery number under it  -->
-        <DataTemplate x:Key="DrawnTemplate" x:DataType="vm:ExampleNumber">
-            <StackPanel Width="{StaticResource DrawBoxWidth}" Spacing="4">
-                <Border
-                    Height="28"
-                    Background="{ThemeResource SubtleFillColorSecondaryBrush}"
-                    CornerRadius="{ThemeResource ControlCornerRadius}">
-                    <TextBlock
-                        Margin="8,0,8,0"
-                        VerticalAlignment="Center"
-                        Style="{StaticResource CaptionTextBlockStyle}"
-                        Text="{x:Bind Name}"
-                        TextTrimming="CharacterEllipsis" />
-                </Border>
-                <TextBlock
-                    HorizontalAlignment="Center"
-                    Style="{StaticResource CaptionTextBlockStyle}"
-                    Text="{x:Bind Number}" />
-            </StackPanel>
-        </DataTemplate>
-        <ItemsPanelTemplate x:Key="DrawnPanel">
-            <StackPanel Orientation="Horizontal" Spacing="4" />
-        </ItemsPanelTemplate>
+            <!--  a tile of points, as the value tiles over a result  -->
+            <Style x:Key="TileStyle" TargetType="Border">
+                <Setter Property="Padding" Value="12" />
+                <Setter Property="Background" Value="{ThemeResource CardBackgroundFillColorDefaultBrush}" />
+                <Setter Property="BorderBrush" Value="{ThemeResource CardStrokeColorDefaultBrush}" />
+                <Setter Property="BorderThickness" Value="1" />
+                <Setter Property="CornerRadius" Value="{ThemeResource ControlCornerRadius}" />
+            </Style>
+            <!--  (the title of a tile in a row as high as the box of the tiles that have one)  -->
+            <Style
+                x:Key="TileTitleStyle"
+                BasedOn="{StaticResource BodyStrongTextBlockStyle}"
+                TargetType="TextBlock">
+                <Setter Property="Height" Value="28" />
+                <Setter Property="Padding" Value="0,4,0,0" />
+            </Style>
+
+            <!--  command bar: no fill and no frame, as the bars of a project  -->
+            <StaticResource x:Key="CommandBarBackground" ResourceKey="SubtleFillColorTransparentBrush" />
+            <StaticResource x:Key="CommandBarBackgroundOpen" ResourceKey="SubtleFillColorTransparentBrush" />
+            <StaticResource x:Key="CommandBarBorderBrushOpen" ResourceKey="SubtleFillColorTransparentBrush" />
+            <Thickness x:Key="AppBarButtonPadding">0,0,0,0</Thickness>
+
+            <!--  first cut: the cell of a participant in the draw, whose box is 4 in on every side  -->
+            <x:Double x:Key="DrawCellWidth">84</x:Double>
+
+            <!--  a participant of the draw: the name as a marked table cell, the lottery number in its label under it  -->
+            <DataTemplate x:Key="DrawnTemplate" x:DataType="vm:ExampleNumber">
+                <StackPanel Width="{StaticResource DrawCellWidth}">
+                    <controls:DataTableCell
+                        Height="36"
+                        Loaded="DrawnCell_Loaded"
+                        Tag="{x:Bind Name}" />
+                    <Border
+                        MinWidth="28"
+                        Padding="8,2,8,2"
+                        HorizontalAlignment="Center"
+                        Background="{ThemeResource LotteryNumberFillBrush}"
+                        CornerRadius="{ThemeResource ControlCornerRadius}">
+                        <TextBlock
+                            HorizontalAlignment="Center"
+                            Style="{StaticResource CaptionTextBlockStyle}"
+                            Text="{x:Bind Number}" />
+                    </Border>
+                </StackPanel>
+            </DataTemplate>
+            <ItemsPanelTemplate x:Key="DrawnPanel">
+                <StackPanel Orientation="Horizontal" />
+            </ItemsPanelTemplate>
+        </ResourceDictionary>
     </Page.Resources>
 
     <!--  how the allocation works:  -->
-    <!--  one example in the tables of the app (the data, each procedure, the result), then the points  -->
-    <!--  (no page margin, so the scroll bar sits on the edge of the page; the stack carries the margin itself)  -->
+    <!--  a bar that switches the free seats of the example, then the example in the tables of the app and the points  -->
+    <!--  (the title stands over the page, set by the tab; the bar keeps 8 to it, first cut)  -->
+    <!--  (the scroll area has no margin, so its bar sits on the edge of the page; the stack carries the margin itself)  -->
     <Grid>
-        <ScrollViewer>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <!--  tools: what the example runs with  -->
+        <Border
+            Margin="0,8,0,0"
+            Padding="16,1,16,1"
+            BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}"
+            BorderThickness="0,1,0,1">
+            <CommandBar
+                HorizontalAlignment="Left"
+                DefaultLabelPosition="Right"
+                IsDynamicOverflowEnabled="False">
+                <AppBarToggleButton
+                    x:Name="FreeSeatsToggle"
+                    Click="FreeSeatsToggle_Click"
+                    IsChecked="True"
+                    Label="Free seats"
+                    ToolTipService.ToolTip="Free seats: show the example with or without the draw for the seats left over">
+                    <AppBarToggleButton.Icon>
+                        <FontIcon Glyph="&#xE8FB;" />
+                    </AppBarToggleButton.Icon>
+                </AppBarToggleButton>
+            </CommandBar>
+        </Border>
+
+        <ScrollViewer Grid.Row="1">
             <StackPanel
                 x:Name="Root"
-                Margin="20"
+                Margin="16"
                 SizeChanged="Root_SizeChanged">
                 <TextBlock
                     Margin="4,0,0,16"
@@ -114,9 +182,9 @@
                     TextWrapping="Wrap" />
                 <Grid
                     x:Name="DrawPair"
-                    Margin="4,0,0,16"
+                    Margin="0,0,0,16"
                     HorizontalAlignment="Left"
-                    ColumnSpacing="16">
+                    ColumnSpacing="12">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="Auto" />
                         <ColumnDefinition Width="Auto" />
@@ -126,8 +194,11 @@
                         <RowDefinition Height="Auto" />
                         <RowDefinition Height="Auto" />
                     </Grid.RowDefinitions>
-                    <StackPanel Spacing="6">
-                        <TextBlock Style="{StaticResource NoteStyle}" Text="The list, with the number each one drew" />
+                    <StackPanel Spacing="2">
+                        <TextBlock
+                            Margin="4,0,0,0"
+                            Style="{StaticResource NoteStyle}"
+                            Text="The list, with the number each one drew" />
                         <ItemsControl
                             IsTabStop="False"
                             ItemTemplate="{StaticResource DrawnTemplate}"
@@ -137,13 +208,16 @@
                     <FontIcon
                         x:Name="DrawArrow"
                         Grid.Column="1"
-                        Margin="0,24,0,0"
+                        Margin="0,28,0,0"
                         VerticalAlignment="Top"
                         FontSize="16"
                         Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                         Glyph="&#xE72A;" />
-                    <StackPanel Grid.Column="2" Spacing="6">
-                        <TextBlock Style="{StaticResource NoteStyle}" Text="The order of the lottery" />
+                    <StackPanel Grid.Column="2" Spacing="2">
+                        <TextBlock
+                            Margin="4,0,0,0"
+                            Style="{StaticResource NoteStyle}"
+                            Text="The order of the lottery" />
                         <ItemsControl
                             IsTabStop="False"
                             ItemTemplate="{StaticResource DrawnTemplate}"
@@ -152,23 +226,24 @@
                     </StackPanel>
                 </Grid>
                 <TextBlock
+                    x:Name="TurnsLead"
                     Margin="4,0,0,8"
-                    Text="Then one turn each, in that order: the highest wish that still has a seat."
                     TextWrapping="Wrap" />
-                <controls:DataTableGroups
-                    x:Name="TurnsTable"
-                    Title="The turns"
-                    Glyph="&#xE895;"
-                    IsStatic="True" />
+                <Border Style="{StaticResource FlatTableStyle}">
+                    <controls:DataTable
+                        x:Name="TurnsTable"
+                        AutomationProperties.Name="The turns"
+                        IsStatic="True" />
+                </Border>
                 <TextBlock
+                    x:Name="TurnsNote"
                     Margin="4,8,0,0"
-                    Style="{StaticResource NoteStyle}"
-                    Text="A wish is green when it was granted and red when its option was full. The squares are the seats of a week after the turn: gray taken, framed taken in this turn, violet a free seat." />
+                    Style="{StaticResource NoteStyle}" />
 
                 <Rectangle Style="{StaticResource SectionLineStyle}" />
 
 
-                <!--  rank by rank: the participants as rows, a column per round, and what each round did beside it  -->
+                <!--  rank by rank: a round per row and a week per column, then what each round did  -->
                 <TextBlock
                     Margin="4,0,0,8"
                     Style="{StaticResource BodyStrongTextBlockStyle}"
@@ -177,33 +252,23 @@
                     Margin="4,0,0,8"
                     Text="No lottery numbers. One round per rank, for everyone at once; only where an option has more wishes than seats, a draw decides."
                     TextWrapping="Wrap" />
-                <Grid x:Name="RoundsPair" ColumnSpacing="16">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="3*" />
-                        <ColumnDefinition Width="2*" />
-                    </Grid.ColumnDefinitions>
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="Auto" />
-                        <RowDefinition Height="Auto" />
-                    </Grid.RowDefinitions>
-                    <controls:DataTableGroups
+                <Border Style="{StaticResource FlatTableStyle}">
+                    <controls:DataTable
                         x:Name="RoundsTable"
-                        Title="The rounds"
-                        VerticalAlignment="Top"
-                        Glyph="&#xE895;"
+                        AutomationProperties.Name="The rounds"
                         IsStatic="True" />
-                    <StackPanel Grid.Column="1" Margin="0,8,0,0">
-                        <TextBlock Style="{StaticResource PointStyle}">
-                            <Run FontWeight="SemiBold" Text="Round 1" /><Run Text=" - the first wishes: Week 28 and Week 29 each have two for one seat, so each is drawn; Casey and Lane win" />
-                        </TextBlock>
-                        <TextBlock Style="{StaticResource PointStyle}">
-                            <Run FontWeight="SemiBold" Text="Round 2" /><Run Text=" - the second wishes of those still without: Week 28 and Week 29 are full by now" />
-                        </TextBlock>
-                        <TextBlock Style="{StaticResource PointStyle}">
-                            <Run FontWeight="SemiBold" Text="Free seats" /><Run Text=" - Avery and Robin each draw one of the seats left over" />
-                        </TextBlock>
-                    </StackPanel>
-                </Grid>
+                </Border>
+                <StackPanel Margin="0,8,0,0">
+                    <TextBlock Style="{StaticResource PointStyle}">
+                        <Run FontWeight="SemiBold" Text="Round 1" /><Run Text=" - the first wishes: Week 28 and Week 29 each have two for one seat, so each is drawn; Casey and Lane win" />
+                    </TextBlock>
+                    <TextBlock Style="{StaticResource PointStyle}">
+                        <Run FontWeight="SemiBold" Text="Round 2" /><Run Text=" - the second wishes of those still without: Week 28 and Week 29 are full by now" />
+                    </TextBlock>
+                    <TextBlock Margin="4,0,0,0" TextWrapping="Wrap">
+                        <Run FontWeight="SemiBold" Text="Free seats" /><Run x:Name="RoundsLast" />
+                    </TextBlock>
+                </StackPanel>
 
                 <Rectangle Style="{StaticResource SectionLineStyle}" />
 
@@ -229,8 +294,8 @@
                             Glyph="&#xE9D2;"
                             IsStatic="True" />
                         <controls:ChoiceBar
+                            x:Name="LotteryBar"
                             Title="Choices granted"
-                            Parts="{x:Bind vm:ExplainExample.LotteryChoices}"
                             TotalText="5" />
                     </StackPanel>
                     <StackPanel Grid.Column="1" Spacing="12">
@@ -240,8 +305,8 @@
                             Glyph="&#xE9D2;"
                             IsStatic="True" />
                         <controls:ChoiceBar
+                            x:Name="RankBar"
                             Title="Choices granted"
-                            Parts="{x:Bind vm:ExplainExample.RankChoices}"
                             TotalText="5" />
                     </StackPanel>
                 </Grid>
@@ -249,12 +314,28 @@
                 <Rectangle Style="{StaticResource SectionLineStyle}" />
 
 
-                <!--  the points: a term and its explanation per line  -->
+                <!--  the difference: the two procedures side by side, a point per row  -->
                 <TextBlock
                     Margin="4,0,0,8"
                     Style="{StaticResource BodyStrongTextBlockStyle}"
                     Text="The Difference" />
-                <Grid x:Name="DifferencePair" ColumnSpacing="32">
+                <Border Style="{StaticResource FlatTableStyle}">
+                    <controls:DataTable
+                        x:Name="DifferenceTable"
+                        AutomationProperties.Name="The difference"
+                        IsStatic="True" />
+                </Border>
+
+                <Rectangle Style="{StaticResource SectionLineStyle}" />
+
+
+                <!--  the points: four tiles, a term and its explanation per line  -->
+                <!--  (the two kinds of outcome that are no wish under the box the result shows them in)  -->
+                <TextBlock
+                    Margin="4,0,0,8"
+                    Style="{StaticResource BodyStrongTextBlockStyle}"
+                    Text="Good to Know" />
+                <Grid x:Name="SeatsPair" ColumnSpacing="8">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="*" />
@@ -263,68 +344,40 @@
                         <RowDefinition Height="Auto" />
                         <RowDefinition Height="Auto" />
                     </Grid.RowDefinitions>
-                    <TextBlock Style="{StaticResource PointStyle}">
-                        <Run FontWeight="SemiBold" Text="Lottery number" /><Run Text=" - an early number can take its second wish before a later number gets its first: Robin takes Week 29, the first wish of Lane" />
-                    </TextBlock>
-                    <TextBlock Grid.Column="1" Style="{StaticResource PointStyle}">
-                        <Run FontWeight="SemiBold" Text="Rank by rank" /><Run Text=" - a second wish never beats a first; whoever is not drawn often finds the second wish full too and lands on a free seat" />
-                    </TextBlock>
-                </Grid>
-                <TextBlock Style="{StaticResource PointStyle}">
-                    <Run FontWeight="SemiBold" Text="Several options each" /><Run Text=" - with lottery numbers one option per round, the order reversed every round, so number 1 does not take every top seat; rank by rank goes on rank by rank" />
-                </TextBlock>
-
-                <Rectangle
-                    Height="1"
-                    Margin="-20,16,-20,20"
-                    Fill="{ThemeResource DividerStrokeColorDefaultBrush}"
-                    IsHitTestVisible="False" />
-
-                <Grid x:Name="SeatsPair" ColumnSpacing="32">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="*" />
-                    </Grid.ColumnDefinitions>
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="Auto" />
-                        <RowDefinition Height="Auto" />
-                    </Grid.RowDefinitions>
-                    <StackPanel>
-                        <TextBlock
-                            Margin="4,0,0,8"
-                            Style="{StaticResource BodyStrongTextBlockStyle}"
-                            Text="Free Seats" />
-                        <TextBlock Style="{StaticResource PointStyle}">
-                            <Run FontWeight="SemiBold" Text="Who" /><Run Text=" - participants still short of options after their wishes" />
-                        </TextBlock>
-                        <TextBlock Style="{StaticResource PointStyle}">
-                            <Run FontWeight="SemiBold" Text="How" /><Run Text=" - one seat per round, in a drawn order, every seat left over equally likely" />
-                        </TextBlock>
-                        <TextBlock Style="{StaticResource PointStyle}">
-                            <Run FontWeight="SemiBold" Text="Off" /><Run Text=" - they stay short and count as not fully allocated" />
-                        </TextBlock>
-                    </StackPanel>
-                    <StackPanel>
-                        <TextBlock
-                            Margin="4,0,0,8"
-                            Style="{StaticResource BodyStrongTextBlockStyle}"
-                            Text="Set by Hand" />
-                        <TextBlock Style="{StaticResource PointStyle}">
-                            <Run FontWeight="SemiBold" Text="Keep" /><Run Text=" - on the next run these seats are taken first, and the lottery draws the rest as if they were gone" />
-                        </TextBlock>
-                        <TextBlock Style="{StaticResource PointStyle}">
-                            <Run FontWeight="SemiBold" Text="Discard" /><Run Text=" - the participants draw again like everyone else" />
-                        </TextBlock>
-                        <TextBlock Style="{StaticResource PointStyle}">
-                            <Run FontWeight="SemiBold" Text="In the result" /><Run Text=" - yellow, with the pencil" />
-                        </TextBlock>
-                    </StackPanel>
+                    <Border Style="{StaticResource TileStyle}">
+                        <StackPanel>
+                            <controls:ReasonBox HorizontalAlignment="Left" Line="{x:Bind FreeSeatTitle}" />
+                            <TextBlock Margin="0,8,0,0" Style="{StaticResource TilePointStyle}">
+                                <Run FontWeight="SemiBold" Text="Who" /><Run Text=" - participants still short of options after their wishes" />
+                            </TextBlock>
+                            <TextBlock Style="{StaticResource TilePointStyle}">
+                                <Run FontWeight="SemiBold" Text="On" /><Run Text=" - they draw for the seats left over, one per round in a drawn order, every seat equally likely" />
+                            </TextBlock>
+                            <TextBlock Style="{StaticResource TilePointStyle}">
+                                <Run FontWeight="SemiBold" Text="Off" /><Run Text=" - they stay short and count as not fully allocated" />
+                            </TextBlock>
+                        </StackPanel>
+                    </Border>
+                    <Border Style="{StaticResource TileStyle}">
+                        <StackPanel>
+                            <controls:ReasonBox HorizontalAlignment="Left" Line="{x:Bind ByHandTitle}" />
+                            <TextBlock Margin="0,8,0,0" Style="{StaticResource TilePointStyle}">
+                                <Run FontWeight="SemiBold" Text="How" /><Run Text=" - in the result, pick another option in the cell of a participant; a full one cannot be picked" />
+                            </TextBlock>
+                            <TextBlock Style="{StaticResource TilePointStyle}">
+                                <Run FontWeight="SemiBold" Text="Keep" /><Run Text=" - on the next run these seats are taken first, and the lottery draws the rest as if they were gone" />
+                            </TextBlock>
+                            <TextBlock Style="{StaticResource TilePointStyle}">
+                                <Run FontWeight="SemiBold" Text="Discard" /><Run Text=" - the participants draw again like everyone else" />
+                            </TextBlock>
+                        </StackPanel>
+                    </Border>
                 </Grid>
 
                 <Grid
                     x:Name="FairPair"
-                    Margin="0,16,0,0"
-                    ColumnSpacing="32">
+                    Margin="0,8,0,0"
+                    ColumnSpacing="8">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="*" />
@@ -333,36 +386,34 @@
                         <RowDefinition Height="Auto" />
                         <RowDefinition Height="Auto" />
                     </Grid.RowDefinitions>
-                    <StackPanel>
-                        <TextBlock
-                            Margin="4,0,0,8"
-                            Style="{StaticResource BodyStrongTextBlockStyle}"
-                            Text="Why It Is Fair" />
-                        <TextBlock Style="{StaticResource PointStyle}">
-                            <Run FontWeight="SemiBold" Text="Same chances" /><Run Text=" - every outcome of a draw is equally likely, nobody is favoured by their place in the list" />
-                        </TextBlock>
-                        <TextBlock Style="{StaticResource PointStyle}">
-                            <Run FontWeight="SemiBold" Text="Wishes first" /><Run Text=" - a seat goes to a wish before anyone is given a seat they did not ask for" />
-                        </TextBlock>
-                        <TextBlock Style="{StaticResource PointStyle}">
-                            <Run FontWeight="SemiBold" Text="Open" /><Run Text=" - every draw is recorded, and Details says why each participant got what they got" />
-                        </TextBlock>
-                    </StackPanel>
-                    <StackPanel>
-                        <TextBlock
-                            Margin="4,0,0,8"
-                            Style="{StaticResource BodyStrongTextBlockStyle}"
-                            Text="Check a Result" />
-                        <TextBlock Style="{StaticResource PointStyle}">
-                            <Run FontWeight="SemiBold" Text="Seed" /><Run Text=" - the starting point of the random draw, shown under every result" />
-                        </TextBlock>
-                        <TextBlock Style="{StaticResource PointStyle}">
-                            <Run FontWeight="SemiBold" Text="Same data and seed" /><Run Text=" - the same draws and the same result, on any computer" />
-                        </TextBlock>
-                        <TextBlock Style="{StaticResource PointStyle}">
-                            <Run FontWeight="SemiBold" Text="Fixed Seed" /><Run Text=" - in the Lottery step, to run exactly that draw again" />
-                        </TextBlock>
-                    </StackPanel>
+                    <Border Style="{StaticResource TileStyle}">
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource TileTitleStyle}" Text="Why It Is Fair" />
+                            <TextBlock Margin="0,8,0,0" Style="{StaticResource TilePointStyle}">
+                                <Run FontWeight="SemiBold" Text="Same chances" /><Run Text=" - every outcome of a draw is equally likely, nobody is favoured by their place in the list" />
+                            </TextBlock>
+                            <TextBlock Style="{StaticResource TilePointStyle}">
+                                <Run FontWeight="SemiBold" Text="Wishes first" /><Run Text=" - a seat goes to a wish before anyone is given a seat they did not ask for" />
+                            </TextBlock>
+                            <TextBlock Style="{StaticResource TilePointStyle}">
+                                <Run FontWeight="SemiBold" Text="Open" /><Run Text=" - every draw is recorded, and Details says why each participant got what they got" />
+                            </TextBlock>
+                        </StackPanel>
+                    </Border>
+                    <Border Style="{StaticResource TileStyle}">
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource TileTitleStyle}" Text="Check a Result" />
+                            <TextBlock Margin="0,8,0,0" Style="{StaticResource TilePointStyle}">
+                                <Run FontWeight="SemiBold" Text="Seed" /><Run Text=" - the starting point of the random draw, shown under every result" />
+                            </TextBlock>
+                            <TextBlock Style="{StaticResource TilePointStyle}">
+                                <Run FontWeight="SemiBold" Text="Same data and seed" /><Run Text=" - the same draws and the same result, on any computer" />
+                            </TextBlock>
+                            <TextBlock Style="{StaticResource TilePointStyle}">
+                                <Run FontWeight="SemiBold" Text="Fixed Seed" /><Run Text=" - in the Lottery step, to run exactly that draw again" />
+                            </TextBlock>
+                        </StackPanel>
+                    </Border>
                 </Grid>
             </StackPanel>
         </ScrollViewer>

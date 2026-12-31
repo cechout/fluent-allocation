@@ -16,18 +16,22 @@
                 backgrounds the boxes beside them have: about a fifth of it over the light layer, a sixth over the dark one;
                 first cut)
             -->
+            <!--  (lottery number: the amber E7AC2A under a lottery number where it stands as a label, as light or dark as those; first cut)  -->
             <ResourceDictionary.ThemeDictionaries>
                 <ResourceDictionary x:Key="Default">
                     <SolidColorBrush x:Key="ByHandFillBrush" Color="#47431A" />
                     <SolidColorBrush x:Key="FreeSeatFillBrush" Color="#3C3547" />
+                    <SolidColorBrush x:Key="LotteryNumberFillBrush" Color="#443A24" />
                 </ResourceDictionary>
                 <ResourceDictionary x:Key="Light">
                     <SolidColorBrush x:Key="ByHandFillBrush" Color="#FEF8C7" />
                     <SolidColorBrush x:Key="FreeSeatFillBrush" Color="#F0E7FE" />
+                    <SolidColorBrush x:Key="LotteryNumberFillBrush" Color="#FAEDD0" />
                 </ResourceDictionary>
                 <ResourceDictionary x:Key="HighContrast">
                     <SolidColorBrush x:Key="ByHandFillBrush" Color="{ThemeResource SystemColorHighlightColor}" />
                     <SolidColorBrush x:Key="FreeSeatFillBrush" Color="{ThemeResource SystemColorHighlightColor}" />
+                    <SolidColorBrush x:Key="LotteryNumberFillBrush" Color="{ThemeResource SystemColorHighlightColor}" />
                 </ResourceDictionary>
             </ResourceDictionary.ThemeDictionaries>
 

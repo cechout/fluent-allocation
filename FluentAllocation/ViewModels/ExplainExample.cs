@@ -11,7 +11,7 @@ namespace FluentAllocation.ViewModels
     // one option each, chosen so the two procedures end apart; every picture of it is a table of the app
     //
     // written out by hand, as the engine would run it with these draws: the lottery numbers of the one procedure,
-    // the two draws of round 1 and the order of the free seats of the other
+    // the two draws of round 1 and the order of the free seats of the other; with the free seats or without them
     public static class ExplainExample
     {
         private static readonly string[] Names = ["Avery", "Casey", "Lane", "Parker", "Robin"];
@@ -51,7 +51,8 @@ namespace FluentAllocation.ViewModels
 
         // one turn per row, in the order of the numbers: the wishes tried, what came of it, and the seats of every
         // week after the turn; the seats fill in the order 28, 29, 30, 30, 31
-        public static TableModel Turns()
+        // (without the free seats the last turn finds both wishes full and gets nothing, as the result shows it)
+        public static TableModel Turns(bool freeSeats)
         {
             List<TableColumn> columns =
             [
@@ -67,85 +68,160 @@ namespace FluentAllocation.ViewModels
             (int Who, int Granted, int Week)[] turns = [(1, 0, 0), (4, 1, 1), (2, 1, 2), (3, 0, 2), (0, 2, 3)];
             return Table(columns, turns.Select((turn, index) =>
             {
+                bool drawn = turn.Granted == 2;
                 var cells = new List<TableCell> { new((index + 1).ToString()), new(Names[turn.Who]) };
                 for (int rank = 0; rank < 2; rank++)
                 {
                     // a wish past the one granted was never tried, so it stays plain
                     var wish = new TableCell(Weeks[Wishes[turn.Who][rank]]);
                     if (rank == turn.Granted) wish.Mark(CellSeverity.Granted, null);
-                    else if (rank < turn.Granted) wish.Mark(CellSeverity.Error, null);
+                    else if (rank < turn.Granted) wish.Mark(CellSeverity.Error, "Full");
                     cells.Add(wish);
                 }
-                cells.Add(turn.Granted == 2 ? FreeSeat(turn.Week) : new TableCell(Weeks[turn.Week]));
-                cells.AddRange(SeatsAfter(index + 1, freeSeat: turn.Granted == 2));
+                cells.Add(!drawn ? new TableCell(Weeks[turn.Week]) : freeSeats ? FreeSeat(turn.Week) : Nothing());
+                cells.AddRange(SeatsAfter(drawn && !freeSeats ? index : index + 1, freeSeat: drawn, now: !drawn || freeSeats));
                 return new TableRow(cells);
             }));
         }
 
-        public static TableModel LotteryResult() => Result([3, 0, 2, 2, 1], [0]);
+        public static TableModel LotteryResult(bool freeSeats) => Result([3, 0, 2, 2, 1], [0], freeSeats);
 
-        public static IReadOnlyList<ChoicePart> LotteryChoices { get; } =
-            [new("1st choice", 2, 0), new("2nd choice", 2, 1), new("Free seat", 1, ChoicePart.FreeSeat)];
+        public static IReadOnlyList<ChoicePart> LotteryChoices(bool freeSeats) => Choices(2, 2, 1, freeSeats);
+
+        public static string LotteryCount(bool freeSeats) => freeSeats ? "5 of 5 allocated" : "4 of 5 allocated";
 
 
         // === rank by rank ===
 
-        // the participants in the order of the list, a column per round: the option tried in it, green when it was
-        // given and red when not, and the free seat drawn at the end
-        public static TableModel Rounds()
+        // a round per row and a week per column: who asked for the week in that round, green when they got it and
+        // red when not, and at the end who drew which seat left over; a round with two for one week takes a second
+        // row, which leaves its name out
+        public static TableModel Rounds(bool freeSeats)
         {
-            // per participant: whether the first wish was given, and the week of the free seat otherwise
-            (bool First, int FreeWeek)[] rounds = [(false, 3), (true, -1), (true, -1), (true, -1), (false, 2)];
-            return Table(
-                [Id(), Name(), new TableColumn("Round 1", 2, 1, startsGroup: true), new TableColumn("Round 2", 3, 1), new TableColumn("Free seats", 4, 1)],
-                rounds.Select((round, index) =>
-                {
-                    var first = new TableCell(Weeks[Wishes[index][0]]);
-                    first.Mark(round.First ? CellSeverity.Granted : CellSeverity.Error, null);
-                    var second = new TableCell(round.First ? string.Empty : Weeks[Wishes[index][1]]);
-                    if (!round.First) second.Mark(CellSeverity.Error, null);
-                    return new TableRow([new TableCell((index + 1).ToString()), new TableCell(Names[index]), first, second, round.First ? new TableCell(string.Empty) : FreeSeat(round.FreeWeek)]);
-                }));
+            List<TableColumn> columns = [new TableColumn("Round", 0, 1, fitsContent: true)];
+            columns.AddRange(Weeks.Select((week, index) => new TableColumn(week, 1 + index, 1, startsGroup: index == 0)));
+
+            List<TableRow> rows =
+            [
+                Round("Round 1", Asked(1, true), Asked(2, true), Asked(3, true), new TableCell(string.Empty)),
+                Round(Continued, Asked(4, false), Asked(0, false), new TableCell(string.Empty), new TableCell(string.Empty)),
+                Round("Round 2", Asked(0, false), Asked(4, false), new TableCell(string.Empty), new TableCell(string.Empty))
+            ];
+            if (freeSeats) rows.Add(Round("Free seats", new TableCell(string.Empty), new TableCell(string.Empty), Drawn(4), Drawn(0)));
+            return Table(columns, rows, sorted: false);
         }
 
-        public static TableModel RankResult() => Result([3, 0, 1, 2, 2], [0, 4]);
+        public static TableModel RankResult(bool freeSeats) => Result([3, 0, 1, 2, 2], [0, 4], freeSeats);
 
-        public static IReadOnlyList<ChoicePart> RankChoices { get; } =
-            [new("1st choice", 3, 0), new("2nd choice", 0, 1), new("Free seat", 2, ChoicePart.FreeSeat)];
+        public static IReadOnlyList<ChoicePart> RankChoices(bool freeSeats) => Choices(3, 0, 2, freeSeats);
+
+        public static string RankCount(bool freeSeats) => freeSeats ? "5 of 5 allocated" : "3 of 5 allocated";
+
+
+        // === the difference ===
+
+        // the two procedures side by side, a point per row
+        public static TableModel Difference(bool freeSeats)
+        {
+            (string Point, string Lottery, string Rank)[] points =
+            [
+                ("Lottery numbers", "One for every participant", "None"),
+                ("Order", "One turn each, by lottery number", "One round per rank, everyone at once"),
+                ("A draw decides", "The order, once at the start", "Every option with more wishes than seats"),
+                ("A second wish", "Can beat the first wish of a later number", "Never beats a first wish"),
+                ("Who misses out", "The last numbers, when their wishes are full", "Who loses a draw; the second wish is often full too"),
+                ("Several options each", "One per round, the order reversed every round", "Rank by rank, as with one"),
+                ("In the example", freeSeats ? "2 first wishes, 2 second, 1 free seat" : "2 first wishes, 2 second, 1 without an option", freeSeats ? "3 first wishes, 0 second, 2 free seats" : "3 first wishes, 0 second, 2 without an option")
+            ];
+            return Table(
+                [new TableColumn(string.Empty, 0, 1), new TableColumn("Lottery number", 1, 2, startsGroup: true), new TableColumn("Rank by rank", 2, 2)],
+                points.Select(point => new TableRow([point.Point, point.Lottery, point.Rank])),
+                sorted: false);
+        }
 
 
         // === private helpers ===
+
+        // the name of a round in its second row: a space that is no text, so the cell shows no dash either
+        private const string Continued = "\u00A0";
 
         private static TableColumn Id() => new("Id", 0, 0.6, isNumber: true, fitsContent: true);
 
         private static TableColumn Name() => new("Name", 1, 1.4, startsGroup: true);
 
-        // a table that is only shown; like every table of the app it starts sorted by its first column
-        private static TableModel Table(IReadOnlyList<TableColumn> columns, IEnumerable<TableRow> rows)
+        // a table that is only shown; like every table of the app it starts sorted by its first column, unless its
+        // rows are steps that stand in their own order
+        private static TableModel Table(IReadOnlyList<TableColumn> columns, IEnumerable<TableRow> rows, bool sorted = true)
         {
             var table = new TableModel("row", "rows", () => new TableRow(columns.Select(_ => string.Empty))) { IsReadOnly = true };
             table.SetColumns(columns);
+            if (!sorted) table.Sort(columns[0], TableSortDirection.None);
             table.SetRows(rows);
             return table;
         }
 
-        // the week every participant ended in, those drawn as a free seat marked as in the result
-        private static TableModel Result(int[] weeks, int[] freeSeats)
+        // the week every participant ended in, those drawn as a free seat marked as in the result; without the free
+        // seats they got nothing, marked as in the result too
+        private static TableModel Result(int[] weeks, int[] drawn, bool freeSeats)
         {
             return Table(
                 [Id(), Name(), new TableColumn("Allocated", 2, 1.4, startsGroup: true)],
-                Names.Select((name, index) => new TableRow([new TableCell((index + 1).ToString()), new TableCell(name), freeSeats.Contains(index) ? FreeSeat(weeks[index]) : new TableCell(Weeks[weeks[index]])])));
+                Names.Select((name, index) => new TableRow(
+                [
+                    new TableCell((index + 1).ToString()),
+                    new TableCell(name),
+                    !drawn.Contains(index) ? new TableCell(Weeks[weeks[index]]) : freeSeats ? FreeSeat(weeks[index]) : Nothing()
+                ])));
+        }
+
+        // the places of a result by the wish they were granted for; those drawn as a free seat are not allocated
+        // without the free seats
+        private static IReadOnlyList<ChoicePart> Choices(int first, int second, int drawn, bool freeSeats)
+        {
+            return
+            [
+                new("1st choice", first, 0),
+                new("2nd choice", second, 1),
+                freeSeats ? new("Free seat", drawn, ChoicePart.FreeSeat) : new("Not allocated", drawn, ChoicePart.NotAllocated)
+            ];
+        }
+
+        private static TableRow Round(string name, params TableCell[] weeks) => new([new TableCell(name), .. weeks]);
+
+        // a participant who asked for a week in a round
+        private static TableCell Asked(int who, bool given)
+        {
+            var cell = new TableCell(Names[who]);
+            cell.Mark(given ? CellSeverity.Granted : CellSeverity.Error, given ? null : "Full, or not drawn");
+            return cell;
+        }
+
+        // a participant who drew a seat left over
+        private static TableCell Drawn(int who)
+        {
+            var cell = new TableCell(Names[who]) { Glyph = ResultViewModel.FreeSeatGlyph };
+            cell.Mark(CellSeverity.Drawn, "Free seat");
+            return cell;
         }
 
         private static TableCell FreeSeat(int week)
         {
             var cell = new TableCell(Weeks[week]) { Glyph = ResultViewModel.FreeSeatGlyph };
-            cell.Mark(CellSeverity.Drawn, null);
+            cell.Mark(CellSeverity.Drawn, "Free seat");
             return cell;
         }
 
-        // the seats of every week after so many turns; the last one taken is the one of this turn
-        private static List<SeatsCell> SeatsAfter(int turns, bool freeSeat = false)
+        // the empty cell of a participant who got nothing, as the result marks it
+        private static TableCell Nothing()
+        {
+            var cell = new TableCell(string.Empty);
+            cell.Mark(CellSeverity.Warning, "Got nothing");
+            return cell;
+        }
+
+        // the seats of every week after so many turns; the last one taken is the one of this turn, unless the turn
+        // took none
+        private static List<SeatsCell> SeatsAfter(int turns, bool freeSeat = false, bool now = true)
         {
             var cells = new List<SeatsCell>();
             int seat = 0;
@@ -154,7 +230,7 @@ namespace FluentAllocation.ViewModels
                 var seats = new List<SeatState>();
                 for (int index = 0; index < Capacity[week]; index++, seat++)
                 {
-                    seats.Add(seat >= turns ? SeatState.Free : seat < turns - 1 ? SeatState.Taken : freeSeat ? SeatState.FreeSeatNow : SeatState.TakenNow);
+                    seats.Add(seat >= turns ? SeatState.Free : seat < turns - 1 || !now ? SeatState.Taken : freeSeat ? SeatState.FreeSeatNow : SeatState.TakenNow);
                 }
                 cells.Add(new SeatsCell(seats));
             }

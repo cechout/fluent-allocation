@@ -131,10 +131,10 @@ FluentAllocation/
 │                 there from a list that shows how full every option is and takes none that is full, with the
 │                 details of the ticked rows beside them: why a participant got what they got, who got an option),
 │                 SettingsViewModel, ExplainExample (the made-up example of the page that explains the allocation,
-                 written out by hand as the engine would run it, as tables of the app)
+                 written out by hand as the engine would run it, with the free seats and without them, as tables of the app)
 └── Views/        ProjectsPage (the tabs in the title bar), StartPage (the start of a new tab, its sections folding),
                   InfoTexts (the texts of the info buttons), ExplainPage (how the allocation works: one example in the tables of the
-                  app, only shown there, then the points), ImportDialog, ProjectPage (Participants, Options, Lottery and Result in a selector bar), SettingsPage;
+                  app, only shown there, with a bar that switches its free seats, then the points in tiles), ImportDialog, ProjectPage (Participants, Options, Lottery and Result in a selector bar), SettingsPage;
                   AccentAppBarButton, the brushes that make a bar button an accent button
 
 Kurszuteilung/

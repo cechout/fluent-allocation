@@ -32,7 +32,8 @@
         PointerCanceled="Cell_PointerExited"
         PointerEntered="Cell_PointerEntered"
         PointerExited="Cell_PointerExited"
-        PointerPressed="Cell_PointerPressed">
+        PointerPressed="Cell_PointerPressed"
+        PointerReleased="Cell_PointerReleased">
         <Border
             x:Name="ProblemFill"
             Margin="4"
