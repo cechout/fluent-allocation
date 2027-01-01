@@ -43,6 +43,7 @@ namespace FluentAllocation.Views
         private static readonly TimeSpan StepSlideDuration = TimeSpan.FromMilliseconds(300);
 
         // --- Lottery step ---
+        private const double CrowdedColumnGap = 24; // crowded list; between the name and the detail of a row (first cut)
         private const double CrowdedNameMaxWidth = 320; // crowded list; a longer option name ends in the ellipsis (first cut)
         private const double RunAreaHeight = 72; // run area; page padding 16 + allocate-button 40 + page padding 16 (first cut)
 
@@ -334,9 +335,9 @@ namespace FluentAllocation.Views
         // crowded list margin and column spacing (first cut):
         // - left and right: FactInset, the inset of the texts of the seats bar over it
         // - top: 16, a section spacing under the legend of the seats bar
-        // - column spacing: 24 between the name and the detail of a row
+        // - column spacing: CrowdedColumnGap
         private Thickness GetCrowdedMargin() => new(FactInset, 16, FactInset, 0);
-        private double GetCrowdedColumnGap() => 24;
+        private double GetCrowdedColumnGap() => CrowdedColumnGap;
 
         // builds the crowded list: one row per crowded option, the names in one column, so the details start on one line
         // (again whenever the crowded options change)
@@ -476,21 +477,6 @@ namespace FluentAllocation.Views
                 else item.Loaded += (_, _) => { if (VisualTree.FindNamed(item, "PART_Hover") is FrameworkElement late) late.Margin = new Thickness(0); };
             }
         }
-
-        // --- revisit: view switch as two toggles ---
-        // the view as two toggles, kept while the segmented control is tried (their Click handlers):
-        //
-        // private void ParticipantView_Click(object sender, RoutedEventArgs e)
-        // {
-        //     ViewModel.Result.View = ResultView.Participants;
-        //     ParticipantViewToggle.IsChecked = true;
-        // }
-        //
-        // private void OptionView_Click(object sender, RoutedEventArgs e)
-        // {
-        //     ViewModel.Result.View = ResultView.Options;
-        //     OptionViewToggle.IsChecked = true;
-        // }
 
         // --- menus of the top bar ---
         // "Group by" menu: "None", or one of the attributes
@@ -708,81 +694,6 @@ namespace FluentAllocation.Views
             button.Loaded += (_, _) => ShowChevron();
             button.RegisterPropertyChangedCallback(VisibilityProperty, (_, _) => DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, ShowChevron));
         }
-
-        // --- revisit: a combo box list under a bar button ---
-        // tried 2026-12-29 for View and Group by and taken back, kept to come back to: in the bar the button opened
-        // the list of a combo box laid exactly over it and hidden (Opacity 0; its list still shows), with the picked
-        // item over the button; MenuButton took a Func<ButtonList> and its Click called OpenList before the menu, and
-        // the boxes were kept in a Dictionary<AppBarButton, ComboBox> _lists
-        //
-        // // the items of the list a bar button opens, the one picked now, and what picking one does
-        // private sealed record ButtonList(IReadOnlyList<string> Items, int Selected, Action<int> Pick);
-        //
-        // // opens the list of a combo box laid exactly over the button and hidden, so only its list shows, over the
-        // // button with the picked item on it, as a combo box opens; false where the bar does not sit in a grid
-        // private bool OpenList(AppBarButton button, ButtonList list)
-        // {
-        //     if (FindAncestor<CommandBar>(button) is not { Parent: Grid host }) return false;
-        //     if (!_lists.TryGetValue(button, out ComboBox? box))
-        //     {
-        //         box = new ComboBox
-        //         {
-        //             Opacity = 0,
-        //             IsHitTestVisible = false,
-        //             IsTabStop = false,
-        //             MinWidth = 0,
-        //             HorizontalAlignment = HorizontalAlignment.Left,
-        //             VerticalAlignment = VerticalAlignment.Top
-        //         };
-        //         box.DropDownClosed += (_, _) => button.Focus(FocusState.Programmatic);
-        //         Grid.SetRowSpan(box, Math.Max(1, host.RowDefinitions.Count));
-        //         Grid.SetColumnSpan(box, Math.Max(1, host.ColumnDefinitions.Count));
-        //         host.Children.Add(box);
-        //         _lists[button] = box;
-        //     }
-        //
-        //     // filled fresh, the pick handled only once the list is up
-        //     AutomationProperties.SetName(box, button.Label);
-        //     box.SelectionChanged -= List_SelectionChanged;
-        //     box.ItemsSource = list.Items;
-        //     box.SelectedIndex = list.Selected;
-        //     box.Tag = list;
-        //     box.SelectionChanged += List_SelectionChanged;
-        //
-        //     Windows.Foundation.Point at = button.TransformToVisual(host).TransformPoint(default);
-        //     box.Margin = new Thickness(at.X - host.Padding.Left, at.Y - host.Padding.Top, 0, 0);
-        //     box.Width = button.ActualWidth;
-        //     box.Height = button.ActualHeight;
-        //     box.UpdateLayout();
-        //     box.Focus(FocusState.Programmatic);
-        //     box.IsDropDownOpen = true;
-        //     return true;
-        // }
-        //
-        // private static void List_SelectionChanged(object sender, SelectionChangedEventArgs e)
-        // {
-        //     if (sender is ComboBox { Tag: ButtonList list, SelectedIndex: >= 0 and var index }) list.Pick(index);
-        // }
-        //
-        // private ButtonList ResultViewList() => new(["Participants", "Options"], ViewModel.Result.View == ResultView.Options ? 1 : 0,
-        //     index => ViewModel.Result.View = index == 1 ? ResultView.Options : ResultView.Participants);
-        //
-        // // none, then the columns a table may be grouped by
-        // private static ButtonList GroupList(TableModel table, IEnumerable<TableColumn> columns)
-        // {
-        //     List<TableColumn?> choices = [null, .. columns];
-        //     return new([.. choices.Select(column => column?.Header ?? "None")], Math.Max(0, choices.IndexOf(table.GroupColumn)),
-        //         index => table.GroupColumn = choices[index]);
-        // }
-        //
-        // private static T? FindAncestor<T>(DependencyObject element) where T : DependencyObject
-        // {
-        //     for (DependencyObject? current = element; current != null; current = VisualTreeHelper.GetParent(current))
-        //     {
-        //         if (current is T found) return found;
-        //     }
-        //     return null;
-        // }
 
         // a bar button with a menu is about to go into the bar or into the more menu:
         // - more menu: the menu becomes its Flyout, which the platform opens as a sub menu on hover

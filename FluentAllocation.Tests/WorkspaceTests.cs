@@ -237,7 +237,7 @@ namespace FluentAllocation.Tests
         public async Task TheExamplesOpenAndAllocate(string name)
         {
             string path = InFolder(name + ".allocation");
-            File.Copy(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "Samples", name + ".allocation"), path);
+            File.Copy(Path.Combine(AppContext.BaseDirectory, "Samples", name + ".allocation"), path);
             _dialogs.Answers.Enqueue(path);
 
             await _start.OpenProjectCommand.ExecuteAsync(null);

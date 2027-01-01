@@ -1125,34 +1125,6 @@
                                 </toolkit:SegmentedItem>
                             </toolkit:Segmented>
                         </AppBarElementContainer>
-                        <!--
-                            revisit: view switch as two toggles
-                            icons only and 42 wide; kept while the segmented control is tried, and back where that trial is dropped:
-                            <AppBarToggleButton
-                                x:Name="ParticipantViewToggle"
-                                Width="{StaticResource IconToggleWidth}"
-                                LabelPosition="Collapsed"
-                                Click="ParticipantView_Click"
-                                IsChecked="{x:Bind ViewModel.Result.IsParticipantView, Mode=OneWay}"
-                                Label="Participants"
-                                ToolTipService.ToolTip="Participants: show where every participant landed">
-                                <AppBarToggleButton.Icon>
-                                    <FontIcon Glyph="&#xE716;" />
-                                </AppBarToggleButton.Icon>
-                            </AppBarToggleButton>
-                            <AppBarToggleButton
-                                x:Name="OptionViewToggle"
-                                Width="{StaticResource IconToggleWidth}"
-                                LabelPosition="Collapsed"
-                                Click="OptionView_Click"
-                                IsChecked="{x:Bind ViewModel.Result.IsOptionView, Mode=OneWay}"
-                                Label="Options"
-                                ToolTipService.ToolTip="Options: show how every option filled">
-                                <AppBarToggleButton.Icon>
-                                    <FontIcon Glyph="&#xE8FD;" />
-                                </AppBarToggleButton.Icon>
-                            </AppBarToggleButton>
-                        -->
                         <!--  details-toggle  -->
                         <!--  (shows or hides the details pane, beside either view)  -->
                         <AppBarToggleButton
