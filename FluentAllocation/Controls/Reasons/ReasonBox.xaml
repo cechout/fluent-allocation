@@ -45,7 +45,7 @@
         <!--  glyph  -->
         <!--  (in place of the number: the pencil of an option set by hand, or the glyph of one drawn as a free seat)  -->
         <FontIcon
-            x:Name="HandIcon"
+            x:Name="KindIcon"
             HorizontalAlignment="Center"
             VerticalAlignment="Center"
             FontSize="12"
@@ -80,14 +80,14 @@
                 <VisualState x:Name="ByHand">
                     <VisualState.Setters>
                         <Setter Target="Box.Background" Value="{ThemeResource ByHandFillBrush}" />
-                        <Setter Target="HandIcon.Visibility" Value="Visible" />
+                        <Setter Target="KindIcon.Visibility" Value="Visible" />
                     </VisualState.Setters>
                 </VisualState>
                 <!--  drawn as a free seat: the free seat fill, its glyph in place of the number  -->
                 <VisualState x:Name="FreeSeat">
                     <VisualState.Setters>
                         <Setter Target="Box.Background" Value="{ThemeResource FreeSeatFillBrush}" />
-                        <Setter Target="HandIcon.Visibility" Value="Visible" />
+                        <Setter Target="KindIcon.Visibility" Value="Visible" />
                     </VisualState.Setters>
                 </VisualState>
                 <!--  who got an option: the fill of their choice, from code  -->

@@ -45,12 +45,12 @@ namespace FluentAllocation.ViewModels
     {
         // === fields ===
 
-        public const int ResultTab = 3; // the index of the Result step in the steps
+        public const int ResultStep = 3; // the index of the Result step in the steps
 
         private readonly ProjectSession _session;
         private readonly IFileDialogService _fileDialogs;
         private readonly Func<int> _newSeed; // gives a fresh seed
-        private bool _followingCount; // a value set from code is saved by what set it (the counted wishes, the seed)
+        private bool _settingFromCode; // a value set from code is saved by what set it (the counted wishes, the seed)
         private bool _loading; // the properties are filled from the project and write nothing back
         private readonly IProjectViews? _views; // how each project was looked at, by its path; null in a test that does not ask for it
         private string? _viewPath; // the file the view is kept for; follows a rename
@@ -139,9 +139,9 @@ namespace FluentAllocation.ViewModels
 
         // the index of the step shown, in the order of the steps; kept with the view of the project
         [ObservableProperty]
-        public partial int SelectedTabIndex { get; set; }
+        public partial int SelectedStepIndex { get; set; }
 
-        partial void OnSelectedTabIndexChanged(int value) => SaveView();
+        partial void OnSelectedStepIndexChanged(int value) => SaveView();
 
 
         // === Participants step ===
@@ -265,9 +265,9 @@ namespace FluentAllocation.ViewModels
             // (saved with the count below)
             if (CountedWishes >= oldValue || CountedWishes > newValue)
             {
-                _followingCount = true;
+                _settingFromCode = true;
                 CountedWishes = newValue;
-                _followingCount = false;
+                _settingFromCode = false;
             }
             OnPropertyChanged(nameof(CountedWishesText));
             OnPropertyChanged(nameof(HasPriorities));
@@ -298,7 +298,7 @@ namespace FluentAllocation.ViewModels
 
         partial void OnCountedWishesChanged(double value)
         {
-            if (!_followingCount) Whole(value, whole => CountedWishes = whole);
+            if (!_settingFromCode) Whole(value, whole => CountedWishes = whole);
         }
 
         // --- procedure and free seats ---
@@ -330,9 +330,9 @@ namespace FluentAllocation.ViewModels
         {
             if (value && double.IsNaN(FixedSeed))
             {
-                _followingCount = true; // saved once below, with the switch
+                _settingFromCode = true; // saved once below, with the switch
                 FixedSeed = _session.Project?.Result?.Seed ?? _newSeed();
-                _followingCount = false;
+                _settingFromCode = false;
             }
             SaveSeed();
         }
@@ -342,7 +342,7 @@ namespace FluentAllocation.ViewModels
         // -5   → 0
         partial void OnFixedSeedChanged(double value)
         {
-            if (_followingCount) return;
+            if (_settingFromCode) return;
             double whole = double.IsNaN(value) ? double.NaN : Math.Clamp(Math.Round(value), 0, int.MaxValue);
             if (!whole.Equals(value)) FixedSeed = whole; // comes back through here once whole
             else SaveSeed();
@@ -412,13 +412,13 @@ namespace FluentAllocation.ViewModels
                 _session.Update(current => current with { Result = ProjectResult.From(result, seed, pinned) });
                 if (!UseFixedSeed)
                 {
-                    _followingCount = true; // a seed that is off follows the last run, so switching it on repeats that
+                    _settingFromCode = true; // a seed that is off follows the last run, so switching it on repeats that
                     FixedSeed = seed;
-                    _followingCount = false;
+                    _settingFromCode = false;
                 }
                 ShowResult(keepView: true, freshRun: true);
                 State = RunState.Idle;
-                SelectedTabIndex = ResultTab;
+                SelectedStepIndex = ResultStep;
             }
             catch (AllocationException exception)
             {
@@ -575,7 +575,7 @@ namespace FluentAllocation.ViewModels
             State = RunState.Idle;
             ErrorMessage = string.Empty;
             ExportMessage = string.Empty;
-            SelectedTabIndex = 0;
+            SelectedStepIndex = 0;
             ShowResult();
             UpdateHistory();
             ApplyView();
@@ -641,7 +641,7 @@ namespace FluentAllocation.ViewModels
                 if (view.Tables.TryGetValue(name, out TableViewData? tableView)) table.ApplyView(tableView, withGroup: table != Result.ParticipantTable);
             }
             if (Enum.TryParse(view.ResultView, out ResultView resultView)) Result.View = resultView;
-            SelectedTabIndex = Math.Clamp(view.Step, 0, ResultTab);
+            SelectedStepIndex = Math.Clamp(view.Step, 0, ResultStep);
         }
 
         // keeps how the project is looked at, under the path of its file
@@ -652,7 +652,7 @@ namespace FluentAllocation.ViewModels
             _views.SaveView(new ProjectViewData
             {
                 Path = _viewPath,
-                Step = SelectedTabIndex,
+                Step = SelectedStepIndex,
                 ResultView = Result.View.ToString(),
                 Tables = ViewTables.ToDictionary(part => part.Name, part => part.Table.CaptureView())
             });

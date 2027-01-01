@@ -129,14 +129,14 @@ namespace FluentAllocation.Controls
         // --- hover label ---
 
         // the pointer moved over the row of the track and the overflow track: the hover label follows it
-        private void Track_PointerMoved(object sender, PointerRoutedEventArgs e)
+        private void BarArea_PointerMoved(object sender, PointerRoutedEventArgs e)
         {
             _hoverPosition = e.GetCurrentPoint(HoverCanvas).Position;
             UpdateHover();
         }
 
         // the pointer left the row of the track and the overflow track: the hover label hides
-        private void Track_PointerExited(object sender, PointerRoutedEventArgs e)
+        private void BarArea_PointerExited(object sender, PointerRoutedEventArgs e)
         {
             _hoverPosition = null;
             UpdateHover();
@@ -243,7 +243,7 @@ namespace FluentAllocation.Controls
                 else
                 {
                     swatch.Background = ChoiceBarParts.AreaBrush(part.Kind, isDark);
-                    swatch.BorderBrush = ChoiceBarParts.EdgeBrush(part.Kind, isDark);
+                    swatch.BorderBrush = ChoiceBarParts.EdgeBrush(part.Kind);
                 }
 
                 var entry = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 4 };

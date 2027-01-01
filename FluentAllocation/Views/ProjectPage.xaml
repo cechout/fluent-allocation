@@ -264,13 +264,13 @@
                 search box right
 
                 (between two lines through the whole page)
-                (its buttons move into the more menu as the room shrinks, see ParticipantTools_SizeChanged)
+                (its buttons move into the more menu as the room shrinks, see ParticipantTopBar_SizeChanged)
             -->
             <Border
                 Padding="16,1,16,1"
                 BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}"
                 BorderThickness="0,1,0,1">
-                <Grid x:Name="ParticipantToolsGrid" SizeChanged="ParticipantTools_SizeChanged">
+                <Grid x:Name="ParticipantTopBarGrid" SizeChanged="ParticipantTopBar_SizeChanged">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="Auto" />
@@ -492,13 +492,13 @@
                 buttons: Add row, Columns, Wishes
                 search box right
 
-                (its buttons move into the more menu as the room shrinks, see OptionTools_SizeChanged)
+                (its buttons move into the more menu as the room shrinks, see OptionTopBar_SizeChanged)
             -->
             <Border
                 Padding="16,1,16,1"
                 BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}"
                 BorderThickness="0,1,0,1">
-                <Grid x:Name="OptionToolsGrid" SizeChanged="OptionTools_SizeChanged">
+                <Grid x:Name="OptionTopBarGrid" SizeChanged="OptionTopBar_SizeChanged">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="Auto" />
@@ -1078,14 +1078,14 @@
                 search box right, of the view shown
 
                 (over both columns)
-                (its buttons move into the more menu as the room shrinks, see ResultTools_SizeChanged)
+                (its buttons move into the more menu as the room shrinks, see ResultTopBar_SizeChanged)
             -->
             <Border
                 Grid.ColumnSpan="2"
                 Padding="16,1,16,1"
                 BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}"
                 BorderThickness="0,1,0,1">
-                <Grid x:Name="ResultToolsGrid" SizeChanged="ResultTools_SizeChanged">
+                <Grid x:Name="ResultTopBarGrid" SizeChanged="ResultTopBar_SizeChanged">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="Auto" />
@@ -1158,7 +1158,7 @@
                         <AppBarToggleButton
                             x:Name="DetailsToggle"
                             Width="{StaticResource IconToggleWidth}"
-                            IsChecked="{x:Bind ViewModel.Result.ShowsReasons, Mode=TwoWay}"
+                            IsChecked="{x:Bind ViewModel.Result.ShowsDetails, Mode=TwoWay}"
                             Label="Details"
                             LabelPosition="Collapsed"
                             ToolTipService.ToolTip="Details: show beside the table why the ticked participants got what they got, or who got the ticked options">
@@ -1389,16 +1389,16 @@
                 third: per ticked row its name, a caption under it and its reason boxes
 
                 (why every ticked participant got what they got, or who got every ticked option)
-                (a line on its left, the page padding inside; its width is set in the code-behind, see ClampReasons)
+                (a line on its left, the page padding inside; its width is set in the code-behind, see ClampDetails)
             -->
             <Border
-                x:Name="ReasonsPane"
+                x:Name="DetailsPane"
                 Grid.Row="1"
                 Grid.RowSpan="3"
                 Grid.Column="1"
                 BorderBrush="{ThemeResource ControlStrokeColorSecondaryBrush}"
                 BorderThickness="1,0,0,0"
-                Visibility="{x:Bind ReasonsVisibility(ViewModel.HasResult, ViewModel.Result.ShowsReasons), Mode=OneWay}">
+                Visibility="{x:Bind DetailsVisibility(ViewModel.HasResult, ViewModel.Result.ShowsDetails), Mode=OneWay}">
                 <ScrollViewer VerticalScrollBarVisibility="Auto" VerticalScrollMode="Auto">
                     <StackPanel Margin="16" Spacing="24">
                         <info:InfoPopupControl
@@ -1408,16 +1408,16 @@
                             TitleStyle="{ThemeResource BodyStrongTextBlockStyle}" />
                         <TextBlock
                             Foreground="{ThemeResource TextFillColorTertiaryBrush}"
-                            Text="{x:Bind ViewModel.Result.ReasonsHint, Mode=OneWay}"
+                            Text="{x:Bind ViewModel.Result.DetailsHint, Mode=OneWay}"
                             TextWrapping="Wrap"
-                            Visibility="{x:Bind ViewModel.Result.HasNoReasons, Mode=OneWay}" />
-                        <ItemsRepeater ItemsSource="{x:Bind ViewModel.Result.Reasons, Mode=OneWay}">
+                            Visibility="{x:Bind ViewModel.Result.HasNoDetails, Mode=OneWay}" />
+                        <ItemsRepeater ItemsSource="{x:Bind ViewModel.Result.Details, Mode=OneWay}">
                             <ItemsRepeater.Layout>
                                 <StackLayout Spacing="24" />
                             </ItemsRepeater.Layout>
                             <ItemsRepeater.ItemTemplate>
                                 <!--  one ticked row: its name, a caption under it, then its reason boxes  -->
-                                <DataTemplate x:DataType="vm:ParticipantReasons">
+                                <DataTemplate x:DataType="vm:RowDetails">
                                     <StackPanel Spacing="8">
                                         <!--  name, then the caption: the Id and the lottery number, or the seats  -->
                                         <StackPanel Spacing="2">
@@ -1457,14 +1457,14 @@
             <!--  details splitter  -->
             <!--  (a 9 px band on the left line of the details pane, last in its parent so nothing covers its half over the table)  -->
             <controls:ColumnResizeGrip
-                x:Name="ReasonsGrip"
+                x:Name="DetailsGrip"
                 Grid.Row="1"
                 Grid.RowSpan="3"
                 Grid.Column="1"
                 Width="9"
                 Margin="-4,0,0,0"
                 HorizontalAlignment="Left"
-                Visibility="{x:Bind ReasonsVisibility(ViewModel.HasResult, ViewModel.Result.ShowsReasons), Mode=OneWay}" />
+                Visibility="{x:Bind DetailsVisibility(ViewModel.HasResult, ViewModel.Result.ShowsDetails), Mode=OneWay}" />
         </Grid>
     </Grid>
 </Page>

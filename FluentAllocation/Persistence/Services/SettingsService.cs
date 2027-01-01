@@ -23,7 +23,7 @@ namespace FluentAllocation.Persistence.Services
         private NumberAlignment _numberAlignment = NumberAlignment.Right;
         private bool _templatesCollapsed;
         private bool _recentCollapsed;
-        private double? _reasonsWidth;
+        private double? _detailsWidth;
         private List<RecentProjectData> _recentProjects = [];
         private WindowData? _window;
         private List<TabData> _tabs = [];
@@ -66,14 +66,14 @@ namespace FluentAllocation.Persistence.Services
             }
         }
 
-        public double? ReasonsWidth
+        public double? DetailsWidth
         {
-            get => _reasonsWidth;
+            get => _detailsWidth;
             set
             {
-                if (_reasonsWidth == value) return;
+                if (_detailsWidth == value) return;
 
-                _reasonsWidth = value;
+                _detailsWidth = value;
                 Save();
             }
         }
@@ -180,7 +180,7 @@ namespace FluentAllocation.Persistence.Services
             _numberAlignment = Enum.IsDefined(data.NumberAlignment) ? data.NumberAlignment : NumberAlignment.Right;
             _templatesCollapsed = data.TemplatesCollapsed;
             _recentCollapsed = data.RecentCollapsed;
-            _reasonsWidth = data.ReasonsWidth;
+            _detailsWidth = data.DetailsWidth;
             _recentProjects = data.RecentProjects.Where(item => !string.IsNullOrWhiteSpace(item.Path)).Take(RecentProjectLimit).ToList();
             _window = data.Window;
             _tabs = data.Tabs.Where(tab => Enum.IsDefined(tab.Kind)).ToList();
@@ -194,7 +194,7 @@ namespace FluentAllocation.Persistence.Services
             NumberAlignment = _numberAlignment,
             TemplatesCollapsed = _templatesCollapsed,
             RecentCollapsed = _recentCollapsed,
-            ReasonsWidth = _reasonsWidth,
+            DetailsWidth = _detailsWidth,
             RecentProjects = _recentProjects.ToList(),
             Window = _window,
             Tabs = _tabs.ToList(),

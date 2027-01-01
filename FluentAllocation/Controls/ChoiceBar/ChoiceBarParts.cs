@@ -50,7 +50,7 @@ namespace FluentAllocation.Controls
         // - a free seat: violet
         // - by hand: yellow
         // - Covered and Missing: green and red
-        public static Color ColorOf(int kind, bool isDark)
+        public static Color ColorOf(int kind)
         {
             if (kind == ChoicePart.FreeSeat) return FreeSeatColor;
             if (kind == ChoicePart.Missing) return MissingColor;
@@ -67,11 +67,11 @@ namespace FluentAllocation.Controls
         {
             if (kind == ChoicePart.ByHand && ThemeBrush("ByHandFillBrush", isDark) is SolidColorBrush byHand) return byHand;
             if (kind == ChoicePart.FreeSeat && ThemeBrush("FreeSeatFillBrush", isDark) is SolidColorBrush free) return free;
-            return Brush(ColorOf(kind, isDark), kind >= 0 ? Step(kind, FirstAreaAlpha, LeastAreaAlpha) : AreaAlpha);
+            return Brush(ColorOf(kind), kind >= 0 ? Step(kind, FirstAreaAlpha, LeastAreaAlpha) : AreaAlpha);
         }
 
         // the closing line of a kind: a choice as strong as its step, anything else at EdgeAlpha
-        public static SolidColorBrush EdgeBrush(int kind, bool isDark) => Brush(ColorOf(kind, isDark), kind >= 0 ? Step(kind, FirstEdgeAlpha, LeastEdgeAlpha) : EdgeAlpha);
+        public static SolidColorBrush EdgeBrush(int kind) => Brush(ColorOf(kind), kind >= 0 ? Step(kind, FirstEdgeAlpha, LeastEdgeAlpha) : EdgeAlpha);
 
         // the alpha of a choice: the first choice at first, every later one ChoiceFade of the way left toward least:
         // fill of the 1st choice → 110
@@ -112,14 +112,14 @@ namespace FluentAllocation.Controls
                 double width = end - start;
                 if (part.Kind != ChoicePart.NotAllocated && width >= 1)
                 {
-                    Color color = ColorOf(part.Kind, isDark);
+                    Color color = ColorOf(part.Kind);
                     double startRadius = start == 0 ? radius : 0;
                     double endRadius = Math.Clamp(radius - (innerWidth - end), 0, radius);
                     panel.Children.Add(new Border
                     {
                         Width = width,
                         Background = AreaBrush(part.Kind, isDark),
-                        BorderBrush = EdgeBrush(part.Kind, isDark),
+                        BorderBrush = EdgeBrush(part.Kind),
                         BorderThickness = new Thickness(0, 0, 1, 0),
                         CornerRadius = new CornerRadius(startRadius, endRadius, endRadius, startRadius)
                     });

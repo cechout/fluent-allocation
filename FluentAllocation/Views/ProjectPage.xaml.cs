@@ -47,8 +47,8 @@ namespace FluentAllocation.Views
         private const double RunAreaHeight = 72; // run area; page padding 16 + allocate-button 40 + page padding 16 (first cut)
 
         // --- details pane ---
-        private const double ReasonsMinWidth = 200; // the width it starts at (first cut)
-        private const double ReasonsMaxShare = 0.5; // of the width of the Result step
+        private const double DetailsMinWidth = 200; // the width it starts at (first cut)
+        private const double DetailsMaxShare = 0.5; // of the width of the Result step
 
         // --- result hint and result foot ---
         private const double FactInset = 7.4; // result hint; on the line of the title of the choice bar
@@ -93,16 +93,16 @@ namespace FluentAllocation.Views
             LotteryScroller.LostFocus += (_, _) => LotteryScroller.IsTabStop = false;
 
             // top bars: the room of a bar is its column, the row of the top bar without the search box and the spacing before it
-            _participantOverflow = new CommandBarOverflow(ParticipantCommands, () => ParticipantToolsGrid.ActualWidth - ParticipantSearch.ActualWidth - SearchGap);
-            _optionOverflow = new CommandBarOverflow(OptionCommands, () => OptionToolsGrid.ActualWidth - OptionSearch.ActualWidth - SearchGap);
-            _resultOverflow = new CommandBarOverflow(ResultCommands, () => ResultToolsGrid.ActualWidth - ResultParticipantSearch.ActualWidth - SearchGap);
+            _participantOverflow = new CommandBarOverflow(ParticipantCommands, () => ParticipantTopBarGrid.ActualWidth - ParticipantSearch.ActualWidth - SearchGap);
+            _optionOverflow = new CommandBarOverflow(OptionCommands, () => OptionTopBarGrid.ActualWidth - OptionSearch.ActualWidth - SearchGap);
+            _resultOverflow = new CommandBarOverflow(ResultCommands, () => ResultTopBarGrid.ActualWidth - ResultParticipantSearch.ActualWidth - SearchGap);
 
             // details pane: starts at its least width, or at the width of the last drag, which is kept across restarts;
             // it grows to the left, so the details splitter drags a negative width
-            ReasonsPane.Width = SettingsService.Instance.ReasonsWidth is double kept && kept >= ReasonsMinWidth ? kept : ReasonsMinWidth;
-            ReasonsGrip.CurrentWidth = () => -ReasonsPane.Width;
-            ReasonsGrip.Resize = width => ReasonsPane.Width = ClampReasons(-width);
-            ReasonsGrip.Ended = () => SettingsService.Instance.ReasonsWidth = ReasonsPane.Width;
+            DetailsPane.Width = SettingsService.Instance.DetailsWidth is double kept && kept >= DetailsMinWidth ? kept : DetailsMinWidth;
+            DetailsGrip.CurrentWidth = () => -DetailsPane.Width;
+            DetailsGrip.Resize = width => DetailsPane.Width = ClampDetails(-width);
+            DetailsGrip.Ended = () => SettingsService.Instance.DetailsWidth = DetailsPane.Width;
 
             foreach (CommandBarOverflow overflow in new[] { _participantOverflow, _optionOverflow, _resultOverflow }) overflow.Placing += PlaceMenuButton;
             MenuButton(ParticipantColumnsButton, menu => FillColumns(menu, ViewModel.ParticipantTable.Table));
@@ -145,7 +145,7 @@ namespace FluentAllocation.Views
             };
             ShowTiles();
             ShowCrowded();
-            ShowStep(ViewModel.SelectedTabIndex);
+            ShowStep(ViewModel.SelectedStepIndex);
         }
 
 
@@ -208,7 +208,7 @@ namespace FluentAllocation.Views
         private void Steps_SelectionChanged(SelectorBar sender, SelectorBarSelectionChangedEventArgs args)
         {
             int index = sender.Items.IndexOf(sender.SelectedItem);
-            if (index >= 0) ViewModel.SelectedTabIndex = index;
+            if (index >= 0) ViewModel.SelectedStepIndex = index;
         }
 
         // steps event:
@@ -216,7 +216,7 @@ namespace FluentAllocation.Views
         // (a run that succeeds moves on to the Result step, a project loaded goes back to the Participants step)
         private void ViewModel_PropertyChanged(object? sender, PropertyChangedEventArgs e)
         {
-            if (e.PropertyName == nameof(ProjectViewModel.SelectedTabIndex)) ShowStep(ViewModel.SelectedTabIndex);
+            if (e.PropertyName == nameof(ProjectViewModel.SelectedStepIndex)) ShowStep(ViewModel.SelectedStepIndex);
         }
 
         // step shown: selects the step at index in the steps and shows it in place of the three others
@@ -251,7 +251,7 @@ namespace FluentAllocation.Views
 
         // top bar:
         // its room changed: its buttons move between the bar and its more menu
-        private void ParticipantTools_SizeChanged(object sender, SizeChangedEventArgs e) => _participantOverflow.Update();
+        private void ParticipantTopBar_SizeChanged(object sender, SizeChangedEventArgs e) => _participantOverflow.Update();
 
         // "Add row": adds a participant at the end, with the name open to type
         private void AddParticipant_Click(object sender, RoutedEventArgs e)
@@ -306,7 +306,7 @@ namespace FluentAllocation.Views
 
         // top bar:
         // its room changed: its buttons move between the bar and its more menu
-        private void OptionTools_SizeChanged(object sender, SizeChangedEventArgs e) => _optionOverflow.Update();
+        private void OptionTopBar_SizeChanged(object sender, SizeChangedEventArgs e) => _optionOverflow.Update();
 
         // "Add row": adds an option at the end, with the name open to type
         private void AddOption_Click(object sender, RoutedEventArgs e)
@@ -443,7 +443,7 @@ namespace FluentAllocation.Views
 
         // top bar:
         // its room changed: its buttons move between the bar and its more menu
-        private void ResultTools_SizeChanged(object sender, SizeChangedEventArgs e) => _resultOverflow.Update();
+        private void ResultTopBar_SizeChanged(object sender, SizeChangedEventArgs e) => _resultOverflow.Update();
 
         // --- view switch ---
         // a segment was picked: the result shows the participants or the options
@@ -617,14 +617,14 @@ namespace FluentAllocation.Views
 
         // --- details pane ---
         // the details pane and the details splitter show while there is a result and the details-toggle is on
-        public Visibility ReasonsVisibility(bool hasResult, bool shows) => hasResult && shows ? Visibility.Visible : Visibility.Collapsed;
+        public Visibility DetailsVisibility(bool hasResult, bool shows) => hasResult && shows ? Visibility.Visible : Visibility.Collapsed;
 
         // the Result step changed its size:
         // a narrower window takes the details pane down with it
-        private void ResultPanel_SizeChanged(object sender, SizeChangedEventArgs e) => ReasonsPane.Width = ClampReasons(ReasonsPane.Width);
+        private void ResultPanel_SizeChanged(object sender, SizeChangedEventArgs e) => DetailsPane.Width = ClampDetails(DetailsPane.Width);
 
-        // the width of the details pane in whole pixels: ReasonsMinWidth at least, ReasonsMaxShare of the Result step at most
-        private double ClampReasons(double width) => Math.Round(Math.Clamp(width, ReasonsMinWidth, Math.Max(ReasonsMinWidth, ResultPanel.ActualWidth * ReasonsMaxShare)));
+        // the width of the details pane in whole pixels: DetailsMinWidth at least, DetailsMaxShare of the Result step at most
+        private double ClampDetails(double width) => Math.Round(Math.Clamp(width, DetailsMinWidth, Math.Max(DetailsMinWidth, ResultPanel.ActualWidth * DetailsMaxShare)));
 
 
         // === user interaction ===
@@ -650,7 +650,7 @@ namespace FluentAllocation.Views
         // (only outside the tables and text boxes; a table that has the focus pastes from its current cell)
         private async void Paste_Invoked(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs args)
         {
-            TableModel? table = ViewModel.SelectedTabIndex switch
+            TableModel? table = ViewModel.SelectedStepIndex switch
             {
                 0 => ViewModel.ParticipantTable.Table,
                 1 => ViewModel.OptionTable.Table,

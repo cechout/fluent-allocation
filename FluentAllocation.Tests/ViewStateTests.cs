@@ -126,13 +126,13 @@ namespace FluentAllocation.Tests
             var dialogs = new FakeDialogs();
             var first = new ProjectViewModel(session, dialogs, () => 1, views);
             first.ParticipantTable.Table.Sort(first.ParticipantTable.Table.Columns[1], TableSortDirection.Descending);
-            first.SelectedTabIndex = 1;
+            first.SelectedStepIndex = 1;
 
             var reopened = new ProjectSession(new FakeRecent());
             reopened.Open(path);
             var second = new ProjectViewModel(reopened, dialogs, () => 1, views);
 
-            Assert.Equal(1, second.SelectedTabIndex);
+            Assert.Equal(1, second.SelectedStepIndex);
             Assert.Equal(TableSortDirection.Descending, second.ParticipantTable.Table.Columns[1].SortDirection);
             Assert.Equal(new[] { "Ben", "Ada" }, second.ParticipantTable.Table.VisibleRows.Select(row => row.Cells[1].Text));
         }
@@ -155,7 +155,7 @@ namespace FluentAllocation.Tests
             var views = new FakeViews();
             (ProjectSession session, string path) = await Imported(views);
             var project = new ProjectViewModel(session, new FakeDialogs(), () => 1, views);
-            project.SelectedTabIndex = 2;
+            project.SelectedStepIndex = 2;
 
             Assert.Null(project.Rename("team"));
 

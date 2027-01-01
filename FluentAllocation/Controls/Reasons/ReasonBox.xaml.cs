@@ -38,7 +38,7 @@ namespace FluentAllocation.Controls
             // without a number (or the glyph of one set by hand or drawn as a free seat) the title takes its place, or the
             // column gap would still push it in
             bool glyph = line.Kind is ReasonKind.ByHand or ReasonKind.FreeSeat;
-            HandIcon.Glyph = line.Kind == ReasonKind.FreeSeat ? ViewModels.ResultViewModel.FreeSeatGlyph : ViewModels.ResultViewModel.PencilGlyph;
+            KindIcon.Glyph = line.Kind == ReasonKind.FreeSeat ? ViewModels.ResultViewModel.FreeSeatGlyph : ViewModels.ResultViewModel.PencilGlyph;
             bool lead = line.Number.Length > 0 || glyph;
             Grid.SetColumn(TitleText, lead ? 1 : 0);
             Grid.SetColumnSpan(TitleText, lead ? 1 : 2);
