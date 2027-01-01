@@ -231,7 +231,6 @@
                                 </ResourceDictionary>
                             </AppBarButton.Resources>
                         </AppBarButton>
-                        <AppBarSeparator />
                         <AppBarButton
                             Click="AddPriority_Click"
                             Icon="Add"
