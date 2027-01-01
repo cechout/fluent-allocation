@@ -8,7 +8,7 @@ namespace FluentAllocation.Controls
     // the seats of one option side by side, a square each
     public sealed class SeatSquares : StackPanel
     {
-        private const double SeatGap = 4;
+        private const double SeatGap = 3;
 
         public static readonly DependencyProperty SeatsProperty =
             DependencyProperty.Register(nameof(Seats), typeof(IReadOnlyList<SeatState>), typeof(SeatSquares), new PropertyMetadata(null, (panel, _) => ((SeatSquares)panel).Update()));

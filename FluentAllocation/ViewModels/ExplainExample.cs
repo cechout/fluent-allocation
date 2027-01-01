@@ -8,7 +8,7 @@ namespace FluentAllocation.ViewModels
     // a participant of the example with the lottery number drawn for them
     public sealed record ExampleNumber(string Name, string Number);
 
-    // the made-up example of the page that explains the allocation: five participants, four weeks with five seats,
+    // the made-up example of the page that explains the allocation: five participants, four weeks with six seats,
     // one option each, chosen so the two procedures end apart; every picture of it is a table of the app
     //
     // written out by hand, as the engine would run it with these draws: the lottery numbers of the one procedure,
@@ -18,7 +18,7 @@ namespace FluentAllocation.ViewModels
     {
         private static readonly string[] Names = ["Avery", "Casey", "Lane", "Parker", "Robin"];
         private static readonly string[] Weeks = ["Week 28", "Week 29", "Week 30", "Week 31"];
-        private static readonly int[] Capacity = [1, 1, 2, 1];
+        private static readonly int[] Capacity = [1, 1, 2, 2];
 
         // the wishes of every participant as places in Weeks, the first wish first
         private static readonly int[][] Wishes = [[1, 0], [0, 1], [1, 2], [2, 3], [0, 1]];
@@ -26,7 +26,8 @@ namespace FluentAllocation.ViewModels
         // the lottery number of every participant, in the order of the list
         private static readonly int[] LotteryNumbers = [5, 1, 3, 4, 2];
 
-        // who is set by hand while the example shows that, and to which week: Parker to Week 31, the second wish of Parker
+        // who is moved by hand after the run while the example shows that, and to which week: Parker to Week 31,
+        // which still has a seat
         private const int HandWho = 3;
         private const int HandWeek = 3;
 
@@ -40,9 +41,9 @@ namespace FluentAllocation.ViewModels
                 Names.Select((name, index) => new TableRow([(index + 1).ToString(), name, Weeks[Wishes[index][0]], Weeks[Wishes[index][1]]])));
         }
 
-        public static TableModel Options(bool byHand)
+        public static TableModel Options()
         {
-            SeatState[][] seats = Seats(byHand);
+            SeatState[][] seats = Seats();
             return Table(
                 [Id(), Name(), new TableColumn("Capacity", 2, 1, isNumber: true), new TableColumn("Seats", 3, 1)],
                 Weeks.Select((week, index) => new TableRow([new TableCell((index + 1).ToString()), new TableCell(week), new TableCell(Capacity[index].ToString()), new SeatsCell([.. seats[index]])])));
@@ -59,7 +60,7 @@ namespace FluentAllocation.ViewModels
         // one turn per row, in the order of the numbers: the wishes tried, what came of it, and the seats of every
         // week after the turn
         // (without the free seats the last turn finds both wishes full and gets nothing, as the result shows it;
-        // with Parker set by hand that seat is gone before the first turn and the turn of Parker passes)
+        // with Parker moved by hand a last row follows the turns: the seat in Week 30 is free again, one in Week 31 yellow)
         public static TableModel Turns(bool freeSeats, bool byHand)
         {
             List<TableColumn> columns =
@@ -72,36 +73,40 @@ namespace FluentAllocation.ViewModels
             ];
             columns.AddRange(Weeks.Select((week, index) => new TableColumn(week, 5 + index, 1, startsGroup: index == 0)));
 
-            // per turn: who, the place of the wish granted (2 for a free seat, -1 for none: set by hand), and the week
-            (int Who, int Granted, int Week)[] turns = byHand
-                ? [(1, 0, 0), (4, 1, 1), (2, 1, 2), (HandWho, -1, HandWeek), (0, 2, 2)]
-                : [(1, 0, 0), (4, 1, 1), (2, 1, 2), (3, 0, 2), (0, 2, 3)];
-            SeatState[][] seats = Seats(byHand);
+            // per turn: who, the place of the wish granted (2 for a free seat), and the week
+            (int Who, int Granted, int Week)[] turns = [(1, 0, 0), (4, 1, 1), (2, 1, 2), (3, 0, 2), (0, 2, 3)];
+            SeatState[][] seats = Seats();
             var rows = new List<TableRow>();
             for (int index = 0; index < turns.Length; index++)
             {
                 (int who, int granted, int week) = turns[index];
-                bool drawn = granted == 2, pinned = granted < 0;
+                bool drawn = granted == 2;
                 var cells = new List<TableCell> { new((index + 1).ToString()), new(Names[who]) };
                 for (int rank = 0; rank < 2; rank++)
                 {
-                    // a wish past the one granted was never tried, so it stays plain; so do the wishes of one set by hand
+                    // a wish past the one granted was never tried, so it stays plain
                     var wish = new TableCell(Weeks[Wishes[who][rank]]);
-                    if (!pinned && rank == granted) wish.Mark(CellSeverity.Granted, null);
-                    else if (!pinned && rank < granted) wish.Mark(CellSeverity.Error, "Full");
+                    if (rank == granted) wish.Mark(CellSeverity.Granted, null);
+                    else if (rank < granted) wish.Mark(CellSeverity.Error, "Full");
                     cells.Add(wish);
                 }
-                cells.Add(pinned ? ByHand(week) : !drawn ? new TableCell(Weeks[week]) : freeSeats ? FreeSeat(week) : Nothing());
+                cells.Add(!drawn ? new TableCell(Weeks[week]) : freeSeats ? FreeSeat(week) : Nothing());
 
                 // the seat of the turn before is taken like the others now, and this turn takes its own
-                foreach (SeatState[] taken in seats)
-                {
-                    for (int seat = 0; seat < taken.Length; seat++)
-                    {
-                        if (taken[seat] is SeatState.TakenNow or SeatState.FreeSeatNow) taken[seat] = SeatState.Taken;
-                    }
-                }
-                if (!pinned && (!drawn || freeSeats)) seats[week][Array.IndexOf(seats[week], SeatState.Free)] = drawn ? SeatState.FreeSeatNow : SeatState.TakenNow;
+                Settle(seats);
+                if (!drawn || freeSeats) seats[week][Array.IndexOf(seats[week], SeatState.Free)] = drawn ? SeatState.FreeSeatNow : SeatState.TakenNow;
+                cells.AddRange(seats.Select(taken => new SeatsCell([.. taken])));
+                rows.Add(new TableRow(cells));
+            }
+
+            // after the last turn: the seat Parker had is free again, and one in the new week is set by hand
+            // (the row has no lottery number, so it stays last)
+            if (byHand)
+            {
+                Settle(seats);
+                seats[Wishes[HandWho][0]][1] = SeatState.Free;
+                seats[HandWeek][Array.IndexOf(seats[HandWeek], SeatState.Free)] = SeatState.ByHand;
+                List<TableCell> cells = [new(Continued), new(Names[HandWho]), new(Weeks[Wishes[HandWho][0]]), new(Weeks[Wishes[HandWho][1]]), ByHand(HandWeek)];
                 cells.AddRange(seats.Select(taken => new SeatsCell([.. taken])));
                 rows.Add(new TableRow(cells));
             }
@@ -109,9 +114,9 @@ namespace FluentAllocation.ViewModels
         }
 
         public static TableModel LotteryResult(bool freeSeats, bool byHand) =>
-            byHand ? Result([2, 0, 2, HandWeek, 1], [0], freeSeats, byHand) : Result([3, 0, 2, 2, 1], [0], freeSeats, byHand);
+            Result([3, 0, 2, byHand ? HandWeek : 2, 1], [0], freeSeats, byHand);
 
-        // an option set by hand that was wished counts as that wish, as in the result
+        // the option set by hand was the second wish of Parker and counts as that wish, as in the result
         public static IReadOnlyList<ChoicePart> LotteryChoices(bool freeSeats, bool byHand) => byHand ? Choices(1, 3, 1, freeSeats) : Choices(2, 2, 1, freeSeats);
 
         public static string LotteryCount(bool freeSeats) => freeSeats ? "5 of 5 allocated" : "4 of 5 allocated";
@@ -122,31 +127,23 @@ namespace FluentAllocation.ViewModels
         // a round per row and a week per column: who asked for the week in that round, green when they got it and
         // red when not, and at the end who drew which seat left over; a round with two for one week is two lines
         // high: a second row with no line above it, which leaves its name and its empty weeks blank
-        // (with Parker set by hand that seat goes first, in a row of its own, and both free seats are in Week 30)
+        // (with Parker moved by hand a last row shows it)
         public static TableModel Rounds(bool freeSeats, bool byHand)
         {
             List<TableColumn> columns = [new TableColumn("Round", 0, 1, fitsContent: true)];
             columns.AddRange(Weeks.Select((week, index) => new TableColumn(week, 1 + index, 1, startsGroup: index == 0)));
 
             var rows = new List<TableRow>();
-            if (byHand) rows.Add(Round("By hand", Empty(), Empty(), Empty(), ByHandName()));
-            rows.Add(Round("Round 1", Asked(1, true), Asked(2, true), byHand ? Empty() : Asked(3, true), Empty()));
+            rows.Add(Round("Round 1", Asked(1, true), Asked(2, true), Asked(3, true), Empty()));
             rows.Add(Round(Continued, continues: true, Asked(4, false), Asked(0, false), new TableCell(Continued), new TableCell(Continued)));
             rows.Add(Round("Round 2", Asked(0, false), Asked(4, false), Empty(), Empty()));
-            if (freeSeats && byHand)
-            {
-                rows.Add(Round("Free seats", Empty(), Empty(), Drawn(4), Empty()));
-                rows.Add(Round(Continued, continues: true, new TableCell(Continued), new TableCell(Continued), Drawn(0), new TableCell(Continued)));
-            }
-            else if (freeSeats)
-            {
-                rows.Add(Round("Free seats", Empty(), Empty(), Drawn(4), Drawn(0)));
-            }
+            if (freeSeats) rows.Add(Round("Free seats", Empty(), Empty(), Drawn(4), Drawn(0)));
+            if (byHand) rows.Add(Round("By hand", Empty(), Empty(), Empty(), ByHandName()));
             return Table(columns, rows, sorted: false);
         }
 
         public static TableModel RankResult(bool freeSeats, bool byHand) =>
-            byHand ? Result([2, 0, 1, HandWeek, 2], [0, 4], freeSeats, byHand) : Result([3, 0, 1, 2, 2], [0, 4], freeSeats, byHand);
+            Result([3, 0, 1, byHand ? HandWeek : 2, 2], [0, 4], freeSeats, byHand);
 
         public static IReadOnlyList<ChoicePart> RankChoices(bool freeSeats, bool byHand) => byHand ? Choices(2, 1, 2, freeSeats) : Choices(3, 0, 2, freeSeats);
 
@@ -262,12 +259,19 @@ namespace FluentAllocation.ViewModels
 
         private static TableCell Empty() => new(string.Empty);
 
-        // the seats of every week before the lottery: all free, but for the one set by hand
-        private static SeatState[][] Seats(bool byHand)
+        // the seats of every week before the lottery, all free
+        private static SeatState[][] Seats() => [.. Capacity.Select(count => Enumerable.Repeat(SeatState.Free, count).ToArray())];
+
+        // what a step took is taken like the rest once the next step starts
+        private static void Settle(SeatState[][] seats)
         {
-            SeatState[][] seats = [.. Capacity.Select(count => Enumerable.Repeat(SeatState.Free, count).ToArray())];
-            if (byHand) seats[HandWeek][0] = SeatState.ByHand;
-            return seats;
+            foreach (SeatState[] taken in seats)
+            {
+                for (int seat = 0; seat < taken.Length; seat++)
+                {
+                    if (taken[seat] is SeatState.TakenNow or SeatState.FreeSeatNow) taken[seat] = SeatState.Taken;
+                }
+            }
         }
 
         // the empty cell of a participant who got nothing, as the result marks it

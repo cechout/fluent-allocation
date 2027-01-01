@@ -136,7 +136,7 @@
                     x:Name="ByHandToggle"
                     Click="Toggle_Click"
                     Label="Set by hand"
-                    ToolTipService.ToolTip="Set by hand: show the example with Parker set by hand to Week 31">
+                    ToolTipService.ToolTip="Set by hand: after the run, move Parker by hand to Week 31">
                     <AppBarToggleButton.Icon>
                         <FontIcon Glyph="&#xE70F;" />
                     </AppBarToggleButton.Icon>
@@ -183,12 +183,6 @@
                         Glyph="&#xE8FD;"
                         IsStatic="True" />
                 </Grid>
-                <TextBlock
-                    x:Name="ByHandNote"
-                    Margin="4,8,4,0"
-                    Style="{StaticResource NoteStyle}"
-                    Text="Set by hand: after an earlier run, Parker was moved to Week 31 in the result. A new run keeps that seat, so it is taken before the lottery starts."
-                    Visibility="Collapsed" />
 
                 <Rectangle Style="{StaticResource SectionLineStyle}" />
 
@@ -281,17 +275,17 @@
                         IsStatic="True" />
                 </Border>
                 <StackPanel Margin="0,8,0,0">
-                    <TextBlock x:Name="RoundsByHand" Style="{StaticResource PointStyle}">
-                        <Run FontWeight="SemiBold" Text="By hand" /><Run Text=" - the seat of Parker in Week 31 was set after an earlier run and is kept, so it is taken before the first round and Parker is in no round" />
-                    </TextBlock>
                     <TextBlock Style="{StaticResource PointStyle}">
                         <Run FontWeight="SemiBold" Text="Round 1" /><Run Text=" - the first wishes: Week 28 and Week 29 each have two for one seat, so each is drawn; Casey and Lane win" />
                     </TextBlock>
                     <TextBlock Style="{StaticResource PointStyle}">
                         <Run FontWeight="SemiBold" Text="Round 2" /><Run Text=" - the second wishes of those still without: Week 28 and Week 29 are full by now" />
                     </TextBlock>
-                    <TextBlock Margin="4,0,0,0" TextWrapping="Wrap">
+                    <TextBlock Style="{StaticResource PointStyle}">
                         <Run FontWeight="SemiBold" Text="Free seats" /><Run x:Name="RoundsLast" />
+                    </TextBlock>
+                    <TextBlock x:Name="RoundsByHand" Style="{StaticResource PointStyle}">
+                        <Run FontWeight="SemiBold" Text="By hand" /><Run Text=" - after the run, Parker is moved to Week 31, which still has a seat; the seat in Week 30 is free again" />
                     </TextBlock>
                 </StackPanel>
 

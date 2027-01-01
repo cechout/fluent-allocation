@@ -5,12 +5,12 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     IsTabStop="False">
 
-    <!--  one seat of an option, as large as the box of a table cell: an outline while free, gray once taken, framed in the accent when taken in this turn  -->
+    <!--  one seat of an option, a little larger than the text beside it: an outline while free, gray once taken, framed in the accent when taken in this turn  -->
     <!--  (a free seat and a seat set by hand in the fills their cells have)  -->
     <Border
         x:Name="Box"
-        Width="28"
-        Height="28"
+        Width="16"
+        Height="16"
         BorderBrush="{ThemeResource ControlStrongStrokeColorDefaultBrush}"
         BorderThickness="1"
         CornerRadius="{ThemeResource ControlCornerRadius}">
@@ -40,7 +40,8 @@
                 <VisualState x:Name="ByHand">
                     <VisualState.Setters>
                         <Setter Target="Box.Background" Value="{ThemeResource ByHandFillBrush}" />
-                        <Setter Target="Box.BorderThickness" Value="0" />
+                        <Setter Target="Box.BorderBrush" Value="{ThemeResource AccentFillColorDefaultBrush}" />
+                        <Setter Target="Box.BorderThickness" Value="2" />
                     </VisualState.Setters>
                 </VisualState>
             </VisualStateGroup>

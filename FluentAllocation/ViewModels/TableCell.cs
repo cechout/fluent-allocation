@@ -57,7 +57,7 @@ namespace FluentAllocation.ViewModels
         Taken, // taken in a turn before
         TakenNow, // taken in this turn, for a wish
         FreeSeatNow, // taken in this turn, drawn as a free seat
-        ByHand // taken before the lottery, set by hand
+        ByHand // set by hand in the step shown
     }
 
     // a cell drawn as the seats of an option, a square each; its text is not shown

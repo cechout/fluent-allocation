@@ -28,7 +28,8 @@ namespace FluentAllocation.Views
 
             ParticipantsTable.CountText = _ => "5 participants, one option each";
             ParticipantsTable.Model = ExplainExample.Participants();
-            OptionsTable.CountText = _ => "5 seats";
+            OptionsTable.CountText = _ => "6 seats";
+            OptionsTable.Model = ExplainExample.Options();
             DifferenceTable.Model = ExplainExample.Difference();
             ShowExample(freeSeats: true, byHand: false);
         }
@@ -43,25 +44,21 @@ namespace FluentAllocation.Views
 
         private void Toggle_Click(object sender, RoutedEventArgs e) => ShowExample(FreeSeatsToggle.IsChecked == true, ByHandToggle.IsChecked == true);
 
-        // everything that comes out differently with the free seats and without them, and with Parker set by hand
+        // everything that comes out differently with the free seats and without them, and with Parker moved by hand after the run
         private void ShowExample(bool freeSeats, bool byHand)
         {
-            OptionsTable.Model = ExplainExample.Options(byHand);
-            ByHandNote.Visibility = byHand ? Visibility.Visible : Visibility.Collapsed;
-
             TurnsLead.Text = "Then one turn each, in that order: the highest wish that still has a seat. "
                 + (freeSeats ? "Whoever finds every wish full draws a free seat." : "Whoever finds every wish full gets nothing.");
             TurnsTable.Model = ExplainExample.Turns(freeSeats, byHand);
             TurnsNote.Text = "A wish is green when it was granted and red when its option was full. The squares are the seats of a week after the turn: gray taken, framed taken in this turn"
-                + (freeSeats ? ", violet a free seat" : string.Empty)
-                + (byHand ? ", yellow set by hand. Parker keeps the seat from the earlier run and takes no turn." : ".")
-                + (freeSeats ? string.Empty : byHand ? " Avery finds both wishes full, and a seat in Week 30 stays free." : " Avery finds both wishes full, and the seat in Week 31 stays free.");
+                + (freeSeats ? ", violet a free seat." : ". Avery finds both wishes full, and both seats in Week 31 stay free.")
+                + (byHand ? " Last, after the run, Parker is moved by hand to Week 31, which still has a seat: that seat is yellow, and the one in Week 30 is free again." : string.Empty);
 
             RoundsTable.Model = ExplainExample.Rounds(freeSeats, byHand);
             RoundsByHand.Visibility = byHand ? Visibility.Visible : Visibility.Collapsed;
             RoundsLast.Text = freeSeats
-                ? (byHand ? " - Avery and Robin each draw one of the two seats left over in Week 30" : " - Avery and Robin each draw one of the seats left over")
-                : (byHand ? " - off, so Avery and Robin get nothing, and both seats of Week 30 stay free" : " - off, so Avery and Robin get nothing, and Week 30 and Week 31 keep a seat each");
+                ? " - Avery and Robin each draw one of the seats left over"
+                : " - off, so Avery and Robin get nothing, and one seat in Week 30 and both in Week 31 stay free";
 
             LotteryResultTable.CountText = _ => ExplainExample.LotteryCount(freeSeats);
             LotteryResultTable.Model = ExplainExample.LotteryResult(freeSeats, byHand);

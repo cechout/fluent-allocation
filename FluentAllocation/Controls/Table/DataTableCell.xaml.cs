@@ -14,7 +14,6 @@ namespace FluentAllocation.Controls
     // one cell of a DataTable row; reused for another cell when its row is recycled, so it follows its cell by hand
     public sealed partial class DataTableCell : UserControl
     {
-        private const double BoxInset = 4; // the fill of a cell from its edges, and so the squares of a seats cell
         private const double GlyphRoom = 18; // a 12 glyph and 6 to the text; first cut
 
         private TableCell? _cell;
@@ -29,7 +28,7 @@ namespace FluentAllocation.Controls
             Label.FontSize = DataTable.TextSize;
             EmptyLabel.FontSize = DataTable.TextSize;
             BarArea.Margin = Label.Margin;
-            SeatsArea.Margin = new Thickness(BoxInset, 0, BoxInset, 0);
+            SeatsArea.Margin = Label.Margin;
             BarLabel.FontSize = DataTable.TextSize;
             BarTrack.Height = BarHeight;
             OverflowTrack.Height = BarHeight;
