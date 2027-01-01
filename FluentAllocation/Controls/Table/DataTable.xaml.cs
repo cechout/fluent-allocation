@@ -116,6 +116,7 @@ namespace FluentAllocation.Controls
         private int _blockTop = -1; // the rows the block ticked last, so a move only touches what changed
         private int _blockBottom = -1;
         private bool _editing; // an editor is open over the current cell
+        private bool _coversCell; // that editor is drawn over the cell, so the cell hides its content under it
         private TableCell? _editedCell; // the cell the open editor writes to
         private HashSet<TableRow>? _ticksBefore; // the rows ticked before a block began; the block ticks its rows on top
         private UIElement? _root; // the content of the window, which reports every press
@@ -352,6 +353,7 @@ namespace FluentAllocation.Controls
             if (args.Element is not DataTableRow row || _model == null) return;
             row.Show(this, RowAt(args.Index), _model.VisibleColumns);
             row.Mark(HasCurrent && !_editing && args.Index == _row ? _column : -1);
+            row.Edit(HasCurrent && _coversCell && args.Index == _row ? _column : -1);
             _shownRows.Add(row);
         }
 
@@ -1076,11 +1078,17 @@ namespace FluentAllocation.Controls
             BeginEdit(null);
         }
 
-        // shows the current cell in its fill on the built rows; no cell is marked while an editor is open over it
+        // shows the current cell in its fill on the built rows; no cell is marked while an editor is open over it,
+        // and the cell under an editor that covers it shows no content
         private void UpdateOverlay()
         {
             TableRow? marked = HasCurrent && !_editing ? RowAt(_row) : null;
-            foreach (DataTableRow shown in _shownRows) shown.Mark(shown.Shows(marked) ? _column : -1);
+            TableRow? covered = HasCurrent && _coversCell ? RowAt(_row) : null;
+            foreach (DataTableRow shown in _shownRows)
+            {
+                shown.Mark(shown.Shows(marked) ? _column : -1);
+                shown.Edit(shown.Shows(covered) ? _column : -1);
+            }
         }
 
         // the page scrolls the rows, so the cell asks every scroll area around it to bring it into view
@@ -1148,6 +1156,7 @@ namespace FluentAllocation.Controls
             Place(editor, ColumnLeft(_column) + 1, _row * RowHeight + 2, ColumnWidth(_column) - 2, RowHeight - 4);
             AutomationProperties.SetName(editor, column.Header);
             _editing = true;
+            _coversCell = editor != ChoiceEditor; // the choice editor shows only its list, so the cell keeps its text
             editor.Visibility = Visibility.Visible;
             UpdateOverlay();
             editor.UpdateLayout(); // a control that was collapsed takes no focus before its first layout
@@ -1225,6 +1234,7 @@ namespace FluentAllocation.Controls
         private void EndEdit(bool refocus = true)
         {
             _editing = false;
+            _coversCell = false;
             ChoiceEditor.IsDropDownOpen = false;
             TextEditor.Visibility = Visibility.Collapsed;
             ChoiceEditor.Visibility = Visibility.Collapsed;

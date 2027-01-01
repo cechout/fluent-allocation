@@ -112,6 +112,10 @@ namespace FluentAllocation.Controls
             UpdatePointer();
         }
 
+        // hides the content of the cell while an editor lies over it, or shows it again
+        // (the editor is see-through in the dark theme, so the text of the cell would show beside the text typed)
+        public void SetEdited(bool edited) => Label.Opacity = EmptyLabel.Opacity = LeadGlyph.Opacity = edited ? 0 : 1;
+
         // picks the pointer state: pressed first, then the current cell, at rest or under the pointer, then hover
         private void UpdatePointer()
         {
