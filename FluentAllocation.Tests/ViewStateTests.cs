@@ -14,18 +14,8 @@ using static FluentAllocation.Tests.Workbooks;
 namespace FluentAllocation.Tests
 {
     // how a table and a project were looked at, kept and put back
-    public sealed class ViewStateTests : IDisposable
+    public sealed class ViewStateTests : TempFolderTests
     {
-        private readonly string _folder = Path.Combine(Path.GetTempPath(), "FluentAllocation.Tests", Guid.NewGuid().ToString("N"));
-
-        public ViewStateTests() => Directory.CreateDirectory(_folder);
-
-        public void Dispose()
-        {
-            try { Directory.Delete(_folder, true); }
-            catch { /* a temp folder left behind costs nothing */ }
-        }
-
         // Id, Name, Team
         private static TableModel Table()
         {
@@ -91,7 +81,7 @@ namespace FluentAllocation.Tests
 
         private string WriteProject()
         {
-            string source = Path.Combine(_folder, "staff.xlsx");
+            string source = Path.Combine(Folder, "staff.xlsx");
             using (XLWorkbook workbook = Source(new[] { Row(1, "Ada", "North", 1), Row(2, "Ben", "South", 1) }, new[] { Row(1, "Art", 1), Row(2, "Music", 1) }, new[] { "Team" }))
             {
                 workbook.SaveAs(source);
@@ -112,7 +102,7 @@ namespace FluentAllocation.Tests
                 return import.CanImport;
             };
             dialogs.Answers.Enqueue(WriteProject());
-            string path = Path.Combine(_folder, "staff.allocation");
+            string path = Path.Combine(Folder, "staff.allocation");
             dialogs.Answers.Enqueue(path);
             await start.ImportCommand.ExecuteAsync(null);
             return (session, path);
@@ -159,7 +149,7 @@ namespace FluentAllocation.Tests
 
             Assert.Null(project.Rename("team"));
 
-            string renamed = Path.Combine(_folder, "team.allocation");
+            string renamed = Path.Combine(Folder, "team.allocation");
             Assert.Null(views.ViewOf(path));
             Assert.Equal(2, views.ViewOf(renamed)?.Step);
         }

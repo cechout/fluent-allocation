@@ -24,7 +24,13 @@ namespace FluentAllocation.Controls
         private bool _pointerIn; // the pointer is over the column header of this column
         private bool _menuOpen;
 
-        private const long DoubleClickTime = 500; // ms, the Windows default
+        // ms two clicks may lie apart to be a double click, as set in Windows
+        private static readonly long DoubleClickTime = GetDoubleClickTime();
+
+        // https://learn.microsoft.com/windows/win32/api/winuser/nf-winuser-getdoubleclicktime
+        [System.Runtime.InteropServices.DllImport("user32.dll")]
+        private static extern uint GetDoubleClickTime();
+
         // sort-button padding; beside the column title, so the title stands on the text of the cells:
         // margin 4 + border 1 + 7 = 12, which is DataTable.TextInset
         private const double TitlePadding = 7;

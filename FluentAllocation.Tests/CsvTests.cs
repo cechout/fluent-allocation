@@ -12,21 +12,11 @@ namespace FluentAllocation.Tests
 {
     // the csv import and export:
     // the parser, two csv files read as a source workbook, and the result written as csv
-    public sealed class CsvTests : IDisposable
+    public sealed class CsvTests : TempFolderTests
     {
-        private readonly string _folder = Path.Combine(Path.GetTempPath(), "FluentAllocation.Tests", Guid.NewGuid().ToString("N"));
-
-        public CsvTests() => Directory.CreateDirectory(_folder);
-
-        public void Dispose()
-        {
-            try { Directory.Delete(_folder, true); }
-            catch { /* a temp folder left behind costs nothing */ }
-        }
-
         private string WriteFile(string name, string text, Encoding encoding)
         {
-            string path = Path.Combine(_folder, name);
+            string path = Path.Combine(Folder, name);
             File.WriteAllText(path, text, encoding);
             return path;
         }

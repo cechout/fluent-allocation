@@ -16,9 +16,8 @@ namespace FluentAllocation.Tests
 {
     // the session, the start page, the import dialog and the project page together, without a window:
     // the pickers are a queue of answers, the files real ones in a temp folder
-    public sealed class WorkspaceTests : IDisposable
+    public sealed class WorkspaceTests : TempFolderTests
     {
-        private readonly string _folder = Path.Combine(Path.GetTempPath(), "FluentAllocation.Tests", Guid.NewGuid().ToString("N"));
         private readonly FakeDialogs _dialogs = new FakeDialogs();
         private readonly FakeRecent _recent = new FakeRecent();
         private readonly ProjectSession _session;
@@ -27,19 +26,12 @@ namespace FluentAllocation.Tests
 
         public WorkspaceTests()
         {
-            Directory.CreateDirectory(_folder);
             _session = new ProjectSession(_recent, () => new DateTime(2026, 12, 25, 10, 0, 0));
             _start = new StartViewModel(_session, _dialogs, _recent, () => new DateTime(2026, 12, 25, 12, 0, 0));
             _project = new ProjectViewModel(_session, _dialogs, () => 1);
         }
 
-        public void Dispose()
-        {
-            try { Directory.Delete(_folder, true); }
-            catch { /* a temp folder left behind costs nothing */ }
-        }
-
-        private string InFolder(string name) => Path.Combine(_folder, name);
+        private string InFolder(string name) => Path.Combine(Folder, name);
 
         // Ada and Ben both want Art, which has one seat; nobody chose Music
         private string WriteSource()
@@ -622,7 +614,7 @@ namespace FluentAllocation.Tests
             Assert.Null(_project.Rename("Staff"));
 
             Assert.Equal("Staff", _project.Name);
-            Assert.Equal(new[] { "Staff.allocation" }, Directory.GetFiles(_folder, "*.allocation").Select(Path.GetFileName));
+            Assert.Equal(new[] { "Staff.allocation" }, Directory.GetFiles(Folder, "*.allocation").Select(Path.GetFileName));
         }
 
 

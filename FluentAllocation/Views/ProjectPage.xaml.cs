@@ -332,10 +332,10 @@ namespace FluentAllocation.Views
 
         // --- crowded list ---
         // crowded list margin and column spacing (first cut):
-        // - left and right: 7.4, the inset of the texts of the seats bar over it
+        // - left and right: FactInset, the inset of the texts of the seats bar over it
         // - top: 16, a section spacing under the legend of the seats bar
         // - column spacing: 24 between the name and the detail of a row
-        private Thickness GetCrowdedMargin() => new(7.4, 16, 7.4, 0);
+        private Thickness GetCrowdedMargin() => new(FactInset, 16, FactInset, 0);
         private double GetCrowdedColumnGap() => 24;
 
         // builds the crowded list: one row per crowded option, the names in one column, so the details start on one line

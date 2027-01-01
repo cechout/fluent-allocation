@@ -13,18 +13,8 @@ namespace FluentAllocation.Tests
 {
     // the project file:
     // what a round trip through json keeps, which files of another format open, and which files are refused
-    public sealed class ProjectFileTests : IDisposable
+    public sealed class ProjectFileTests : TempFolderTests
     {
-        private readonly string _folder = Path.Combine(Path.GetTempPath(), "FluentAllocation.Tests", Guid.NewGuid().ToString("N"));
-
-        public ProjectFileTests() => Directory.CreateDirectory(_folder);
-
-        public void Dispose()
-        {
-            try { Directory.Delete(_folder, true); }
-            catch { /* a temp folder left behind costs nothing */ }
-        }
-
         private static Project Imported()
         {
             object?[][] participants = { Row(1, "Ada", 12.0, 2, 1), Row(2, "Ben", new DateTime(2026, 5, 1), 1, 2), Row(3, null, "10b", 1) };
@@ -117,7 +107,7 @@ namespace FluentAllocation.Tests
         [Fact]
         public void FieldsOfANewerVersionSurviveASave()
         {
-            string path = Path.Combine(_folder, "p.allocation");
+            string path = Path.Combine(Folder, "p.allocation");
             ProjectFile.Save(path, Imported());
             JsonNode json = JsonNode.Parse(File.ReadAllText(path))!;
             json["future"] = "kept";
@@ -138,7 +128,7 @@ namespace FluentAllocation.Tests
         [Fact]
         public void ANewerFormatIsRefused()
         {
-            string path = Path.Combine(_folder, "p.allocation");
+            string path = Path.Combine(Folder, "p.allocation");
             File.WriteAllText(path, "{\"formatVersion\": 99}");
 
             var error = Assert.Throws<AllocationException>(() => ProjectFile.Load(path));
@@ -148,7 +138,7 @@ namespace FluentAllocation.Tests
         [Fact]
         public void ADamagedFileIsAnError()
         {
-            string path = Path.Combine(_folder, "p.allocation");
+            string path = Path.Combine(Folder, "p.allocation");
             File.WriteAllText(path, "{ not json");
 
             var error = Assert.Throws<AllocationException>(() => ProjectFile.Load(path));
@@ -191,10 +181,10 @@ namespace FluentAllocation.Tests
         [Fact]
         public void SavingLeavesNoTempFileBehind()
         {
-            string path = Path.Combine(_folder, "p.allocation");
+            string path = Path.Combine(Folder, "p.allocation");
             ProjectFile.Save(path, Imported());
 
-            Assert.Equal(new[] { "p.allocation" }, Directory.GetFiles(_folder).Select(Path.GetFileName));
+            Assert.Equal(new[] { "p.allocation" }, Directory.GetFiles(Folder).Select(Path.GetFileName));
         }
     }
 }

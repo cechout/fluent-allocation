@@ -10,10 +10,10 @@ namespace FluentAllocation.Tests
 {
     // the table of the Options step:
     // the wishes counted per option, the bars of the demand and of the seats, and the problems of a cell
-    public class OptionTableTests
+    public class OptionTableTests : TempFolderTests
     {
         // Ada wants Art then Music, Ben only Music; the options are Art (1, 1 seat) and Music (2, 2 seats)
-        private static ProjectViewModel Project()
+        private ProjectViewModel Project()
         {
             object?[][] participants = { Row(1, "Ada", "North", 1, 2), Row(2, "Ben", "South", 2) };
             object?[][] options = { Row(1, "Art", 1), Row(2, "Music", 2) };
@@ -21,7 +21,7 @@ namespace FluentAllocation.Tests
             SourceLayout layout = Layout(participants, options, 1);
             var session = new Services.ProjectSession(new FakeRecent());
             var project = new ProjectViewModel(session, new FakeDialogs());
-            session.Create(System.IO.Path.Combine(System.IO.Path.GetTempPath(), $"options-{System.Guid.NewGuid():N}.allocation"),
+            session.Create(System.IO.Path.Combine(Folder, "options.allocation"),
                 Models.Project.FromImport(SourceWorkbookReader.Read(workbook, layout), layout));
             return project;
         }

@@ -718,20 +718,26 @@ namespace FluentAllocation.Controls
         private void TickRows(int to)
         {
             if (_model == null || _dragFrom < 0) return;
-            int top = Math.Min(_dragFrom, to);
-            int bottom = Math.Max(_dragFrom, to);
+            TickCovered(ref _dragTop, ref _dragBottom, Math.Min(_dragFrom, to), Math.Max(_dragFrom, to), _dragBefore, _dragInverts);
+        }
+
+        // ticks the rows from top to bottom (none for a top of -1), on top of the ticks in before or turning them over
+        // lastTop, lastBottom: the rows ticked by the call before, which lose their tick where the block left them
+        private void TickCovered(ref int lastTop, ref int lastBottom, int top, int bottom, HashSet<TableRow> before, bool inverts)
+        {
+            if (_model == null) return;
             List<(TableRow, bool)> ticks = [];
-            foreach (int index in Covered(_dragTop, _dragBottom).Union(Covered(top, bottom)))
+            foreach (int index in Covered(lastTop, lastBottom).Union(Covered(top, bottom)))
             {
                 if (index >= RowCount) continue;
                 TableRow row = RowAt(index);
-                bool inBlock = index >= top && index <= bottom;
-                bool before = _dragBefore.Contains(row);
-                bool ticked = _dragInverts ? before != inBlock : before || inBlock;
+                bool inBlock = top >= 0 && index >= top && index <= bottom;
+                bool was = before.Contains(row);
+                bool ticked = inverts ? was != inBlock : was || inBlock;
                 if (row.IsChecked != ticked) ticks.Add((row, ticked));
             }
-            _dragTop = top;
-            _dragBottom = bottom;
+            lastTop = top;
+            lastBottom = bottom;
             if (ticks.Count > 0) _model.SetChecked(ticks);
         }
 
@@ -1030,17 +1036,7 @@ namespace FluentAllocation.Controls
             TableRange range = Range;
             int top = range.IsSingleCell ? -1 : range.Top;
             int bottom = range.IsSingleCell ? -1 : range.Bottom;
-            List<(TableRow, bool)> ticks = [];
-            foreach (int index in Covered(_blockTop, _blockBottom).Union(Covered(top, bottom)))
-            {
-                if (index >= RowCount) continue;
-                TableRow row = RowAt(index);
-                bool ticked = _ticksBefore.Contains(row) || (index >= top && index <= bottom && top >= 0);
-                if (row.IsChecked != ticked) ticks.Add((row, ticked));
-            }
-            _blockTop = top;
-            _blockBottom = bottom;
-            if (ticks.Count > 0) _model.SetChecked(ticks);
+            TickCovered(ref _blockTop, ref _blockBottom, top, bottom, _ticksBefore, inverts: false);
         }
 
         // the rows from top to bottom; none for a top of -1
