@@ -43,12 +43,13 @@ namespace FluentAllocation.Views
         private static readonly TimeSpan StepSlideDuration = TimeSpan.FromMilliseconds(300);
 
         // --- Lottery step ---
+        private const double CrowdedColumnGap = 24; // crowded list; between the name and the detail of a row (first cut)
         private const double CrowdedNameMaxWidth = 320; // crowded list; a longer option name ends in the ellipsis (first cut)
         private const double RunAreaHeight = 72; // run area; page padding 16 + allocate-button 40 + page padding 16 (first cut)
 
         // --- details pane ---
-        private const double ReasonsMinWidth = 200; // the width it starts at (first cut)
-        private const double ReasonsMaxShare = 0.5; // of the width of the Result step
+        private const double DetailsMinWidth = 200; // the width it starts at (first cut)
+        private const double DetailsMaxShare = 0.5; // of the width of the Result step
 
         // --- result hint and result foot ---
         private const double FactInset = 7.4; // result hint; on the line of the title of the choice bar
@@ -93,16 +94,16 @@ namespace FluentAllocation.Views
             LotteryScroller.LostFocus += (_, _) => LotteryScroller.IsTabStop = false;
 
             // top bars: the room of a bar is its column, the row of the top bar without the search box and the spacing before it
-            _participantOverflow = new CommandBarOverflow(ParticipantCommands, () => ParticipantToolsGrid.ActualWidth - ParticipantSearch.ActualWidth - SearchGap);
-            _optionOverflow = new CommandBarOverflow(OptionCommands, () => OptionToolsGrid.ActualWidth - OptionSearch.ActualWidth - SearchGap);
-            _resultOverflow = new CommandBarOverflow(ResultCommands, () => ResultToolsGrid.ActualWidth - ResultParticipantSearch.ActualWidth - SearchGap);
+            _participantOverflow = new CommandBarOverflow(ParticipantCommands, () => ParticipantTopBarGrid.ActualWidth - ParticipantSearch.ActualWidth - SearchGap);
+            _optionOverflow = new CommandBarOverflow(OptionCommands, () => OptionTopBarGrid.ActualWidth - OptionSearch.ActualWidth - SearchGap);
+            _resultOverflow = new CommandBarOverflow(ResultCommands, () => ResultTopBarGrid.ActualWidth - ResultParticipantSearch.ActualWidth - SearchGap);
 
             // details pane: starts at its least width, or at the width of the last drag, which is kept across restarts;
             // it grows to the left, so the details splitter drags a negative width
-            ReasonsPane.Width = SettingsService.Instance.ReasonsWidth is double kept && kept >= ReasonsMinWidth ? kept : ReasonsMinWidth;
-            ReasonsGrip.CurrentWidth = () => -ReasonsPane.Width;
-            ReasonsGrip.Resize = width => ReasonsPane.Width = ClampReasons(-width);
-            ReasonsGrip.Ended = () => SettingsService.Instance.ReasonsWidth = ReasonsPane.Width;
+            DetailsPane.Width = SettingsService.Instance.DetailsWidth is double kept && kept >= DetailsMinWidth ? kept : DetailsMinWidth;
+            DetailsGrip.CurrentWidth = () => -DetailsPane.Width;
+            DetailsGrip.Resize = width => DetailsPane.Width = ClampDetails(-width);
+            DetailsGrip.Ended = () => SettingsService.Instance.DetailsWidth = DetailsPane.Width;
 
             foreach (CommandBarOverflow overflow in new[] { _participantOverflow, _optionOverflow, _resultOverflow }) overflow.Placing += PlaceMenuButton;
             MenuButton(ParticipantColumnsButton, menu => FillColumns(menu, ViewModel.ParticipantTable.Table));
@@ -145,7 +146,7 @@ namespace FluentAllocation.Views
             };
             ShowTiles();
             ShowCrowded();
-            ShowStep(ViewModel.SelectedTabIndex);
+            ShowStep(ViewModel.SelectedStepIndex);
         }
 
 
@@ -208,7 +209,7 @@ namespace FluentAllocation.Views
         private void Steps_SelectionChanged(SelectorBar sender, SelectorBarSelectionChangedEventArgs args)
         {
             int index = sender.Items.IndexOf(sender.SelectedItem);
-            if (index >= 0) ViewModel.SelectedTabIndex = index;
+            if (index >= 0) ViewModel.SelectedStepIndex = index;
         }
 
         // steps event:
@@ -216,7 +217,7 @@ namespace FluentAllocation.Views
         // (a run that succeeds moves on to the Result step, a project loaded goes back to the Participants step)
         private void ViewModel_PropertyChanged(object? sender, PropertyChangedEventArgs e)
         {
-            if (e.PropertyName == nameof(ProjectViewModel.SelectedTabIndex)) ShowStep(ViewModel.SelectedTabIndex);
+            if (e.PropertyName == nameof(ProjectViewModel.SelectedStepIndex)) ShowStep(ViewModel.SelectedStepIndex);
         }
 
         // step shown: selects the step at index in the steps and shows it in place of the three others
@@ -251,7 +252,7 @@ namespace FluentAllocation.Views
 
         // top bar:
         // its room changed: its buttons move between the bar and its more menu
-        private void ParticipantTools_SizeChanged(object sender, SizeChangedEventArgs e) => _participantOverflow.Update();
+        private void ParticipantTopBar_SizeChanged(object sender, SizeChangedEventArgs e) => _participantOverflow.Update();
 
         // "Add row": adds a participant at the end, with the name open to type
         private void AddParticipant_Click(object sender, RoutedEventArgs e)
@@ -306,7 +307,7 @@ namespace FluentAllocation.Views
 
         // top bar:
         // its room changed: its buttons move between the bar and its more menu
-        private void OptionTools_SizeChanged(object sender, SizeChangedEventArgs e) => _optionOverflow.Update();
+        private void OptionTopBar_SizeChanged(object sender, SizeChangedEventArgs e) => _optionOverflow.Update();
 
         // "Add row": adds an option at the end, with the name open to type
         private void AddOption_Click(object sender, RoutedEventArgs e)
@@ -332,11 +333,11 @@ namespace FluentAllocation.Views
 
         // --- crowded list ---
         // crowded list margin and column spacing (first cut):
-        // - left and right: 7.4, the inset of the texts of the seats bar over it
+        // - left and right: FactInset, the inset of the texts of the seats bar over it
         // - top: 16, a section spacing under the legend of the seats bar
-        // - column spacing: 24 between the name and the detail of a row
-        private Thickness GetCrowdedMargin() => new(7.4, 16, 7.4, 0);
-        private double GetCrowdedColumnGap() => 24;
+        // - column spacing: CrowdedColumnGap
+        private Thickness GetCrowdedMargin() => new(FactInset, 16, FactInset, 0);
+        private double GetCrowdedColumnGap() => CrowdedColumnGap;
 
         // builds the crowded list: one row per crowded option, the names in one column, so the details start on one line
         // (again whenever the crowded options change)
@@ -443,7 +444,7 @@ namespace FluentAllocation.Views
 
         // top bar:
         // its room changed: its buttons move between the bar and its more menu
-        private void ResultTools_SizeChanged(object sender, SizeChangedEventArgs e) => _resultOverflow.Update();
+        private void ResultTopBar_SizeChanged(object sender, SizeChangedEventArgs e) => _resultOverflow.Update();
 
         // --- view switch ---
         // a segment was picked: the result shows the participants or the options
@@ -457,7 +458,7 @@ namespace FluentAllocation.Views
         {
             ResultViewSegmented.SelectedIndex = ViewModel.Result.View == ResultView.Options ? 1 : 0;
             // the box a bar toggle shows is its inner border, 6 in from the top and the bottom of the button
-            if (FindNamed(DetailsToggle, "AppBarToggleButtonInnerBorder") is not FrameworkElement { ActualHeight: > 0 } box) return;
+            if (VisualTree.FindNamed(DetailsToggle, "AppBarToggleButtonInnerBorder") is not FrameworkElement { ActualHeight: > 0 } box) return;
             ResultViewSegmented.Height = box.ActualHeight;
             FillSegments(ResultViewSegmented, box.ActualHeight);
         }
@@ -472,25 +473,10 @@ namespace FluentAllocation.Views
             foreach (CommunityToolkit.WinUI.Controls.SegmentedItem item in segmented.Items.OfType<CommunityToolkit.WinUI.Controls.SegmentedItem>())
             {
                 item.Height = height; // the segments lie over the frame of the track, not inside it
-                if (FindNamed(item, "PART_Hover") is FrameworkElement hover) hover.Margin = new Thickness(0);
-                else item.Loaded += (_, _) => { if (FindNamed(item, "PART_Hover") is FrameworkElement late) late.Margin = new Thickness(0); };
+                if (VisualTree.FindNamed(item, "PART_Hover") is FrameworkElement hover) hover.Margin = new Thickness(0);
+                else item.Loaded += (_, _) => { if (VisualTree.FindNamed(item, "PART_Hover") is FrameworkElement late) late.Margin = new Thickness(0); };
             }
         }
-
-        // --- revisit: view switch as two toggles ---
-        // the view as two toggles, kept while the segmented control is tried (their Click handlers):
-        //
-        // private void ParticipantView_Click(object sender, RoutedEventArgs e)
-        // {
-        //     ViewModel.Result.View = ResultView.Participants;
-        //     ParticipantViewToggle.IsChecked = true;
-        // }
-        //
-        // private void OptionView_Click(object sender, RoutedEventArgs e)
-        // {
-        //     ViewModel.Result.View = ResultView.Options;
-        //     OptionViewToggle.IsChecked = true;
-        // }
 
         // --- menus of the top bar ---
         // "Group by" menu: "None", or one of the attributes
@@ -617,14 +603,14 @@ namespace FluentAllocation.Views
 
         // --- details pane ---
         // the details pane and the details splitter show while there is a result and the details-toggle is on
-        public Visibility ReasonsVisibility(bool hasResult, bool shows) => hasResult && shows ? Visibility.Visible : Visibility.Collapsed;
+        public Visibility DetailsVisibility(bool hasResult, bool shows) => hasResult && shows ? Visibility.Visible : Visibility.Collapsed;
 
         // the Result step changed its size:
         // a narrower window takes the details pane down with it
-        private void ResultPanel_SizeChanged(object sender, SizeChangedEventArgs e) => ReasonsPane.Width = ClampReasons(ReasonsPane.Width);
+        private void ResultPanel_SizeChanged(object sender, SizeChangedEventArgs e) => DetailsPane.Width = ClampDetails(DetailsPane.Width);
 
-        // the width of the details pane in whole pixels: ReasonsMinWidth at least, ReasonsMaxShare of the Result step at most
-        private double ClampReasons(double width) => Math.Round(Math.Clamp(width, ReasonsMinWidth, Math.Max(ReasonsMinWidth, ResultPanel.ActualWidth * ReasonsMaxShare)));
+        // the width of the details pane in whole pixels: DetailsMinWidth at least, DetailsMaxShare of the Result step at most
+        private double ClampDetails(double width) => Math.Round(Math.Clamp(width, DetailsMinWidth, Math.Max(DetailsMinWidth, ResultPanel.ActualWidth * DetailsMaxShare)));
 
 
         // === user interaction ===
@@ -650,7 +636,7 @@ namespace FluentAllocation.Views
         // (only outside the tables and text boxes; a table that has the focus pastes from its current cell)
         private async void Paste_Invoked(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs args)
         {
-            TableModel? table = ViewModel.SelectedTabIndex switch
+            TableModel? table = ViewModel.SelectedStepIndex switch
             {
                 0 => ViewModel.ParticipantTable.Table,
                 1 => ViewModel.OptionTable.Table,
@@ -703,86 +689,11 @@ namespace FluentAllocation.Views
             // a button collapsed when it loads has no template yet, so the chevron is shown again once it shows
             void ShowChevron()
             {
-                if (button.Flyout == null && FindNamed(button, "SubItemChevronPanel") is UIElement chevron) chevron.Visibility = Visibility.Visible;
+                if (button.Flyout == null && VisualTree.FindNamed(button, "SubItemChevronPanel") is UIElement chevron) chevron.Visibility = Visibility.Visible;
             }
             button.Loaded += (_, _) => ShowChevron();
             button.RegisterPropertyChangedCallback(VisibilityProperty, (_, _) => DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, ShowChevron));
         }
-
-        // --- revisit: a combo box list under a bar button ---
-        // tried 2026-12-29 for View and Group by and taken back, kept to come back to: in the bar the button opened
-        // the list of a combo box laid exactly over it and hidden (Opacity 0; its list still shows), with the picked
-        // item over the button; MenuButton took a Func<ButtonList> and its Click called OpenList before the menu, and
-        // the boxes were kept in a Dictionary<AppBarButton, ComboBox> _lists
-        //
-        // // the items of the list a bar button opens, the one picked now, and what picking one does
-        // private sealed record ButtonList(IReadOnlyList<string> Items, int Selected, Action<int> Pick);
-        //
-        // // opens the list of a combo box laid exactly over the button and hidden, so only its list shows, over the
-        // // button with the picked item on it, as a combo box opens; false where the bar does not sit in a grid
-        // private bool OpenList(AppBarButton button, ButtonList list)
-        // {
-        //     if (FindAncestor<CommandBar>(button) is not { Parent: Grid host }) return false;
-        //     if (!_lists.TryGetValue(button, out ComboBox? box))
-        //     {
-        //         box = new ComboBox
-        //         {
-        //             Opacity = 0,
-        //             IsHitTestVisible = false,
-        //             IsTabStop = false,
-        //             MinWidth = 0,
-        //             HorizontalAlignment = HorizontalAlignment.Left,
-        //             VerticalAlignment = VerticalAlignment.Top
-        //         };
-        //         box.DropDownClosed += (_, _) => button.Focus(FocusState.Programmatic);
-        //         Grid.SetRowSpan(box, Math.Max(1, host.RowDefinitions.Count));
-        //         Grid.SetColumnSpan(box, Math.Max(1, host.ColumnDefinitions.Count));
-        //         host.Children.Add(box);
-        //         _lists[button] = box;
-        //     }
-        //
-        //     // filled fresh, the pick handled only once the list is up
-        //     AutomationProperties.SetName(box, button.Label);
-        //     box.SelectionChanged -= List_SelectionChanged;
-        //     box.ItemsSource = list.Items;
-        //     box.SelectedIndex = list.Selected;
-        //     box.Tag = list;
-        //     box.SelectionChanged += List_SelectionChanged;
-        //
-        //     Windows.Foundation.Point at = button.TransformToVisual(host).TransformPoint(default);
-        //     box.Margin = new Thickness(at.X - host.Padding.Left, at.Y - host.Padding.Top, 0, 0);
-        //     box.Width = button.ActualWidth;
-        //     box.Height = button.ActualHeight;
-        //     box.UpdateLayout();
-        //     box.Focus(FocusState.Programmatic);
-        //     box.IsDropDownOpen = true;
-        //     return true;
-        // }
-        //
-        // private static void List_SelectionChanged(object sender, SelectionChangedEventArgs e)
-        // {
-        //     if (sender is ComboBox { Tag: ButtonList list, SelectedIndex: >= 0 and var index }) list.Pick(index);
-        // }
-        //
-        // private ButtonList ResultViewList() => new(["Participants", "Options"], ViewModel.Result.View == ResultView.Options ? 1 : 0,
-        //     index => ViewModel.Result.View = index == 1 ? ResultView.Options : ResultView.Participants);
-        //
-        // // none, then the columns a table may be grouped by
-        // private static ButtonList GroupList(TableModel table, IEnumerable<TableColumn> columns)
-        // {
-        //     List<TableColumn?> choices = [null, .. columns];
-        //     return new([.. choices.Select(column => column?.Header ?? "None")], Math.Max(0, choices.IndexOf(table.GroupColumn)),
-        //         index => table.GroupColumn = choices[index]);
-        // }
-        //
-        // private static T? FindAncestor<T>(DependencyObject element) where T : DependencyObject
-        // {
-        //     for (DependencyObject? current = element; current != null; current = VisualTreeHelper.GetParent(current))
-        //     {
-        //         if (current is T found) return found;
-        //     }
-        //     return null;
-        // }
 
         // a bar button with a menu is about to go into the bar or into the more menu:
         // - more menu: the menu becomes its Flyout, which the platform opens as a sub menu on hover
@@ -848,19 +759,6 @@ namespace FluentAllocation.Views
             if (row < 0) (row, column) = backwards ? (0, 0) : (0, -1);
             (int Row, int Column)? problem = table.NextProblem(row, column, backwards);
             if (problem is { } place) tables.Select(place.Row, place.Column);
-        }
-
-        // --- visual tree ---
-        // the first element called name in the visual tree under parent; null without one
-        private static DependencyObject? FindNamed(DependencyObject parent, string name)
-        {
-            for (int index = 0; index < Microsoft.UI.Xaml.Media.VisualTreeHelper.GetChildrenCount(parent); index++)
-            {
-                DependencyObject child = Microsoft.UI.Xaml.Media.VisualTreeHelper.GetChild(parent, index);
-                if (child is FrameworkElement { Name: var found } && found == name) return child;
-                if (FindNamed(child, name) is DependencyObject inner) return inner;
-            }
-            return null;
         }
     }
 }

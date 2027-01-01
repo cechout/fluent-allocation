@@ -28,7 +28,7 @@
 
   <!-- the sample workbooks, read by the end to end tests -->
   <ItemGroup>
-    <None Include="..\Samples\*.xlsx" Link="Samples\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\Samples\*.xlsx;..\Samples\*.allocation" Link="Samples\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <ItemGroup>

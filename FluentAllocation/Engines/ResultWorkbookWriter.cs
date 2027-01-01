@@ -61,11 +61,10 @@ namespace FluentAllocation.Engines
         {
             var workbook = new XLWorkbook();
             List<string> attributeNames = input.AttributeNames.OrderBy(name => name, SortOrder).ToList();
-            int optionColumns = optionsPerParticipant;
 
             // participants
             IXLWorksheet participants = workbook.AddWorksheet(ParticipantsSheet);
-            int row = WriteHeader(participants, 1, attributeNames, optionColumns);
+            int row = WriteHeader(participants, 1, attributeNames, optionsPerParticipant);
             WriteParticipants(participants, row, input.Participants, attributeNames, result, withOptions: true);
 
             // options, one block per option in source order: its name, the header, whoever got it, an empty row
@@ -91,7 +90,7 @@ namespace FluentAllocation.Engines
                 foreach (string value in GroupValues(input, key))
                 {
                     groups.Cell(row, 1).Value = $"{key} {value}";
-                    row = WriteHeader(groups, row + 1, attributeNames, optionColumns);
+                    row = WriteHeader(groups, row + 1, attributeNames, optionsPerParticipant);
 
                     IEnumerable<Participant> members = input.Participants.Where(participant => SortOrder.Equals(participant.Attributes[key].Text, value));
                     row = WriteParticipants(groups, row, members, attributeNames, result, withOptions: true) + 1;
@@ -102,7 +101,7 @@ namespace FluentAllocation.Engines
             if (result.Unallocated.Count > 0)
             {
                 IXLWorksheet unallocated = workbook.AddWorksheet(UnallocatedSheet);
-                row = WriteHeader(unallocated, 1, attributeNames, optionColumns);
+                row = WriteHeader(unallocated, 1, attributeNames, optionsPerParticipant);
                 WriteParticipants(unallocated, row, result.Unallocated, attributeNames, result, withOptions: true);
             }
 

@@ -139,23 +139,12 @@ namespace FluentAllocation.Controls
             }
 
             bool menuShown = _bar.SecondaryCommands.Count > 0;
-            if (FindNamed(_bar, "MoreButton") is FrameworkElement more && more.Visibility == Visibility.Visible && more.ActualWidth > 0) _moreWidth = more.ActualWidth;
+            if (VisualTree.FindNamed(_bar, "MoreButton") is FrameworkElement more && more.Visibility == Visibility.Visible && more.ActualWidth > 0) _moreWidth = more.ActualWidth;
             if (_bar.ActualWidth > 0) _overhead = Math.Max(0, _bar.ActualWidth - commands - (menuShown ? _moreWidth : 0));
         }
 
         private static bool Visible(ICommandBarElement element) => element is not UIElement ui || ui.Visibility == Visibility.Visible;
 
-        // the first element called name in the visual tree under root; null without one
-        private static DependencyObject? FindNamed(DependencyObject root, string name)
-        {
-            for (int index = 0; index < VisualTreeHelper.GetChildrenCount(root); index++)
-            {
-                DependencyObject child = VisualTreeHelper.GetChild(root, index);
-                if (child is FrameworkElement { Name: var found } && found == name) return child;
-                if (FindNamed(child, name) is DependencyObject deeper) return deeper;
-            }
-            return null;
-        }
 
         // the commands in the units that move together:
         // a separator goes with the command after it, so it never stands alone at the end of the bar

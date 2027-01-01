@@ -146,11 +146,9 @@ namespace FluentAllocation.ViewModels
 
         // the source reads, so the dialog can be confirmed
         [ObservableProperty]
-        [NotifyPropertyChangedFor(nameof(HasPreview))]
         public partial bool CanImport { get; set; }
 
         public bool HasProblem => Problem.Length > 0;
-        public bool HasPreview => CanImport;
 
         // --- result ---
         // what the source read as and where its columns lie; set while CanImport is true

@@ -88,8 +88,8 @@
             x:Name="BarArea"
             Grid.Row="1"
             Background="Transparent"
-            PointerExited="Track_PointerExited"
-            PointerMoved="Track_PointerMoved"
+            PointerExited="BarArea_PointerExited"
+            PointerMoved="BarArea_PointerMoved"
             SizeChanged="BarArea_SizeChanged">
             <!--  track  -->
             <Border

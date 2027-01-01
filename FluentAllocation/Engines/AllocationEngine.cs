@@ -140,11 +140,11 @@ namespace FluentAllocation.Engines
             // an option with 1 seat is the first wish of 2 → one is drawn, the other goes on to their second wish
             public void RankByRank(Random random)
             {
-                List<Option> optionsById = _input.Options.OrderBy(option => option.Id).ToList();
+                List<Option> sortedOptions = _input.Options.OrderBy(option => option.Id).ToList();
 
                 for (int rank = 0; rank < _rules.WishesThatCount; rank++)
                 {
-                    foreach (Option option in optionsById)
+                    foreach (Option option in sortedOptions)
                     {
                         if (!_input.Participants.Any(StillNeeds)) return;
 

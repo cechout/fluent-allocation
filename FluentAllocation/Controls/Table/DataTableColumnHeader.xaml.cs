@@ -24,7 +24,15 @@ namespace FluentAllocation.Controls
         private bool _pointerIn; // the pointer is over the column header of this column
         private bool _menuOpen;
 
-        private const long DoubleClickTime = 500; // ms, the Windows default
+        private static readonly long DoubleClickTime = GetDoubleClickTime(); // ms two clicks may lie apart, as set in Windows
+
+        // https://learn.microsoft.com/windows/win32/api/winuser/nf-winuser-getdoubleclicktime
+        [System.Runtime.InteropServices.DllImport("user32.dll")]
+        private static extern uint GetDoubleClickTime();
+
+        // sort-button padding; beside the column title, so the title stands on the text of the cells:
+        // margin 4 + border 1 + 7 = 12, which is DataTable.TextInset
+        private const double TitlePadding = 7;
 
         public DataTableColumnHeader(DataTable owner, TableColumn column, int index)
         {
@@ -80,7 +88,7 @@ namespace FluentAllocation.Controls
             SortIcon.Glyph = Column.SortDirection == TableSortDirection.Descending ? "\uE74B" : "\uE74A"; // down, up
             MenuIcon.Visibility = Column.IsFiltered ? Visibility.Collapsed : Visibility.Visible;
             FilterIcon.Visibility = Column.IsFiltered ? Visibility.Visible : Visibility.Collapsed;
-            UpdateMenuButton();
+            PlaceButtons();
             SortPanel.InvalidateMeasure(); // the panel sizes the column title by the sort arrow
         }
 
@@ -93,7 +101,7 @@ namespace FluentAllocation.Controls
         // so a filter that is on is always seen
         //
         // places both buttons as well: the side each stands on, and whether the menu-button lies over the sort arrow
-        private void UpdateMenuButton()
+        private void PlaceButtons()
         {
             bool shown = !_owner.LabelsOnly && RenameBox.Visibility == Visibility.Collapsed && (_pointerIn || _menuOpen || Column.IsFiltered);
             MenuButton.Visibility = shown ? Visibility.Visible : Visibility.Collapsed;
@@ -104,7 +112,7 @@ namespace FluentAllocation.Controls
             Columns.ColumnDefinitions[1].Width = right ? new GridLength(1, GridUnitType.Star) : GridLength.Auto;
             int titleColumn = right ? 1 : 0, menuColumn = right ? 0 : 1;
             SortButton.HorizontalContentAlignment = right ? HorizontalAlignment.Right : HorizontalAlignment.Left;
-            SortButton.Padding = right ? new Thickness(4, 0, 8, 0) : new Thickness(8, 0, 4, 0);
+            SortButton.Padding = right ? new Thickness(4, 0, TitlePadding, 0) : new Thickness(TitlePadding, 0, 4, 0);
             Grid.SetColumn(SortButton, titleColumn);
 
             // a column that fits its content is as narrow as its column title and sort arrow, so the menu-button lies
@@ -122,20 +130,22 @@ namespace FluentAllocation.Controls
             bool underMenu = shown && overlays;
             SortIcon.Visibility = sorted || underMenu ? Visibility.Visible : Visibility.Collapsed;
             SortIcon.Opacity = underMenu ? 0 : 1;
+            // at the right edge the sort arrow stands a step in, so its ink ends where the numbers of the cells end
+            SortIcon.Margin = new Thickness(6, 0, right ? 1 : 0, 0);
         }
 
         // the pointer came over the column: the menu-button shows
         private void Header_PointerEntered(object sender, PointerRoutedEventArgs e)
         {
             _pointerIn = true;
-            UpdateMenuButton();
+            PlaceButtons();
         }
 
         // the pointer left the column: the menu-button goes, unless its menu is open or the column is filtered
         private void Header_PointerExited(object sender, PointerRoutedEventArgs e)
         {
             _pointerIn = false;
-            UpdateMenuButton();
+            PlaceButtons();
         }
 
 
@@ -209,7 +219,7 @@ namespace FluentAllocation.Controls
             RenameProblem.IsOpen = false;
             RenameBox.Visibility = Visibility.Collapsed;
             SortButton.Visibility = Visibility.Visible;
-            UpdateMenuButton();
+            PlaceButtons();
             _owner.FocusTable();
         }
 
@@ -225,7 +235,7 @@ namespace FluentAllocation.Controls
             menu.Closed += (_, _) =>
             {
                 _menuOpen = false;
-                UpdateMenuButton();
+                PlaceButtons();
             };
         }
 

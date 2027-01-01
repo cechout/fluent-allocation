@@ -22,7 +22,7 @@
         (the column title takes the whole width otherwise)
 
         (in a number column whose numbers stand right, the column title stands right and the two buttons change sides)
-        (see UpdateMenuButton)
+        (see PlaceButtons)
     -->
     <Grid
         x:Name="Columns"
@@ -39,7 +39,7 @@
             x:Name="SortButton"
             Height="28"
             Margin="4,0,4,0"
-            Padding="8,0,4,0"
+            Padding="7,0,4,0"
             HorizontalAlignment="Stretch"
             VerticalAlignment="Center"
             HorizontalContentAlignment="Left"

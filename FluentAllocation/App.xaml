@@ -40,7 +40,7 @@
             </ResourceDictionary.ThemeDictionaries>
 
             <!--  the card the import dialog shows its sheet preview on  -->
-            <Style x:Key="HelpStageStyle" TargetType="Border">
+            <Style x:Key="SheetPreviewCardStyle" TargetType="Border">
                 <Setter Property="Padding" Value="12" />
                 <Setter Property="Background" Value="{ThemeResource CardBackgroundFillColorDefaultBrush}" />
                 <Setter Property="BorderBrush" Value="{ThemeResource CardStrokeColorDefaultBrush}" />

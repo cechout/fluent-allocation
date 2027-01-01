@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Text.Json.Serialization;
 
 namespace FluentAllocation.Persistence.Models
 {
@@ -27,7 +28,8 @@ namespace FluentAllocation.Persistence.Models
         public bool TemplatesCollapsed { get; set; }
         public bool RecentCollapsed { get; set; }
 
-        public double? ReasonsWidth { get; set; } // the width the details pane was dragged to; null for its least width
+        [JsonPropertyName("ReasonsWidth")] // the name the settings file has for it
+        public double? DetailsWidth { get; set; } // the width the details pane was dragged to; null for its least width
         public List<RecentProjectData> RecentProjects { get; set; } = []; // the most recent first
         public WindowData? Window { get; set; } // where the window was when it closed; null before the first close
 

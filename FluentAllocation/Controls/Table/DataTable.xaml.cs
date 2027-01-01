@@ -49,9 +49,9 @@ namespace FluentAllocation.Controls
         // (the menu-button takes the place of the sort arrow while it shows)
         //
         // the sum of (first cut):
-        // - before the column title: margin 4 + border 1 + padding 8 = 13
+        // - before the column title: margin 4 + border 1 + padding 7 = 12, which is TextInset
         // - after the column title: room 5 + menu-button 28 + margin 4 = 37
-        public const double HeaderChrome = 50;
+        public const double HeaderChrome = 49;
 
         // --- editors ---
         public static readonly Thickness EditorPadding = new(10, 8, 6, 3); // puts the text of an editor on the line of the cell text (first cut)
@@ -486,7 +486,7 @@ namespace FluentAllocation.Controls
             if (columns.Count != _fits.Length) return; // a rebuild lays them out anyway
             for (int index = 0; index < columns.Count; index++)
             {
-                if (columns[index].FitsContent && FitWidth(columns[index], index) != _fits[index])
+                if (columns[index].FitsContent && FitWidth(columns[index]) != _fits[index])
                 {
                     UpdateWidths();
                     return;
@@ -497,15 +497,14 @@ namespace FluentAllocation.Controls
         // the width of a column that fits its content, whichever needs more:
         // - its column title with HeaderChrome
         // - the widest text of every row, filtered or not (so the width holds still), with TextInset on both sides
-        //   (measured on the texts with the most characters, 50 of them at most)
+        //   (measured on the 50 texts with the most characters, since a shorter text of wide letters can be the widest)
         // NaN for a column that takes a share
-        private double FitWidth(TableColumn column, int index)
+        private double FitWidth(TableColumn column)
         {
             if (!column.FitsContent || _model == null) return double.NaN;
             double header = HeaderChrome + TextWidth(column.Header);
-            int longest = _model.Rows.Count == 0 ? 0 : _model.Rows.Max(row => row.Cells[column.CellIndex].Text.Length);
-            double content = _model.Rows.Select(row => row.Cells[column.CellIndex].Text).Where(text => text.Length == longest)
-                .Distinct().Take(50).Select(TextWidth).DefaultIfEmpty(0).Max() + 2 * TextInset;
+            double content = _model.Rows.Select(row => row.Cells[column.CellIndex].Text).Distinct()
+                .OrderByDescending(text => text.Length).Take(50).Select(TextWidth).DefaultIfEmpty(0).Max() + 2 * TextInset;
             return Math.Ceiling(Math.Max(header, content));
         }
 
@@ -719,20 +718,26 @@ namespace FluentAllocation.Controls
         private void TickRows(int to)
         {
             if (_model == null || _dragFrom < 0) return;
-            int top = Math.Min(_dragFrom, to);
-            int bottom = Math.Max(_dragFrom, to);
+            TickCovered(ref _dragTop, ref _dragBottom, Math.Min(_dragFrom, to), Math.Max(_dragFrom, to), _dragBefore, _dragInverts);
+        }
+
+        // ticks the rows from top to bottom (none for a top of -1), on top of the ticks in before or turning them over
+        // lastTop, lastBottom: the rows ticked by the call before, which lose their tick where the block left them
+        private void TickCovered(ref int lastTop, ref int lastBottom, int top, int bottom, HashSet<TableRow> before, bool inverts)
+        {
+            if (_model == null) return;
             List<(TableRow, bool)> ticks = [];
-            foreach (int index in Covered(_dragTop, _dragBottom).Union(Covered(top, bottom)))
+            foreach (int index in Covered(lastTop, lastBottom).Union(Covered(top, bottom)))
             {
                 if (index >= RowCount) continue;
                 TableRow row = RowAt(index);
-                bool inBlock = index >= top && index <= bottom;
-                bool before = _dragBefore.Contains(row);
-                bool ticked = _dragInverts ? before != inBlock : before || inBlock;
+                bool inBlock = top >= 0 && index >= top && index <= bottom;
+                bool was = before.Contains(row);
+                bool ticked = inverts ? was != inBlock : was || inBlock;
                 if (row.IsChecked != ticked) ticks.Add((row, ticked));
             }
-            _dragTop = top;
-            _dragBottom = bottom;
+            lastTop = top;
+            lastBottom = bottom;
             if (ticks.Count > 0) _model.SetChecked(ticks);
         }
 
@@ -1031,17 +1036,7 @@ namespace FluentAllocation.Controls
             TableRange range = Range;
             int top = range.IsSingleCell ? -1 : range.Top;
             int bottom = range.IsSingleCell ? -1 : range.Bottom;
-            List<(TableRow, bool)> ticks = [];
-            foreach (int index in Covered(_blockTop, _blockBottom).Union(Covered(top, bottom)))
-            {
-                if (index >= RowCount) continue;
-                TableRow row = RowAt(index);
-                bool ticked = _ticksBefore.Contains(row) || (index >= top && index <= bottom && top >= 0);
-                if (row.IsChecked != ticked) ticks.Add((row, ticked));
-            }
-            _blockTop = top;
-            _blockBottom = bottom;
-            if (ticks.Count > 0) _model.SetChecked(ticks);
+            TickCovered(ref _blockTop, ref _blockBottom, top, bottom, _ticksBefore, inverts: false);
         }
 
         // the rows from top to bottom; none for a top of -1
@@ -1310,12 +1305,12 @@ namespace FluentAllocation.Controls
         private void HideDeleteButton(TextBox box)
         {
             box.ApplyTemplate();
-            if (FindNamed(box, "DeleteButton") is not Button delete)
+            if (VisualTree.FindNamed(box, "DeleteButton") is not Button delete)
             {
                 // the template of a box just shown is built with its first layout
                 DispatcherQueue.TryEnqueue(() =>
                 {
-                    if (FindNamed(box, "DeleteButton") is Button later) Shrink(later);
+                    if (VisualTree.FindNamed(box, "DeleteButton") is Button later) Shrink(later);
                 });
                 return;
             }
@@ -1332,17 +1327,6 @@ namespace FluentAllocation.Controls
             }
         }
 
-        // the first element of that name under parent; null without one
-        private static DependencyObject? FindNamed(DependencyObject parent, string name)
-        {
-            for (int index = 0; index < VisualTreeHelper.GetChildrenCount(parent); index++)
-            {
-                DependencyObject child = VisualTreeHelper.GetChild(parent, index);
-                if (child is FrameworkElement { Name: var found } && found == name) return child;
-                if (FindNamed(child, name) is DependencyObject inner) return inner;
-            }
-            return null;
-        }
 
         // the first TextBox under parent; null without one
         private static TextBox? FindTextBox(DependencyObject parent)

@@ -16,9 +16,8 @@ namespace FluentAllocation.Tests
 {
     // the session, the start page, the import dialog and the project page together, without a window:
     // the pickers are a queue of answers, the files real ones in a temp folder
-    public sealed class WorkspaceTests : IDisposable
+    public sealed class WorkspaceTests : TempFolderTests
     {
-        private readonly string _folder = Path.Combine(Path.GetTempPath(), "FluentAllocation.Tests", Guid.NewGuid().ToString("N"));
         private readonly FakeDialogs _dialogs = new FakeDialogs();
         private readonly FakeRecent _recent = new FakeRecent();
         private readonly ProjectSession _session;
@@ -27,19 +26,12 @@ namespace FluentAllocation.Tests
 
         public WorkspaceTests()
         {
-            Directory.CreateDirectory(_folder);
             _session = new ProjectSession(_recent, () => new DateTime(2026, 12, 25, 10, 0, 0));
             _start = new StartViewModel(_session, _dialogs, _recent, () => new DateTime(2026, 12, 25, 12, 0, 0));
             _project = new ProjectViewModel(_session, _dialogs, () => 1);
         }
 
-        public void Dispose()
-        {
-            try { Directory.Delete(_folder, true); }
-            catch { /* a temp folder left behind costs nothing */ }
-        }
-
-        private string InFolder(string name) => Path.Combine(_folder, name);
+        private string InFolder(string name) => Path.Combine(Folder, name);
 
         // Ada and Ben both want Art, which has one seat; nobody chose Music
         private string WriteSource()
@@ -227,7 +219,7 @@ namespace FluentAllocation.Tests
             await _project.AllocateCommand.ExecuteAsync(null);
 
             Assert.True(_project.IsIdle);
-            Assert.Equal(ProjectViewModel.ResultTab, _project.SelectedTabIndex);
+            Assert.Equal(ProjectViewModel.ResultStep, _project.SelectedStepIndex);
             Assert.True(_project.HasResult);
             Assert.Equal(new ResultTile("Fully allocated", "1", "of 2"), _project.Result.Tiles[0]);
             Assert.Equal(new ResultTile("Not fully allocated", "1", "of 2"), _project.Result.Tiles[1]);
@@ -245,7 +237,7 @@ namespace FluentAllocation.Tests
         public async Task TheExamplesOpenAndAllocate(string name)
         {
             string path = InFolder(name + ".allocation");
-            File.Copy(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "Samples", name + ".allocation"), path);
+            File.Copy(Path.Combine(AppContext.BaseDirectory, "Samples", name + ".allocation"), path);
             _dialogs.Answers.Enqueue(path);
 
             await _start.OpenProjectCommand.ExecuteAsync(null);
@@ -273,7 +265,7 @@ namespace FluentAllocation.Tests
             Assert.Equal(ResultViewModel.FreeSeatGlyph, drawn.Cells[3].Glyph);
             Assert.Equal(CellSeverity.Drawn, drawn.Cells[3].Severity);
             _project.Result.ParticipantTable.SetChecked(_project.Result.ParticipantTable.Rows.Select(row => (row, row == drawn)));
-            Assert.Contains(Assert.Single(_project.Result.Reasons).Lines, line => line.Kind == ReasonKind.FreeSeat && line.Title == "Music");
+            Assert.Contains(Assert.Single(_project.Result.Details).Lines, line => line.Kind == ReasonKind.FreeSeat && line.Title == "Music");
 
             BarCell art = Assert.IsType<BarCell>(_project.Result.OptionTable.Rows[0].Cells[3]);
             Assert.Equal("1 / 1", art.Text);
@@ -303,10 +295,10 @@ namespace FluentAllocation.Tests
 
             // the details pane: a yellow reason box for the option set by hand, and Music in the options view lists them so
             _project.Result.ParticipantTable.SetChecked([(moved, true)]);
-            Assert.Contains(Assert.Single(_project.Result.Reasons).Lines, line => line.Kind == ReasonKind.ByHand && line.Title == "Music");
+            Assert.Contains(Assert.Single(_project.Result.Details).Lines, line => line.Kind == ReasonKind.ByHand && line.Title == "Music");
             _project.Result.View = ResultView.Options;
             _project.Result.OptionTable.SetChecked([(_project.Result.OptionTable.Rows[1], true)]);
-            ParticipantReasons takers = Assert.Single(_project.Result.Reasons);
+            RowDetails takers = Assert.Single(_project.Result.Details);
             Assert.Equal("Music", takers.Name);
             Assert.Equal(ReasonKind.ByHand, Assert.Single(takers.Lines).Kind);
             _project.Result.View = ResultView.Participants;
@@ -365,7 +357,7 @@ namespace FluentAllocation.Tests
             await _project.AllocateCommand.ExecuteAsync(null);
 
             TableRow loser = Assert.Single(_project.Result.ParticipantTable.Rows, row => row.IsChecked);
-            ParticipantReasons reasons = Assert.Single(_project.Result.Reasons);
+            RowDetails reasons = Assert.Single(_project.Result.Details);
             Assert.Equal(loser.Cells[1].Text, reasons.Name);
             Assert.Equal(new[] { "1st Art: full" }, reasons.Lines.Select(line => line.Text));
             Assert.Equal(ReasonKind.Missed, Assert.Single(reasons.Lines).Kind);
@@ -375,14 +367,14 @@ namespace FluentAllocation.Tests
 
             // every ticked row shows, in the order of the table, and none shows the hint
             _project.Result.ParticipantTable.CheckAll(true);
-            Assert.Equal(new[] { "Ada", "Ben" }, _project.Result.Reasons.Select(item => item.Name));
+            Assert.Equal(new[] { "Ada", "Ben" }, _project.Result.Details.Select(item => item.Name));
             _project.Result.ParticipantTable.CheckAll(false);
-            Assert.True(_project.Result.HasNoReasons);
+            Assert.True(_project.Result.HasNoDetails);
 
             // the button at the foot ticks the problems again, and only them
             _project.Result.ParticipantTable.CheckAll(true);
             _project.Result.SelectProblems();
-            Assert.Equal(loser.Cells[1].Text, Assert.Single(_project.Result.Reasons).Name);
+            Assert.Equal(loser.Cells[1].Text, Assert.Single(_project.Result.Details).Name);
         }
 
         [Fact]
@@ -434,7 +426,7 @@ namespace FluentAllocation.Tests
             _dialogs.Answers.Enqueue(InFolder("empty.allocation"));
             await _start.NewProjectCommand.ExecuteAsync(null);
 
-            Assert.Equal(0, _project.SelectedTabIndex);
+            Assert.Equal(0, _project.SelectedStepIndex);
             Assert.False(_project.HasResult);
             Assert.Equal(new[] { "empty", "staff" }, _start.RecentProjects.Select(item => item.Name));
         }
@@ -622,7 +614,7 @@ namespace FluentAllocation.Tests
             Assert.Null(_project.Rename("Staff"));
 
             Assert.Equal("Staff", _project.Name);
-            Assert.Equal(new[] { "Staff.allocation" }, Directory.GetFiles(_folder, "*.allocation").Select(Path.GetFileName));
+            Assert.Equal(new[] { "Staff.allocation" }, Directory.GetFiles(Folder, "*.allocation").Select(Path.GetFileName));
         }
 
 

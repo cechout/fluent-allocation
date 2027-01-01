@@ -146,7 +146,7 @@
             Severity="Error" />
 
         <!--  summary over the sheet preview  -->
-        <StackPanel Spacing="6" Visibility="{x:Bind ViewModel.HasPreview, Mode=OneWay}">
+        <StackPanel Spacing="6" Visibility="{x:Bind ViewModel.CanImport, Mode=OneWay}">
             <!--  summary  -->
             <TextBlock
                 Margin="4,8,0,0"
@@ -156,7 +156,7 @@
 
             <!--  sheet preview  -->
             <!--  (the attribute columns drawn as optional, so they stand apart from the priorities)  -->
-            <Border Style="{StaticResource HelpStageStyle}">
+            <Border Style="{StaticResource SheetPreviewCardStyle}">
                 <local:SheetPreview Headers="{x:Bind ViewModel.PreviewHeaders, Mode=OneWay}" Rows="{x:Bind ViewModel.PreviewCells, Mode=OneWay}" />
             </Border>
         </StackPanel>

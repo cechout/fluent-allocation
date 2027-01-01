@@ -39,7 +39,7 @@ namespace FluentAllocation.ViewModels
     //   meta → "Id 3 · lottery number 7 · 1/1"
     // - an option: who got it, a line per participant
     //   meta → "Id 2 · 3/3"
-    public sealed record ParticipantReasons(string Name, string Meta, IReadOnlyList<ReasonLine> Lines);
+    public sealed record RowDetails(string Name, string Meta, IReadOnlyList<ReasonLine> Lines);
 
     // the view model of the Result step:
     // all of it worked out from the last run over the data as it is now
@@ -87,8 +87,8 @@ namespace FluentAllocation.ViewModels
             });
 
             // a tick in either table fills the details pane again
-            ParticipantTable.TicksChanged += UpdateReasons;
-            OptionTable.TicksChanged += UpdateReasons;
+            ParticipantTable.TicksChanged += UpdateDetails;
+            OptionTable.TicksChanged += UpdateDetails;
         }
 
 
@@ -123,7 +123,7 @@ namespace FluentAllocation.ViewModels
         public bool IsOptionView => View == ResultView.Options;
 
         // the view switch moved: the details pane shows the ticked rows of the table of that view
-        partial void OnViewChanged(ResultView value) => UpdateReasons();
+        partial void OnViewChanged(ResultView value) => UpdateDetails();
 
 
         // --- value tiles and choice bar ---
@@ -161,26 +161,26 @@ namespace FluentAllocation.ViewModels
         // the details pane, shown or not, as the details-toggle says:
         // the reasons of the ticked participants, or who got the ticked options
         [ObservableProperty]
-        public partial bool ShowsReasons { get; set; } = true;
+        public partial bool ShowsDetails { get; set; } = true;
 
         // the details of the ticked rows of the table shown, in its order
         [ObservableProperty]
-        [NotifyPropertyChangedFor(nameof(HasNoReasons))]
-        public partial IReadOnlyList<ParticipantReasons> Reasons { get; private set; } = [];
+        [NotifyPropertyChangedFor(nameof(HasNoDetails))]
+        public partial IReadOnlyList<RowDetails> Details { get; private set; } = [];
 
-        public bool HasNoReasons => Reasons.Count == 0;
+        public bool HasNoDetails => Details.Count == 0;
 
         // why there are no reasons although rows are ticked: the run does not come back from its seed
         [ObservableProperty]
         public partial string ReasonsUnknownText { get; private set; } = string.Empty;
 
         // what the empty details pane says
-        public string ReasonsHint => IsOptionView ? "Tick options to see who got them."
+        public string DetailsHint => IsOptionView ? "Tick options to see who got them."
             : ReasonsUnknownText.Length > 0 ? ReasonsUnknownText : "Tick participants to see why they got what they got.";
 
         // the details of every row, by its Id
-        private readonly Dictionary<int, ParticipantReasons> _reasons = []; // why every participant of the run got what they got
-        private readonly Dictionary<int, ParticipantReasons> _takers = []; // who got every option
+        private readonly Dictionary<int, RowDetails> _reasons = []; // why every participant of the run got what they got
+        private readonly Dictionary<int, RowDetails> _takers = []; // who got every option
 
         // --- foot: copy-seed-button ---
 
@@ -339,7 +339,7 @@ namespace FluentAllocation.ViewModels
                         .Select(id => new ReasonLine("Free seat", optionsById[id].Name.Text, string.Empty, optionsById[id].Name.Text, ReasonKind.FreeSeat));
                     IEnumerable<ReasonLine> byHand = project.Result.SetByHand(again.Id).Where(optionsById.ContainsKey)
                         .Select(id => new ReasonLine("Set by hand", optionsById[id].Name.Text, string.Empty, optionsById[id].Name.Text, ReasonKind.ByHand));
-                    _reasons[again.Id] = new ParticipantReasons(again.Name.Text, string.Join(" \u00B7 ", meta), [.. AllocationExplanation.Lines(again, project.Rules, run, optionsById), .. freeSeats, .. byHand]);
+                    _reasons[again.Id] = new RowDetails(again.Name.Text, string.Join(" \u00B7 ", meta), [.. AllocationExplanation.Lines(again, project.Rules, run, optionsById), .. freeSeats, .. byHand]);
                 }
             }
             ReasonsUnknownText = run != null ? string.Empty : seeded
@@ -411,7 +411,7 @@ namespace FluentAllocation.ViewModels
             _shortIds = [.. result.Unallocated.Select(participant => participant.Id).Concat(unwished)];
             if (tickShort) ticked = [.. _shortIds];
             if (ticked.Count > 0) ParticipantTable.SetChecked(ParticipantTable.Rows.Where(row => ticked.Contains(IdOf(row))).Select(row => (row, true)));
-            UpdateReasons();
+            UpdateDetails();
         }
 
         // fills the options table, and who got every option for the details pane
@@ -455,7 +455,7 @@ namespace FluentAllocation.ViewModels
                 }
                 List<ReasonLine> lines = [.. takers.OrderBy(taker => taker.Order).ThenBy(taker => taker.Kind).Select(taker => taker.Line)];
                 string meta = $"Id {option.Id.ToString(CultureInfo.CurrentCulture)} \u00B7 {seats[option].Count.ToString(CultureInfo.CurrentCulture)}/{Math.Max(0, option.Capacity).ToString(CultureInfo.CurrentCulture)}";
-                _takers[option.Id] = new ParticipantReasons(option.Name.Text, meta, lines);
+                _takers[option.Id] = new RowDetails(option.Name.Text, meta, lines);
             }
             int largest = input.Options.Select(option => option.Capacity).DefaultIfEmpty(0).Max();
             string widest = input.Options.Select(Filled).OrderByDescending(text => text.Length).FirstOrDefault() ?? string.Empty;
@@ -564,11 +564,11 @@ namespace FluentAllocation.ViewModels
         // === private helpers ===
 
         // fills the details pane: the details of the ticked rows of the table shown, in its order
-        private void UpdateReasons()
+        private void UpdateDetails()
         {
-            (TableModel table, Dictionary<int, ParticipantReasons> details) = IsOptionView ? (OptionTable, _takers) : (ParticipantTable, _reasons);
-            Reasons = [.. table.Rows.Where(row => row.IsChecked).Select(row => details.GetValueOrDefault(IdOf(row))).OfType<ParticipantReasons>()];
-            OnPropertyChanged(nameof(ReasonsHint));
+            (TableModel table, Dictionary<int, RowDetails> details) = IsOptionView ? (OptionTable, _takers) : (ParticipantTable, _reasons);
+            Details = [.. table.Rows.Where(row => row.IsChecked).Select(row => details.GetValueOrDefault(IdOf(row))).OfType<RowDetails>()];
+            OnPropertyChanged(nameof(DetailsHint));
         }
 
         // the Id of a row; -1 where its Id cell holds no number
