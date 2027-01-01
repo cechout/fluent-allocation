@@ -8,10 +8,14 @@ using Windows.Storage;
 
 namespace FluentAllocation.Services
 {
-    // the files an activation of the app names: the paths on the command line of a plain start (a file opened from
-    // Explorer through the registration of the installer), or the files of a file activation (a packaged build)
+    // the files an activation of the app names:
+    // - a plain start: the paths on its command line
+    //   (a file opened from Explorer through the registration of the installer)
+    // - a file activation: its files
+    //   (a packaged build)
     public static class ActivationFiles
     {
+        // the paths args names, only those of files that exist
         public static IReadOnlyList<string> Of(AppActivationArguments args)
         {
             IEnumerable<string> paths = args.Kind switch
@@ -23,7 +27,9 @@ namespace FluentAllocation.Services
             return [.. paths.Where(path => path.Length > 0 && File.Exists(path))];
         }
 
-        // the arguments of a command line, a quoted one kept whole; the path of the exe itself is not a file to open
+        // the arguments of a command line, a quoted one kept whole; the path of the exe itself is not a file to open:
+        // "C:\My lists\a.allocation" b.allocation → C:\My lists\a.allocation
+        //                                           b.allocation
         public static IEnumerable<string> SplitCommandLine(string? line)
         {
             if (string.IsNullOrWhiteSpace(line)) yield break;

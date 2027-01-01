@@ -6,24 +6,27 @@ using Windows.Storage;
 namespace FluentAllocation.Persistence.Services
 {
     // where the json files live:
-    // %LocalAppData%\FluentAllocation for the installer build, the package LocalState for the store build, and a
-    // Persistence folder next to the exe for the portable build
+    // - installer build: %LocalAppData%\FluentAllocation
+    // - store build: the package LocalState
+    // - portable build: a Persistence folder next to the exe
     //
-    // the store build asks the app model rather than building the path: msix redirects a write to
-    // %LocalAppData% into the package, so the literal path works for the app but sends "Open" to an empty
-    // folder in an Explorer outside it; LocalState is the one both agree on, and goes with an uninstall
+    // the store build asks the app model rather than building the path:
+    // msix redirects a write to %LocalAppData% into the package, so the literal path works for the app but sends
+    // "Open" to an empty folder in an Explorer outside it;
+    // LocalState is the one both agree on, and goes with an uninstall
     public static class AppDataFolder
     {
         // === fields ===
 
         private const string LocalFolderName = "FluentAllocation";
 
-        // next to the exe, so the whole state travels with the folder; (portable build only)
-        private const string PortableFolderName = "Persistence";
+        private const string PortableFolderName = "Persistence"; // next to the exe, so the whole state travels with the folder (portable build only)
 
 
         // === public api ===
 
+        // the folder of this build; the per user folder wherever the folder of the package or the one next to the exe
+        // cannot be had
         public static string Resolve()
         {
             if (AppDistribution.IsPackaged)

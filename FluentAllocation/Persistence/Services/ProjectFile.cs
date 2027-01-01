@@ -12,8 +12,8 @@ using FluentAllocation.Persistence.Models;
 namespace FluentAllocation.Persistence.Services
 {
     // reads and writes .allocation files:
-    // json in the shape of ProjectFileData, mapped to and from a Project; a file of a newer format than this build
-    // knows is refused rather than read wrong
+    // json in the shape of ProjectFileData, mapped to and from a Project;
+    // a file of a newer format than this build knows is refused rather than read wrong
     public static class ProjectFile
     {
         // === fields ===
@@ -60,8 +60,8 @@ namespace FluentAllocation.Persistence.Services
             return (ToProject(data), data);
         }
 
-        // through a temp file, so a crash mid write never leaves half a project behind; previous keeps the fields
-        // a newer version wrote
+        // writes the project through a temp file, so a crash mid write never leaves half a project behind;
+        // previous keeps the fields a newer version wrote
         public static ProjectFileData Save(string path, Project project, ProjectFileData? previous = null)
         {
             ProjectFileData data = ToData(project, previous);
@@ -87,6 +87,10 @@ namespace FluentAllocation.Persistence.Services
 
         // === mapping ===
 
+        // the project of a file:
+        // - a procedure this build does not know reads as the lottery number
+        // - the group attribute takes the spelling of its attribute name, and is none where no attribute has the name:
+        //   "class" → "Class"
         private static Project ToProject(ProjectFileData data)
         {
             if (data.FormatVersion < 2) NamePriorities(data);
@@ -124,7 +128,8 @@ namespace FluentAllocation.Persistence.Services
             };
         }
 
-        // format 1 named a priority by the Id of its option; the tables show names, as an import does
+        // format 1 named a priority by the Id of its option; the tables show names, as an import does:
+        // the options 1 "Art" and 2 "", the priorities 2, 1 → "2", "Art"
         private static void NamePriorities(ProjectFileData data)
         {
             List<Option> options = [];
@@ -140,6 +145,8 @@ namespace FluentAllocation.Persistence.Services
             for (int index = 0; index < data.Participants.Count; index++) data.Participants[index].Priorities = [.. named.Participants[index].Priorities];
         }
 
+        // the file of a project;
+        // previous hands over the fields this build does not know, those of a participant or an option by its Id
         private static ProjectFileData ToData(Project project, ProjectFileData? previous)
         {
             Dictionary<string, ParticipantData> previousParticipants = previous?.Participants.GroupBy(item => item.Id).ToDictionary(group => group.Key, group => group.First()) ?? [];
@@ -205,6 +212,7 @@ namespace FluentAllocation.Persistence.Services
             };
         }
 
+        // the typed value where the cell has one, else its text; a cell without text is an empty cell
         private static SheetValue ToValue(CellData cell)
         {
             if (cell.Number is double number) return new SheetValue(cell.Text, number);
@@ -214,7 +222,8 @@ namespace FluentAllocation.Persistence.Services
             return cell.Text.Length == 0 ? SheetValue.Empty : new SheetValue(cell.Text, cell.Text);
         }
 
-        // reads a number where text is expected as its text, so a file of format 1 opens
+        // reads a number where text is expected as its text, so a file of format 1 opens:
+        // "id": 1 → "1"
         private sealed class TextConverter : JsonConverter<string>
         {
             public override string? Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)

@@ -6,13 +6,15 @@ using System.Linq;
 namespace FluentAllocation.Models
 {
     // the participants and the options as the tables hold them:
-    // every cell as typed, wrong ones included, so a typo survives a restart with its mark; a run reads them
-    // through ToInput
+    // every cell as typed, wrong ones included, so a typo survives a restart with its mark;
+    // a run reads them through ToInput
     public sealed record ProjectData(IReadOnlyList<string> AttributeNames, IReadOnlyList<ParticipantEntry> Participants, IReadOnlyList<OptionEntry> Options)
     {
         public static ProjectData Empty { get; } = new ProjectData([], [], []);
 
-        // an import names each priority by its option, or by the Id where the name is empty or not unique
+        // the tables of an import;
+        // each priority is named by its option, or by the Id where the name is empty or not unique:
+        // the options 1 "Art" and 2 "", the priorities 2, 1 → "2", "Art"
         public static ProjectData FromInput(AllocationInput input)
         {
             HashSet<string> repeated = [.. input.Options
@@ -37,9 +39,11 @@ namespace FluentAllocation.Models
                 input.Options.Select(option => new OptionEntry(Text(option.Id), option.Name, Text(option.Capacity))).ToList());
         }
 
-        // what a run takes: the rows with a whole Id, the first of each Id; a capacity that is no whole number from 0
-        // counts as 0, and a priority that names no option, or one named before, is left out; with the tables free of
-        // errors nothing is left out but the repeats the tables warn about
+        // what a run takes:
+        // - rows: those with a whole Id, the first of each Id
+        // - capacity: one that is no whole number from 0 counts as 0
+        // - priorities: one that names no option, or one named before, is left out
+        // with the tables free of errors nothing is left out but the repeats the tables warn about
         public AllocationInput ToInput()
         {
             List<Option> options = [];
@@ -75,7 +79,9 @@ namespace FluentAllocation.Models
             return new AllocationInput(participants, options, AttributeNames);
         }
 
-        // a priority names an option by its name, or by its Id as in a workbook
+        // the option a priority names: by its name, or by its Id as in a workbook; the name goes first:
+        // "art" → the option named "Art"
+        // "2"   → the option named "2", else the option with the Id 2
         public static Option? FindOption(IEnumerable<Option> options, string text)
         {
             string trimmed = text.Trim();
@@ -90,8 +96,9 @@ namespace FluentAllocation.Models
         public static string Text(int value) => value.ToString(CultureInfo.CurrentCulture);
     }
 
-    // a participant as typed; the attributes in the order of the attribute names, the priorities rank by rank, an
-    // empty one where a rank was left out
+    // a participant as typed:
+    // the attributes in the order of the attribute names, the priorities rank by rank, an empty one where a rank
+    // was left out
     public sealed record ParticipantEntry(string Id, SheetValue Name, IReadOnlyList<SheetValue> Attributes, IReadOnlyList<string> Priorities);
 
     // an option as typed

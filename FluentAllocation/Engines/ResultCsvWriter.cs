@@ -8,8 +8,9 @@ using FluentAllocation.Models;
 
 namespace FluentAllocation.Engines
 {
-    // writes the result as one csv file: every participant with their attributes and the options they got, as the
-    // Participants sheet of the workbook does
+    // the result as one csv file:
+    // every participant with their attributes and the options they got, as the Participants sheet of the result
+    // workbook does
     //
     // separated by the list separator of the region and saved as utf-8 with a byte order mark, so Excel opens it
     // into columns and keeps every letter
@@ -17,7 +18,9 @@ namespace FluentAllocation.Engines
     {
         // === public api ===
 
-        // the record of every draw goes into a second file beside it, "<name> lottery record.csv", when there is one
+        // writes the result to path;
+        // the record of every draw goes into a second file beside it, when there is one:
+        // result.csv → result lottery record.csv
         public static void Write(string path, AllocationInput input, AllocationResult result, int optionsPerParticipant)
         {
             string separator = CultureInfo.CurrentCulture.TextInfo.ListSeparator;
@@ -38,6 +41,11 @@ namespace FluentAllocation.Engines
             }
         }
 
+        // the text of the file: the header, then a line per participant in source order, the attributes by name;
+        // here Ada got Art and Ben nothing:
+        // Id;Name;Team;Option 1
+        // 1;Ada;"x;y";Art
+        // 2;Ben;z;
         public static string Build(AllocationInput input, AllocationResult result, int optionsPerParticipant, string separator)
         {
             var builder = new StringBuilder();
@@ -60,9 +68,11 @@ namespace FluentAllocation.Engines
             return builder.ToString();
         }
 
-
+        // the file of the record beside the file at path:
+        // C:\out\result.csv → C:\out\result lottery record.csv
         public static string RecordPath(string path) => Path.Combine(Path.GetDirectoryName(path) ?? string.Empty, $"{Path.GetFileNameWithoutExtension(path)} lottery record{Path.GetExtension(path)}");
 
+        // the text of the record file: its header, then a line per step, an empty field where a column does not apply
         public static string BuildRecord(AllocationResult result, string separator)
         {
             var builder = new StringBuilder();
@@ -77,7 +87,10 @@ namespace FluentAllocation.Engines
 
         // === private helpers ===
 
-        // quoted only where a field holds the separator, a quote or a line break
+        // appends one line, ended by a carriage return and a line feed;
+        // a field is quoted only where it holds the separator, a quote or a line break:
+        // x;y      → "x;y"
+        // say "hi" → "say ""hi"""
         private static void AppendLine(StringBuilder builder, IEnumerable<string> fields, string separator)
         {
             builder.AppendJoin(separator, fields.Select(field =>

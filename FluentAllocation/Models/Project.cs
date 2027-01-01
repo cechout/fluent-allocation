@@ -5,17 +5,11 @@ namespace FluentAllocation.Models
     {
         public required ProjectData Data { get; init; }
         public AllocationRules Rules { get; init; } = new AllocationRules();
+        public string? GroupAttribute { get; init; } // the attribute the exported result is grouped by; null writes no Groups sheet
+        public int? FixedSeed { get; init; } // the seed every run draws with, to repeat a lottery; null draws a fresh one each time
+        public ProjectResult? Result { get; init; } // null until the first run
 
-        // the attribute the exported result is grouped by; null writes no group sheet
-        public string? GroupAttribute { get; init; }
-
-        // the seed every run draws with, to repeat a lottery; null draws a fresh one each time
-        public int? FixedSeed { get; init; }
-
-        // null until the first run
-        public ProjectResult? Result { get; init; }
-
-        // a new project starts with empty tables and three priorities to fill; first cut
+        // a new project: empty tables, three priorities to fill and one option per participant (first cut)
         public static Project Empty { get; } = new Project
         {
             Data = ProjectData.Empty,

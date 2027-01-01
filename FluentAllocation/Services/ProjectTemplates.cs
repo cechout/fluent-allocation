@@ -8,16 +8,19 @@ using FluentAllocation.Persistence.Services;
 
 namespace FluentAllocation.Services
 {
-    // the templates of the start page: the example projects built into the app, read once
+    // the templates of the start page:
+    // the sample projects built into the app as embedded resources, read once
     public static class ProjectTemplates
     {
-        private const string Prefix = "Template.";
+        private const string Prefix = "Template."; // of the resources that are templates; what follows it is the name of the template
 
         private static readonly Lazy<IReadOnlyList<ProjectTemplate>> Loaded = new(Load);
 
         public static IReadOnlyList<ProjectTemplate> All => Loaded.Value;
 
-        // in the order of the project file; a template that does not read is left out, and none ships a result
+        // reads the templates, in the order the csproj embeds them:
+        // Template.Vacation weeks → "Vacation weeks"
+        // (a template that does not read is left out, and none ships a result)
         private static IReadOnlyList<ProjectTemplate> Load()
         {
             Assembly assembly = typeof(ProjectTemplates).Assembly;

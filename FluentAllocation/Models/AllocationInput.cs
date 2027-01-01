@@ -2,7 +2,7 @@ using System.Collections.Generic;
 
 namespace FluentAllocation.Models
 {
-    // everything the source workbook holds, in source order
+    // the data of a run, in source order; read from a source workbook, or from the tables of a project
     public sealed class AllocationInput
     {
         public AllocationInput(IReadOnlyList<Participant> participants, IReadOnlyList<Option> options, IReadOnlyList<string> attributeNames)
