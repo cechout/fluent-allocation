@@ -270,7 +270,7 @@ namespace FluentAllocation.ViewModels
 
             // the options wished first by more than they hold, the most crowded first, under a head that counts them
             CrowdedCountText = $"{Number(crowded.Count)} of {Count(Table.Rows.Count, "option")}";
-            Crowded = [.. crowded.Select(option => new CrowdedOption(option.Name, $"{Count(option.First, "first wish")} for {Count(option.Capacity, "seat")}"))];
+            Crowded = [.. crowded.Select(option => new CrowdedOption(option.Name, $"{Count(option.First, "first wish", "first wishes")} for {Count(option.Capacity, "seat")}"))];
         }
 
         // the capacity of an option as a whole number; 0 while it is empty, no whole number or below 0
@@ -353,8 +353,11 @@ namespace FluentAllocation.ViewModels
 
         // === private helpers ===
 
-        // 1 → "1 seat"; 20 → "20 seats"
-        private static string Count(int count, string one) => count == 1 ? $"1 {one}" : $"{Number(count)} {one}s";
+        // a count with its noun:
+        // 1, "seat"                     → "1 seat"
+        // 20, "seat"                    → "20 seats"
+        // 5, "first wish", "first wishes" → "5 first wishes"
+        private static string Count(int count, string one, string? many = null) => count == 1 ? $"1 {one}" : $"{Number(count)} {many ?? one + "s"}";
 
         // a count in the number format of the current culture
         private static string Number(int value) => value.ToString(CultureInfo.CurrentCulture);
