@@ -5,13 +5,15 @@ using System.Runtime.InteropServices;
 namespace FluentAllocation.Distribution
 {
     // the distribution channel:
-    // installer, portable or store, the one place to ask; installer and portable are the GitHub downloads and
-    // differ only in where the state lives, and the store build is packaged, with a read only install folder
+    // installer, portable or store, the one place to ask
+    // - installer and portable: the GitHub downloads, which differ only in where the state lives
+    // - store: packaged, with a read only install folder
     public static class AppDistribution
     {
         // === win32 api imports ===
 
-        // DllImport, not LibraryImport; the generator cannot marshal the optional null buffer the probe needs
+        // https://learn.microsoft.com/en-us/windows/win32/api/appmodel/nf-appmodel-getcurrentpackagefullname
+        // (DllImport, not LibraryImport; the generator cannot marshal the optional null buffer the probe needs)
         [DllImport("kernel32.dll", CharSet = CharSet.Unicode, ExactSpelling = true)]
         private static extern int GetCurrentPackageFullName(ref int packageFullNameLength, char[]? packageFullName);
 
@@ -20,8 +22,8 @@ namespace FluentAllocation.Distribution
 
         // === fields ===
 
-        // portable mode: this marker next to the exe moves the state from %LocalAppData% into the app
-        // folder; (only in the portable zip)
+        // portable mode: this marker next to the exe moves the state from %LocalAppData% into the app folder
+        // (only in the portable zip)
         public const string PortableMarkerFileName = "portable.txt";
 
         private static readonly Lazy<bool> _isPackaged = new Lazy<bool>(DetectPackaged);
@@ -30,15 +32,16 @@ namespace FluentAllocation.Distribution
 
         // === public api ===
 
-        public static bool IsPackaged => _isPackaged.Value;
-
-        public static bool IsPortableBuild => _isPortableBuild.Value;
+        public static bool IsPackaged => _isPackaged.Value; // the store build
+        public static bool IsPortableBuild => _isPortableBuild.Value; // the portable zip: unpackaged, with the marker next to the exe
 
 
         // === private helpers ===
 
-        // a zero length buffer probes the identity: ERROR_INSUFFICIENT_BUFFER when packaged, APPMODEL_ERROR_NO_PACKAGE
-        // otherwise; (Package.Current would throw on every unpackaged start)
+        // probes the package identity with a zero length buffer:
+        // - packaged: ERROR_INSUFFICIENT_BUFFER
+        // - unpackaged: APPMODEL_ERROR_NO_PACKAGE
+        // (Package.Current would throw on every unpackaged start)
         private static bool DetectPackaged()
         {
             try
@@ -53,7 +56,8 @@ namespace FluentAllocation.Distribution
             }
         }
 
-        // a packaged build never counts, its install folder is read only
+        // looks for the marker next to the exe;
+        // a packaged build never counts, since its install folder is read only
         private static bool DetectPortableBuild()
         {
             if (IsPackaged) return false;

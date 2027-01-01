@@ -7,14 +7,15 @@ using Microsoft.Windows.AppLifecycle;
 
 namespace FluentAllocation
 {
-    // the app: one window, which opens the project files a start names, its own or one handed over by a later start
+    // the app:
+    // one window, which opens the project files a start of the app names:
+    // its own start, or a later start that Program hands over
     public partial class App : Application
     {
         private static MainWindow? _window;
-        private static DispatcherQueue? _dispatcher;
+        private static DispatcherQueue? _dispatcher; // of the thread of the window, which a later start is passed to
 
-        // set by MainWindow, which the pickers belong to
-        public static IFileDialogService FileDialogs { get; set; } = null!;
+        public static IFileDialogService FileDialogs { get; set; } = null!; // set by MainWindow, which the pickers belong to
 
         public App()
         {
@@ -23,6 +24,7 @@ namespace FluentAllocation
             PersistenceService.Initialize(AppDataFolder.Resolve());
         }
 
+        // the start of the app: shows the window and opens the project files the start names
         protected override void OnLaunched(LaunchActivatedEventArgs args)
         {
             // the settings are loaded before the window reads its theme
@@ -34,7 +36,9 @@ namespace FluentAllocation
             _window.OpenFiles(ActivationFiles.Of(AppInstance.GetCurrent().GetActivatedEventArgs()));
         }
 
-        // a later start of the app, handed over by Program; it arrives on a thread of its own
+        // a later start of the app, handed over by Program:
+        // opens its project files in the window and brings the window to the front
+        // (it arrives on a thread of its own, so both run on the thread of the window)
         public static void OpenActivation(AppActivationArguments args)
         {
             IReadOnlyList<string> paths = ActivationFiles.Of(args);

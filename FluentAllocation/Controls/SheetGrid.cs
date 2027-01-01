@@ -11,14 +11,14 @@ namespace FluentAllocation.Controls
     // - every row and column starts as tall and wide as its largest cell
     // - a wider space widens the value columns, the narrowest first, so they even out as Excel columns do;
     //   column 0, the row numbers, keeps its width
-    // - a narrower space shrinks the whole sheet evenly, the way a Viewbox would
+    // - a narrower space shrinks the whole worksheet evenly, the way a Viewbox would
     public sealed partial class SheetGrid : Panel
     {
         // === fields ===
 
-        private readonly ScaleTransform _shrink = new();
+        private readonly ScaleTransform _shrink = new(); // scales the drawing down while the space is narrower than the worksheet
 
-        // the natural sizes, from the last measure
+        // --- natural sizes, from the last measure ---
         private double[] _columnWidths = [];
         private double[] _rowHeights = [];
         private double _naturalWidth;
@@ -27,6 +27,8 @@ namespace FluentAllocation.Controls
 
         // === layout ===
 
+        // measures every cell at the size it wants: each column as wide and each row as tall as its largest cell;
+        // asks for the whole worksheet, scaled down where the space is narrower
         protected override Size MeasureOverride(Size availableSize)
         {
             int columnCount = 0;
@@ -55,6 +57,8 @@ namespace FluentAllocation.Controls
             return new Size(_naturalWidth * scale, _naturalHeight * scale);
         }
 
+        // places every cell in its row and column: the value columns widened in a wider space, the drawing scaled down
+        // in a narrower one
         protected override Size ArrangeOverride(Size finalSize)
         {
             double scale = ScaleFor(finalSize.Width);
@@ -80,12 +84,15 @@ namespace FluentAllocation.Controls
 
         // === helpers ===
 
+        // the factor that shrinks the worksheet to width; 1 where it fits:
+        // a worksheet 400 wide in a width of 300 → 0.75
         private double ScaleFor(double width)
         {
             return width < _naturalWidth ? width / _naturalWidth : 1;
         }
 
-        // the value columns raised to one common width until they fill the space; wider ones keep their own
+        // the value columns raised to one common width until they fill the space; wider ones keep their own:
+        // 30, 40, 60, 100 in a width of 260 → 30, 65, 65, 100
         private static double[] Widened(double[] natural, double width)
         {
             double[] widths = (double[])natural.Clone();
@@ -104,6 +111,8 @@ namespace FluentAllocation.Controls
             return widths;
         }
 
+        // where each row or column starts, the sum of the sizes before it:
+        // 30, 65, 65 → 0, 30, 95
         private static double[] Offsets(double[] sizes)
         {
             double[] offsets = new double[sizes.Length];

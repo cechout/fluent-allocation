@@ -12,18 +12,20 @@ using FluentAllocation.Services;
 
 namespace FluentAllocation.ViewModels
 {
-    // the import dialog:
-    // a workbook or two csv files, the number of attribute columns, and a preview of what that reads; the counts
-    // of rows and priorities are found in the data
+    // the view model of the import dialog:
+    // - source: a workbook or two csv files, and the number of attribute columns
+    // - what it reads: a problem, or the summary and the sheet preview
+    //
+    // the counts of rows and priorities are found in the data
     public partial class ImportViewModel : ObservableObject, IDisposable
     {
         // === fields ===
 
-        private const string ChoosePrompt = "Click to choose";
-        private const int PreviewRows = 3;
+        private const string ChoosePrompt = "Click to choose"; // the text of a file row without a file
+        private const int PreviewRows = 3; // the rows of values the sheet preview shows at most
 
         private readonly IFileDialogService _fileDialogs;
-        private XLWorkbook? _workbook;
+        private XLWorkbook? _workbook; // the source as opened, two csv files as one workbook too; null while none is open
 
 
         // === constructor ===
@@ -36,7 +38,8 @@ namespace FluentAllocation.ViewModels
 
         // === source ===
 
-        // the index of the segment: a workbook, or two csv files
+        // source picker:
+        // 0 = a workbook, 1 = two csv files
         [ObservableProperty]
         [NotifyPropertyChangedFor(nameof(IsWorkbook), nameof(IsCsv))]
         public partial int SourceIndex { get; set; }
@@ -44,6 +47,11 @@ namespace FluentAllocation.ViewModels
         public bool IsWorkbook => SourceIndex == 0;
         public bool IsCsv => SourceIndex == 1;
 
+        // source picker: the other source was picked, so that source is opened and read
+        partial void OnSourceIndexChanged(int value) => Load();
+
+        // --- file rows ---
+        // the path of the file of each file row; null while none is picked
         [ObservableProperty]
         [NotifyPropertyChangedFor(nameof(WorkbookLabel))]
         public partial string? WorkbookPath { get; set; }
@@ -56,55 +64,14 @@ namespace FluentAllocation.ViewModels
         [NotifyPropertyChangedFor(nameof(OptionsCsvLabel))]
         public partial string? OptionsCsvPath { get; set; }
 
+        // the text of each file row
+        // (see Label)
         public string WorkbookLabel => Label(WorkbookPath);
         public string ParticipantsCsvLabel => Label(ParticipantsCsvPath);
         public string OptionsCsvLabel => Label(OptionsCsvPath);
 
-        // a double, since that is what a NumberBox binds
-        [ObservableProperty]
-        public partial double AttributeCount { get; set; }
-
-        partial void OnSourceIndexChanged(int value) => Load();
-        partial void OnAttributeCountChanged(double value)
-        {
-            double whole = double.IsNaN(value) || value < 0 ? 0 : Math.Round(value);
-            if (whole != value) AttributeCount = whole;
-            else Refresh();
-        }
-
-
-        // === what it reads ===
-
-        [ObservableProperty]
-        [NotifyPropertyChangedFor(nameof(HasProblem))]
-        public partial string Problem { get; set; } = string.Empty;
-
-        [ObservableProperty]
-        public partial string Summary { get; set; } = string.Empty;
-
-        [ObservableProperty]
-        public partial string PreviewHeaders { get; set; } = string.Empty;
-
-        [ObservableProperty]
-        public partial string PreviewCells { get; set; } = string.Empty;
-
-        [ObservableProperty]
-        [NotifyPropertyChangedFor(nameof(HasPreview))]
-        public partial bool CanImport { get; set; }
-
-        public bool HasProblem => Problem.Length > 0;
-        public bool HasPreview => CanImport;
-
-        // set while CanImport is true
-        public AllocationInput? Input { get; private set; }
-        public SourceLayout? Layout { get; private set; }
-
-        // the name of the source, offered for the project file
-        public string SuggestedName => Path.GetFileNameWithoutExtension(IsWorkbook ? WorkbookPath : ParticipantsCsvPath) ?? "Allocation";
-
-
-        // === commands ===
-
+        // file row of the workbook:
+        // a click picks a workbook, which is opened and read with the attribute columns guessed from its headers
         [RelayCommand]
         private async Task PickWorkbookAsync()
         {
@@ -115,6 +82,8 @@ namespace FluentAllocation.ViewModels
             Load(guessAttributes: true);
         }
 
+        // file row of the participants:
+        // a click picks a csv file; the source is opened and read with the attribute columns guessed from its headers
         [RelayCommand]
         private async Task PickParticipantsCsvAsync()
         {
@@ -125,6 +94,8 @@ namespace FluentAllocation.ViewModels
             Load(guessAttributes: true);
         }
 
+        // file row of the options:
+        // a click picks a csv file; the source is opened and read with the attribute columns as they are
         [RelayCommand]
         private async Task PickOptionsCsvAsync()
         {
@@ -135,6 +106,62 @@ namespace FluentAllocation.ViewModels
             Load();
         }
 
+        // --- attribute columns box ---
+        // its value; a double, since that is what a NumberBox binds
+        [ObservableProperty]
+        public partial double AttributeCount { get; set; }
+
+        // its value changed:
+        // a value that is no whole number from 0 on is set right first, then the source is read again:
+        // 2.4 → 2
+        // -1  → 0
+        // NaN → 0
+        partial void OnAttributeCountChanged(double value)
+        {
+            double whole = double.IsNaN(value) || value < 0 ? 0 : Math.Round(value);
+            if (whole != value) AttributeCount = whole;
+            else Refresh();
+        }
+
+
+        // === what it reads ===
+
+        // problem bar: why the source does not read; empty while it reads or none is open
+        [ObservableProperty]
+        [NotifyPropertyChangedFor(nameof(HasProblem))]
+        public partial string Problem { get; set; } = string.Empty;
+
+        // summary: what the source reads as, e.g. "24 participants, 8 options, 1 attribute and 3 priorities"
+        [ObservableProperty]
+        public partial string Summary { get; set; } = string.Empty;
+
+        // --- sheet preview ---
+        // the header and the first rows of the source, in the format of SheetPreview
+        // (see BuildPreview)
+        [ObservableProperty]
+        public partial string PreviewHeaders { get; set; } = string.Empty;
+
+        [ObservableProperty]
+        public partial string PreviewCells { get; set; } = string.Empty;
+
+        // the source reads, so the dialog can be confirmed
+        [ObservableProperty]
+        [NotifyPropertyChangedFor(nameof(HasPreview))]
+        public partial bool CanImport { get; set; }
+
+        public bool HasProblem => Problem.Length > 0;
+        public bool HasPreview => CanImport;
+
+        // --- result ---
+        // what the source read as and where its columns lie; set while CanImport is true
+        public AllocationInput? Input { get; private set; }
+        public SourceLayout? Layout { get; private set; }
+
+        // the name of the source, offered for the project file; "Allocation" while no file is picked:
+        // "C:\Data\Staff.xlsx" → "Staff"
+        // (of two csv files, the name of the participants file)
+        public string SuggestedName => Path.GetFileNameWithoutExtension(IsWorkbook ? WorkbookPath : ParticipantsCsvPath) ?? "Allocation";
+
 
         // === dropped files ===
 
@@ -142,8 +169,12 @@ namespace FluentAllocation.ViewModels
 
         public static bool IsCsvFile(string path) => Path.GetExtension(path).Equals(".csv", StringComparison.OrdinalIgnoreCase);
 
-        // files dropped onto the window: a workbook, or one or two csv files, where the one named for options holds
-        // the options and otherwise the second does
+        // fills the dialog with files dropped onto the window:
+        // - a workbook among them: the workbook
+        // - else one or two csv files: the one named for options holds the options, otherwise the second one does
+        // "staff.csv", "options.csv" → participants "staff.csv", options "options.csv"
+        // "options.csv", "staff.csv" → participants "staff.csv", options "options.csv"
+        // "a.csv", "b.csv"           → participants "a.csv", options "b.csv"
         public void Fill(IReadOnlyList<string> paths)
         {
             string? workbook = paths.FirstOrDefault(IsWorkbookFile);
@@ -169,7 +200,8 @@ namespace FluentAllocation.ViewModels
 
         // === reading ===
 
-        // opens the chosen source anew; the attribute count is guessed from the headers once per new participants file
+        // opens the chosen source anew and reads it
+        // guessAttributes: the attribute count is guessed from the headers, once per new workbook or participants file
         private void Load(bool guessAttributes = false)
         {
             _workbook?.Dispose();
@@ -199,6 +231,10 @@ namespace FluentAllocation.ViewModels
             Refresh();
         }
 
+        // reads the open source with the attribute count as set:
+        // - it reads: the summary and the sheet preview show, and the dialog can be confirmed
+        // - it does not: the problem bar says why
+        // - none is open: nothing shows
         private void Refresh()
         {
             if (_workbook == null)
@@ -226,6 +262,7 @@ namespace FluentAllocation.ViewModels
             }
         }
 
+        // shows a problem in place of the summary and the sheet preview; an empty problem shows nothing
         private void Show(string problem)
         {
             Input = null;
@@ -235,8 +272,10 @@ namespace FluentAllocation.ViewModels
             CanImport = false;
         }
 
-        // the first rows of sheet 1 in the format of SheetPreview: the attribute headers marked optional, so they
-        // stand apart from the priorities
+        // builds the sheet preview: the header and the first rows of the first worksheet, in the format of SheetPreview;
+        // the attribute headers are marked optional, so they stand apart from the priorities:
+        // one attribute, two priorities → "Id, Name, Department?, Priority 1, Priority 2"
+        // two rows of values            → "1|Avery|Sales|Week 30|Week 31; 2|Robin|Sales|Week 31|Week 30"
         private void BuildPreview(IXLWorksheet sheet, SourceLayout layout)
         {
             int columns = 2 + layout.AttributeCount + layout.PriorityCount;
@@ -258,11 +297,18 @@ namespace FluentAllocation.ViewModels
             PreviewCells = string.Join("; ", rows);
         }
 
-        // the separators of SheetPreview cannot appear inside a cell
+        // takes the separators of SheetPreview out of a cell text, since they cannot appear inside a cell:
+        // "Sales, North" → "Sales  North"
         private static string Clean(string text) => text.Replace(",", " ").Replace(";", " ").Replace("|", " ").Replace("?", " ").Trim();
 
+        // a count with its noun:
+        // 1, "option"                   → "1 option"
+        // 24, "option"                  → "24 options"
+        // 3, "priority", "priorities"   → "3 priorities"
         private static string Count(int count, string one, string? many = null) => count == 1 ? $"1 {one}" : $"{count} {many ?? one + "s"}";
 
+        // the text of a file row: the name of its file, or ChoosePrompt while none is picked:
+        // "C:\Data\Staff.xlsx" → "Staff.xlsx"
         private static string Label(string? path) => path == null ? ChoosePrompt : Path.GetFileName(path);
 
         public void Dispose()

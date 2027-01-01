@@ -14,11 +14,20 @@
     PrimaryButtonText="Import"
     Style="{StaticResource DefaultContentDialogStyle}">
 
-    <!--  import:  -->
-    <!--  the source, the attribute columns, then what that reads  -->
-    <!--  (the counts come from the data)  -->
+    <!--
+        the import dialog:
+        takes a workbook or two csv files and shows what they read as, before a project is made from them
+        (the counts of participants, options and priorities come from the data; only the attribute columns are asked for)
+    -->
     <StackPanel MinWidth="320" Spacing="8">
 
+
+        <!--  === source ===  -->
+        <!--
+            first: source picker
+            second: file row of the workbook, or the file rows of the two csv files
+            third: attribute columns box, under its title
+        -->
         <!--  source picker  -->
         <controls:Segmented
             HorizontalAlignment="Stretch"
@@ -28,7 +37,12 @@
             <controls:SegmentedItem Content="CSV Files" />
         </controls:Segmented>
 
-        <!--  workbook file  -->
+        <!--  file row of the workbook:  -->
+        <!--
+            shows the name of the workbook, or "Click to choose" while none is picked; a click picks one
+            (its tooltip is the whole path)
+            (shows while the source picker is on "Excel Workbook")
+        -->
         <Button
             HorizontalAlignment="Stretch"
             HorizontalContentAlignment="Stretch"
@@ -49,9 +63,16 @@
             </Grid>
         </Button>
 
-        <!--  csv: participants file, then options file  -->
+        <!--  file rows of the two csv files:  -->
+        <!--
+            first: "Participants" over its file row
+            second: "Options" over its file row
+
+            (each file row as the file row of the workbook)
+            (show while the source picker is on "CSV Files")
+        -->
         <StackPanel Spacing="6" Visibility="{x:Bind ViewModel.IsCsv, Mode=OneWay}">
-            <!--  participants file  -->
+            <!--  "Participants" over its file row  -->
             <TextBlock Margin="4,0,0,0" Text="Participants" />
             <Button
                 HorizontalAlignment="Stretch"
@@ -72,7 +93,7 @@
                 </Grid>
             </Button>
 
-            <!--  options file  -->
+            <!--  "Options" over its file row  -->
             <TextBlock Margin="4,2,0,0" Text="Options" />
             <Button
                 HorizontalAlignment="Stretch"
@@ -94,8 +115,11 @@
             </Button>
         </StackPanel>
 
-        <!--  attribute columns  -->
-        <!--  (the one count the data cannot tell)  -->
+        <!--  attribute columns box, under its title  -->
+        <!--
+            (the one count the data cannot tell)
+            (its title has an info-button)
+        -->
         <info:InfoPopupControl
             Margin="4,8,0,0"
             Description="{x:Bind views:InfoTexts.AttributeColumns}"
@@ -107,21 +131,31 @@
             SpinButtonPlacementMode="Inline"
             Value="{x:Bind ViewModel.AttributeCount, Mode=TwoWay}" />
 
-        <!--  what it reads: problem bar, summary and preview  -->
+        <!--  === what it reads ===  -->
+        <!--
+            first: problem bar
+            second: summary over the sheet preview
+
+            (the problem bar shows while the source has a problem, the summary and the sheet preview while it reads)
+        -->
+        <!--  problem bar  -->
         <InfoBar
             IsClosable="False"
             IsOpen="{x:Bind ViewModel.HasProblem, Mode=OneWay}"
             Message="{x:Bind ViewModel.Problem, Mode=OneWay}"
             Severity="Error" />
 
+        <!--  summary over the sheet preview  -->
         <StackPanel Spacing="6" Visibility="{x:Bind ViewModel.HasPreview, Mode=OneWay}">
+            <!--  summary  -->
             <TextBlock
                 Margin="4,8,0,0"
                 Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                 Text="{x:Bind ViewModel.Summary, Mode=OneWay}"
                 TextWrapping="Wrap" />
 
-            <!--  the attribute columns drawn as optional, so they stand apart from the priorities  -->
+            <!--  sheet preview  -->
+            <!--  (the attribute columns drawn as optional, so they stand apart from the priorities)  -->
             <Border Style="{StaticResource HelpStageStyle}">
                 <local:SheetPreview Headers="{x:Bind ViewModel.PreviewHeaders, Mode=OneWay}" Rows="{x:Bind ViewModel.PreviewCells, Mode=OneWay}" />
             </Border>

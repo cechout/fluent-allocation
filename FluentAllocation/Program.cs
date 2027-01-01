@@ -9,13 +9,16 @@ using Microsoft.Windows.AppLifecycle;
 
 namespace FluentAllocation
 {
-    // the entry point in place of the generated one: one instance of the app, so a project file opened from Explorer
-    // while it runs becomes a tab of the window there, instead of a second window restoring the same tabs and saving
-    // the same files
+    // the entry point, in place of the generated one:
+    // keeps the app to one instance
+    //
+    // a project file opened from Explorer while the app runs becomes a tab of the window there;
+    // a second window would restore the same tabs and save the same files
     public static partial class Program
     {
-        private const string InstanceKey = "main";
+        private const string InstanceKey = "main"; // the key the first instance registers under
 
+        // starts the app, unless a running instance takes this start over
         [STAThread]
         private static void Main()
         {
@@ -30,7 +33,9 @@ namespace FluentAllocation
             });
         }
 
-        // the first instance takes the key and hears every later start; a later one hands its activation over and ends
+        // true where a running instance took this start over:
+        // - the first instance: takes the key and hears every later start
+        // - a later instance: hands its activation over to the first one, brings the window there to the front and ends
         private static bool RedirectedToRunningInstance()
         {
             AppActivationArguments args = AppInstance.GetCurrent().GetActivatedEventArgs();
@@ -64,20 +69,28 @@ namespace FluentAllocation
             return true;
         }
 
+
+        // === win32 api imports ===
+
+        // https://learn.microsoft.com/en-us/windows/win32/api/synchapi/nf-synchapi-createeventw
         [LibraryImport("kernel32.dll", EntryPoint = "CreateEventW", StringMarshalling = StringMarshalling.Utf16)]
         private static partial IntPtr CreateEvent(IntPtr attributes, [MarshalAs(UnmanagedType.Bool)] bool manualReset, [MarshalAs(UnmanagedType.Bool)] bool initialState, string? name);
 
+        // https://learn.microsoft.com/en-us/windows/win32/api/synchapi/nf-synchapi-setevent
         [LibraryImport("kernel32.dll")]
         [return: MarshalAs(UnmanagedType.Bool)]
         private static partial bool SetEvent(IntPtr handle);
 
+        // https://learn.microsoft.com/en-us/windows/win32/api/handleapi/nf-handleapi-closehandle
         [LibraryImport("kernel32.dll")]
         [return: MarshalAs(UnmanagedType.Bool)]
         private static partial bool CloseHandle(IntPtr handle);
 
+        // https://learn.microsoft.com/en-us/windows/win32/api/combaseapi/nf-combaseapi-cowaitformultipleobjects
         [LibraryImport("ole32.dll")]
         private static partial uint CoWaitForMultipleObjects(uint flags, uint timeout, uint count, [In] IntPtr[] handles, out uint index);
 
+        // https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-setforegroundwindow
         [LibraryImport("user32.dll")]
         [return: MarshalAs(UnmanagedType.Bool)]
         private static partial bool SetForegroundWindow(IntPtr window);

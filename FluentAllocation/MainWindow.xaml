@@ -6,11 +6,17 @@
     xmlns:views="using:FluentAllocation.Views"
     Title="Fluent Allocation">
 
+    <!--
+        the window:
+        holds nothing but the tabs, which fill it with their tab strip in the title bar, as in the Files app
+        (no title shows in the window; its Title names the project of the selected tab for the taskbar)
+    -->
     <Window.SystemBackdrop>
         <MicaBackdrop />
     </Window.SystemBackdrop>
 
-    <!--  the tabs fill the window, their strip in the title bar, as in the Files app; no title of its own  -->
+    <!--  tabs  -->
+    <!--  (the tab strip and the page of the selected tab; see ProjectsPage)  -->
     <views:ProjectsPage x:Name="TabsPage" />
 
 </Window>
