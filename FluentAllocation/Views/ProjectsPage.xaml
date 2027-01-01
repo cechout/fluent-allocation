@@ -7,12 +7,25 @@
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
-    <!--  tabs:  -->
     <!--
-        the tab strip in the title bar, 10 below the top edge; every tab holds a project, a start page or the settings,
-        and a new tab starts on the start page and becomes the project opened, created or imported there
+        the tabs:
+        the tab strip in the title bar and, under it, the page of the selected tab, the way the Files app builds it
+        (a tab holds a project, a start page, the settings page or the "How the Allocation Works" page)
+        (a new tab starts on the start page and becomes the project opened, created or imported there)
+        (files dropped anywhere on the page open or import; see Page_Drop)
     -->
-    <!--  (the way the Files app builds it; stretched by hand, since the platform style sets it to the top)  -->
+
+    <!--  tab strip:  -->
+    <!--
+        first: strip header
+        second: the tabs
+        third: add-button
+        fourth: strip footer
+
+        margin: 10 below the top edge of the window
+        (the tabs and the add-button are made by the TabView)
+        (stretched by hand, since the platform style sets the TabView to the top)
+    -->
     <TabView
         x:Name="Tabs"
         Margin="0,10,0,0"
@@ -26,10 +39,14 @@
         TabCloseRequested="Tabs_TabCloseRequested"
         TabWidthMode="SizeToContent">
 
-        <!--  tab fills: the selected tab and the page under it share one layer, the other tabs stay clear  -->
+        <!--  tab fills:  -->
         <!--
-            (the strip lies on the Mica; the page starts at the foot of the strip, so the two never overlap and no
-            doubled fill shows on the line; the other tabs get the subtle fills on hover and press, and no shadow)
+            selected tab: the layer of the page under it, so the two share one fill
+            other tabs: clear, with the subtle fills on hover and press
+            shadow: none
+
+            (the tab strip lies on the Mica and the page starts at the foot of the tab strip, so the two never overlap
+            and no doubled fill shows on the line)
         -->
         <TabView.Resources>
             <ResourceDictionary>
@@ -49,8 +66,8 @@
                 </ResourceDictionary.ThemeDictionaries>
                 <x:Double x:Key="TabViewShadowDepth">0</x:Double>
 
-                <!--  strip button style: the look of the add button of the strip  -->
-                <!--  (TabViewButtonStyle, which the platform keeps to itself)  -->
+                <!--  strip button style; the look of the add-button, for the settings-button beside it  -->
+                <!--  (as TabViewButtonStyle, which the platform keeps to itself)  -->
                 <Style
                     x:Key="StripButtonStyle"
                     BasedOn="{StaticResource SubtleButtonStyle}"
@@ -66,16 +83,23 @@
             </ResourceDictionary>
         </TabView.Resources>
 
-        <!--  strip header: 4 before the tabs, with the line of the strip under it  -->
-        <!--  (the list of tabs adds its own 4)  -->
+        <!--  strip header  -->
+        <!--
+            (4 before the first tab, with the line of the tab strip under it)
+            (the list of the tabs adds 4 of its own)
+        -->
         <TabView.TabStripHeader>
             <Border Width="4" />
         </TabView.TabStripHeader>
 
-        <!--  strip footer: the settings button, right after the add button  -->
+        <!--  strip footer:  -->
         <!--
-            (the free part of the strip after them moves the window; the gap to the caption buttons keeps the 40 the
-            Files app leaves there to drag the window)
+            first column: empty
+            second column: settings-button
+            third column: the free part of the tab strip, which moves the window
+            fourth column: the room of the caption buttons, and before it the 40 the Files app leaves to drag the window
+
+            (the width of the fourth column is set by SetCaptionInset)
         -->
         <TabView.TabStripFooter>
             <Grid x:Name="StripFooter">
@@ -86,7 +110,8 @@
                     <ColumnDefinition x:Name="CaptionGapColumn" Width="0" />
                 </Grid.ColumnDefinitions>
 
-                <!--  settings button  -->
+                <!--  settings-button  -->
+                <!--  (right after the add-button; opens the settings page in a tab of its own)  -->
                 <Button
                     x:Name="SettingsButton"
                     Grid.Column="1"
@@ -99,7 +124,13 @@
             </Grid>
         </TabView.TabStripFooter>
 
-        <!--  shortcuts: new tab, close tab, next tab, previous tab  -->
+        <!--  shortcuts:  -->
+        <!--
+            Ctrl+T: a new tab
+            Ctrl+W: closes the selected tab
+            Ctrl+Tab: selects the next tab
+            Ctrl+Shift+Tab: selects the tab before
+        -->
         <TabView.KeyboardAccelerators>
             <KeyboardAccelerator
                 Key="T"

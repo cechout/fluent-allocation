@@ -7,16 +7,21 @@ using FluentAllocation.Models;
 
 namespace FluentAllocation.Engines
 {
-    // reads the source workbook:
-    // sheet 1 holds the participants, sheet 2 the options; names and header labels do not matter, only the order
-    // of the sheets and of the columns, and a SourceLayout decides how far it reads
+    // the reader of the source workbook:
+    // - sheet 1: the participants
+    // - sheet 2: the options
     //
-    // every problem a user can fix ends in an AllocationException that names the sheet and the cell
+    // names and header labels do not matter, only the order of the sheets and of the columns;
+    // a SourceLayout decides how far it reads
+    //
+    // every problem a user can fix ends in an AllocationException that names the sheet and the cell:
+    // Sheet 1 "People", C2: "Art" is not an option Id.
     public static class SourceWorkbookReader
     {
         // === public api ===
 
-        // shared for reading, so a workbook that is open in Excel can still be read; the caller disposes it
+        // opens the workbook at path, shared for reading, so a workbook that is open in Excel can still be read;
+        // the caller disposes it
         public static XLWorkbook Open(string path)
         {
             try
@@ -42,6 +47,7 @@ namespace FluentAllocation.Engines
             }
         }
 
+        // reads the options first, so every priority can be held against their Ids
         public static AllocationInput Read(XLWorkbook workbook, SourceLayout layout)
         {
             RequireTwoSheets(workbook);
@@ -57,8 +63,10 @@ namespace FluentAllocation.Engines
             return new AllocationInput(participants, options, attributeNames);
         }
 
+        // the layout the data shows:
         // the rows down to the first empty Id on each sheet, and every column of sheet 1 after the attributes as a
-        // priority
+        // priority:
+        // 6 columns used, 1 attribute → 6 - 2 (Id and name) - 1 = 3 priorities
         public static SourceLayout Detect(XLWorkbook workbook, int attributeCount)
         {
             RequireTwoSheets(workbook);
@@ -74,8 +82,10 @@ namespace FluentAllocation.Engines
             };
         }
 
-        // the columns from C up to the first header that names a priority; a first guess the import dialog
-        // offers, which the user corrects where the headers say nothing
+        // the columns from C up to the first header that names a priority, one that holds "priorit" or "wish";
+        // a first guess the import dialog offers, which the user corrects where the headers say nothing:
+        // Id | Name | Team | Priority 1 | Priority 2 → 1
+        // Id | Name | Team | A | B                   → 0
         public static int GuessAttributeCount(XLWorkbook workbook)
         {
             RequireTwoSheets(workbook);
@@ -99,6 +109,7 @@ namespace FluentAllocation.Engines
             }
         }
 
+        // the rows from row 2 down to the first empty Id
         private static int FilledRows(IXLWorksheet sheet)
         {
             int row = 2;
@@ -182,8 +193,12 @@ namespace FluentAllocation.Engines
             return participants;
         }
 
-        // walks the priority columns left to right; an empty cell, an id that is no option and an id this
-        // participant already chose are skipped, so the later priorities move up a rank
+        // walks the priority columns left to right;
+        // an empty cell, an id that is no option and an id this participant already chose are skipped, so the later
+        // priorities move up a rank; with the options 1, 2 and 3:
+        // empty, 3, empty, 1 → 3, 1
+        // 9, 0, -1, 2        → 2
+        // 2, 2, 3, 2, 1      → 2, 3, 1
         private static List<int> ReadPriorities(IXLWorksheet sheet, int row, int firstColumn, int count, HashSet<int> optionIds)
         {
             var priorities = new List<int>();
@@ -235,12 +250,16 @@ namespace FluentAllocation.Engines
             return IsEmpty(cell.Value) ? SheetValue.Empty : new SheetValue(cell.GetFormattedString(), cell.Value);
         }
 
+        // blank, or text of nothing but white space
         private static bool IsEmpty(XLCellValue value)
         {
             return value.IsBlank || (value.IsText && string.IsNullOrWhiteSpace(value.GetText()));
         }
 
-        // a number without a fraction, or text that reads as one
+        // a number without a fraction, or text that reads as one:
+        // 5     → 5
+        // " 2 " → 2
+        // 1.5   → false
         private static bool TryWholeNumber(XLCellValue value, out int number)
         {
             number = 0;
@@ -257,7 +276,8 @@ namespace FluentAllocation.Engines
             return value.IsText && int.TryParse(value.GetText().Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out number);
         }
 
-        // sheet 1 "Participants", C4
+        // where a cell is, as a message opens:
+        // Sheet 1 "People", C2
         private static string Where(IXLWorksheet sheet, IXLCell cell)
         {
             return $"Sheet {sheet.Position} \"{sheet.Name}\", {cell.Address.ToStringRelative()}";

@@ -12,9 +12,12 @@ using Microsoft.UI.Xaml.Media;
 
 namespace FluentAllocation.Controls
 {
-    // the rows of a table in settings expanders:
-    // one expander while the model is not grouped, one per value of the group column while it is;
-    // each holds a DataTable of its rows
+    // the table:
+    // the rows of a model in settings expanders
+    // - not grouped: one expander with every row
+    // - grouped: one expander per value of the group column
+    //
+    // each expander holds a DataTable of its rows
     public sealed partial class DataTableGroups : StackPanel
     {
         // === fields ===
@@ -22,6 +25,7 @@ namespace FluentAllocation.Controls
         private const double ExpanderGap = 16; // between the expanders, and above the first
 
         private TableModel? _model;
+        // the expanders with their tables, top to bottom; Group is null while the model is not grouped
         private readonly List<(SettingsExpander Expander, DataTable Table, TableGroup? Group)> _parts = [];
         private DataTable? _current; // the table that had the focus last
         private bool _refreshQueued; // an edit moves its row once the input that made it is handled
@@ -29,23 +33,18 @@ namespace FluentAllocation.Controls
 
         // === what the expanders say ===
 
-        public string Glyph { get; set; } = "\uE716";
+        public string Glyph { get; set; } = "\uE716"; // the icon of every expander
+        public string Title { get; set; } = string.Empty; // the title of the one expander while nothing is grouped, e.g. "All participants"
+        public string Description { get; set; } = string.Empty; // its static description, e.g. "One row for each participant and their wishes"
+        public Func<int, string> CountText { get; set; } = count => count.ToString(); // the count at the right of an expander, from its rows
 
-        // the title of the one expander while nothing is grouped: "All participants"
-        public string Title { get; set; } = string.Empty;
-
-        // its static description: "One row for each participant and their wishes"
-        public string Description { get; set; } = string.Empty;
-
-        // the count on the right of an expander, from the number of its rows
-        public Func<int, string> CountText { get; set; } = count => count.ToString();
-
-        // the header over every group, under the command bar; the titles in the groups are labels then, and a new
-        // column is named there
+        // the column header over every group, under the top bar;
+        // the column titles in the groups are labels then, and a new column is named there
         public DataTable? Header { get; set; }
 
-        // the tables are only shown, as an example: no check column, no sorting, no row to tick; no gap above the
-        // first expander either, the page places it
+        // the tables are only shown, as an example:
+        // - no check column, no sorting, no row to tick
+        // - no gap above the first expander, the page places it
         public bool IsStatic { get; set; }
 
 
@@ -73,9 +72,7 @@ namespace FluentAllocation.Controls
             }
         }
 
-        // the current cell as a place in the visible rows of the model, -1 while there is none
-        public int CurrentRow => _current?.CurrentRow ?? -1;
-
+        public int CurrentRow => _current?.CurrentRow ?? -1; // the current cell as a place in the visible rows of the model; -1 while there is none
         public int CurrentColumn => _current?.CurrentColumn ?? -1;
 
         // puts the current cell on a place in the visible rows of the model, in the table that holds it, and opens
@@ -89,8 +86,9 @@ namespace FluentAllocation.Controls
             part.Table.Select(row, column);
         }
 
-        // opens the title of a column for renaming, in the header or the first table; the tables may just have been
-        // built again
+        // opens the rename box of a column, in the column header over every group, or in the first table without one;
+        //
+        // queued, since the tables may just have been built again
         public void BeginRename(TableColumn column)
         {
             DispatcherQueue.TryEnqueue(() =>
@@ -106,8 +104,9 @@ namespace FluentAllocation.Controls
             });
         }
 
-        // starts typing into a cell of a row just added; the expanders of a grouped table are built again by the add,
-        // so the edit waits for their layout
+        // starts typing into a cell of a row just added;
+        //
+        // queued, since the expanders of a grouped table are built again by the add, so the edit waits for their layout
         public void EditCell(TableRow row, int column)
         {
             DispatcherQueue.TryEnqueue(() =>
@@ -124,8 +123,11 @@ namespace FluentAllocation.Controls
 
         // === edits ===
 
-        // a sorted or grouped table puts an edited row where it belongs now; after the key or click that made the edit
-        // is handled, so Enter still moves on to the row below first, and the current cell stays on its row
+        // the model was edited:
+        // a sorted or grouped table puts the edited row where it belongs;
+        //
+        // queued until the key or click that made the edit is handled, so Enter still moves on to the row below first,
+        // and the current cell stays on its row
         private void Model_Edited()
         {
             if (_model == null || !_model.MovesRowsOnEdit || _refreshQueued) return;
@@ -133,6 +135,7 @@ namespace FluentAllocation.Controls
             DispatcherQueue.TryEnqueue(RefreshAfterEdit);
         }
 
+        // refreshes the model and puts the current cell back on the row it was on, wherever that row went
         private void RefreshAfterEdit()
         {
             _refreshQueued = false;
@@ -143,6 +146,7 @@ namespace FluentAllocation.Controls
             if (row != null) SelectRow(row, column);
         }
 
+        // puts the current cell on a row of the model;
         // grouped, the tables are built again by the refresh and take the focus only once they are loaded
         private void SelectRow(TableRow row, int column)
         {
@@ -165,10 +169,11 @@ namespace FluentAllocation.Controls
 
         // === building ===
 
+        // builds the expanders: one with every row, or one per group
         private void Rebuild()
         {
             // the same groups again (a sort, an edit that moves a row between them) keep their expanders and tables,
-            // so nothing flickers and a header keeps the pointer for a double click
+            // so nothing flickers and a column title keeps the pointer for a double click
             if (_model?.GroupColumn is TableColumn column && _parts.Count > 0 && _parts.Count == _model.Groups.Count
                 && _parts.Select(part => part.Group?.Key).SequenceEqual(_model.Groups.Select(group => group.Key)))
             {
@@ -204,6 +209,7 @@ namespace FluentAllocation.Controls
             }
         }
 
+        // adds one expander, with a table of the rows of a group or, without a group, of every row
         private void Add(string title, string description, TableGroup? group)
         {
             var table = new DataTable { LabelsOnly = Header != null, IsStatic = IsStatic };
@@ -211,7 +217,7 @@ namespace FluentAllocation.Controls
             table.Group = group;
             table.GotFocus += (_, _) => _current = table;
 
-            // the rows of the table as the one item, flush with the expander on every side
+            // the table is the one card of the expander, flush with it on every side
             var card = new SettingsCard
             {
                 MinHeight = 0,
@@ -266,7 +272,7 @@ namespace FluentAllocation.Controls
             return block;
         }
 
-        // a header line that trims rather than wraps
+        // a title or a description of an expander, which trims where it would wrap
         private static TextBlock Line(string text) => new() { Text = text, TextTrimming = TextTrimming.CharacterEllipsis, TextWrapping = TextWrapping.NoWrap };
 
         // the count of the one expander follows adds and removes; a grouped table is built again on those

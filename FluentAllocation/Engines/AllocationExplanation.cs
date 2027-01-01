@@ -6,28 +6,35 @@ using FluentAllocation.Models;
 
 namespace FluentAllocation.Engines
 {
+    // the kind of a reason line, which a reason box shows by its fill
     public enum ReasonKind
     {
         Granted, // the wish or a free seat was given
         Missed, // full, or not drawn
-        Unused, // not needed any more
+        Unused, // never tried, since nothing more was needed
         ByHand, // an option set by hand
         FreeSeat, // an option drawn as a free seat
         Chosen // who got an option, in the color of the choice it was for them
     }
 
-    // one line of why: the wish ("1st Week 30") and what came of it ("full"), with the number of the wish and its
-    // title on their own for a box per wish
-    // (Choice is the kind of choice a Chosen line was: the rank of the wish, or a free seat)
+    // one line of why:
+    // - Label: the wish, e.g. "1st Week 30"
+    // - Status: what came of it, e.g. "full"
+    // - Number and Title: the number of the wish and its title on their own, for a reason box per wish
+    // - Choice: the kind of choice a Chosen line was: the rank of the wish, or a free seat
+    //
+    // Text → "1st Week 30: full"
     public sealed record ReasonLine(string Label, string Status, string Number, string Title, ReasonKind Kind, int Choice = 0)
     {
         public string Text => $"{Label}: {Status}";
     }
 
+    // the explanation of a result:
     // why every participant got what they got, read from the record of the run
     //
-    // a project keeps only who got what and the seed; the record comes back by running the lottery again with that
-    // seed, and is trusted only when the run comes out exactly as stored
+    // a project keeps only who got what and the seed;
+    // the record comes back by running the lottery again with that seed, and is trusted only when the run comes out
+    // exactly as stored
     public static class AllocationExplanation
     {
         // === public api ===
@@ -48,10 +55,12 @@ namespace FluentAllocation.Engines
             return Same(ProjectResult.From(again, seed, saved.Pinned), saved) ? again : null;
         }
 
-        // one line per wish that counts, in their order ("1st Week 30: full"), then the free seats drawn and what is
-        // still missing
-        // one line per counted wish, nothing else: what came beside the wishes (a free seat, the places still missing)
-        // is said by Summary
+        // one line per wish that counts, in their order, nothing else:
+        // "1st Art: full"
+        // "2nd Music: granted"
+        // "3rd Sport: not needed"
+        // (what came beside the wishes is not said here: Summary counts the places, a free seat is no wish)
+        // (a wish whose option is not in options gets no line)
         public static IReadOnlyList<ReasonLine> Lines(Participant participant, AllocationRules rules, AllocationResult run, IReadOnlyDictionary<int, Option> options)
         {
             List<DrawEntry> own = [.. run.Record.Where(entry => entry.Participant == participant)];
@@ -73,7 +82,10 @@ namespace FluentAllocation.Engines
             return lines;
         }
 
-        // how much a participant got against what they need: "1/1", "0/2"; a free seat shows as a box of its own
+        // how much a participant got against what they need; a free seat shows as a box of its own:
+        // 1 of 1 → "1/1"
+        // 0 of 2 → "0/2"
+        // 3 of 2 → "3/3"
         public static string Summary(Participant participant, AllocationResult run, int needed)
         {
             int got = run.Assignments[participant].Count;
@@ -88,6 +100,7 @@ namespace FluentAllocation.Engines
         {
             foreach (DrawEntry entry in run.Record)
             {
+                // Applicants and Seats show only where a draw decided, or where applicants met a full option
                 bool counted = entry.Outcome is DrawOutcome.Drawn or DrawOutcome.NotDrawn || entry.Outcome == DrawOutcome.Full && entry.Applicants > 0;
                 yield return
                 [
@@ -113,7 +126,10 @@ namespace FluentAllocation.Engines
             _ => "Free seat"
         };
 
-        // 1st, 2nd, 3rd, 4th, 11th, 21st
+        // the number with its ordinal ending:
+        // 2  → "2nd"
+        // 11 → "11th", not "11st"
+        // 21 → "21st"
         public static string Ordinal(int number)
         {
             int lastTwo = number % 100;
@@ -124,6 +140,9 @@ namespace FluentAllocation.Engines
 
         // === private helpers ===
 
+        // what came of a wish, in words:
+        // drawn among 2 for 1 seat → "drawn, 2 for 1 seat"
+        // no step for the wish     → "not needed"
         private static string Status(DrawEntry? entry) => entry?.Outcome switch
         {
             DrawOutcome.Granted => "granted",

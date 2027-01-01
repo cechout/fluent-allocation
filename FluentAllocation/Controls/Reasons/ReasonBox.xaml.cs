@@ -5,9 +5,13 @@ using Microsoft.UI.Xaml.Controls;
 
 namespace FluentAllocation.Controls
 {
-    // one line of the reasons beside the result, as a colored box; the whole line on hover
+    // the reason box:
+    // one line of the details pane beside the result, as a colored box;
+    // the whole line shows on hover and is its name for a screen reader
     public sealed partial class ReasonBox : UserControl
     {
+        // DependencyProperty: Line
+        // the line the reason box shows; a change shows it at once
         public static readonly DependencyProperty LineProperty =
             DependencyProperty.Register(nameof(Line), typeof(ReasonLine), typeof(ReasonBox), new PropertyMetadata(null, (box, _) => ((ReasonBox)box).Update()));
 
@@ -15,7 +19,7 @@ namespace FluentAllocation.Controls
         {
             InitializeComponent();
             Loaded += (_, _) => Update();
-            ActualThemeChanged += (_, _) => Update();
+            ActualThemeChanged += (_, _) => Update(); // the fill of a choice comes from code, per theme
         }
 
         public ReasonLine? Line
@@ -24,6 +28,7 @@ namespace FluentAllocation.Controls
             set => SetValue(LineProperty, value);
         }
 
+        // shows Line: its number or glyph, its title, its fill, and its whole text on hover and as screen reader name
         private void Update()
         {
             if (Line is not ReasonLine line) return;
@@ -40,6 +45,7 @@ namespace FluentAllocation.Controls
             TitleText.Text = line.Title;
             ToolTipService.SetToolTip(this, line.Text);
             AutomationProperties.SetName(this, line.Text);
+
             // a choice in the area fill of its part of the choice bar, so the colors read the same
             if (line.Kind == ReasonKind.Chosen) Box.Background = ChoiceBarParts.AreaBrush(line.Choice, ActualTheme == ElementTheme.Dark);
             else Box.ClearValue(Panel.BackgroundProperty);

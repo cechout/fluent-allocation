@@ -10,8 +10,8 @@ namespace FluentAllocation.Persistence.Models
     // every class keeps the fields it does not know in Unknown and writes them back, so a file saved by a newer
     // version survives being opened and saved by an older one
     //
-    // format 2 keeps the tables as typed: Ids, capacities and priorities are text; format 1 had them as numbers and
-    // named a priority by the Id of its option
+    // format 2 keeps the tables as typed: Ids, capacities and priorities are text;
+    // format 1 had them as numbers and named a priority by the Id of its option
     public class ProjectFileData
     {
         public const int CurrentFormatVersion = 2;
@@ -27,6 +27,7 @@ namespace FluentAllocation.Persistence.Models
         public Dictionary<string, JsonElement>? Unknown { get; set; }
     }
 
+    // a participant as typed: the attributes by attribute name, the priorities rank by rank
     public class ParticipantData
     {
         public string Id { get; set; } = string.Empty;
@@ -38,6 +39,7 @@ namespace FluentAllocation.Persistence.Models
         public Dictionary<string, JsonElement>? Unknown { get; set; }
     }
 
+    // an option as typed
     public class OptionData
     {
         public string Id { get; set; } = string.Empty;
@@ -48,8 +50,11 @@ namespace FluentAllocation.Persistence.Models
         public Dictionary<string, JsonElement>? Unknown { get; set; }
     }
 
-    // a cell as it was imported: the text it shows, and the typed value when it was not text, so an export writes
-    // a number back as a number and a date as a date
+    // a cell as it was imported:
+    // the text it shows, and the typed value when it was not text, so an export writes a number back as a number
+    // and a date as a date:
+    // the number 12  → { "text": "12", "number": 12 }
+    // the text "Ada" → { "text": "Ada" }
     public class CellData
     {
         public string Text { get; set; } = string.Empty;
@@ -67,6 +72,7 @@ namespace FluentAllocation.Persistence.Models
         public System.TimeSpan? TimeSpan { get; set; }
     }
 
+    // how the project allocates, and what its export is grouped by
     public class SettingsData
     {
         public int PriorityCount { get; set; }

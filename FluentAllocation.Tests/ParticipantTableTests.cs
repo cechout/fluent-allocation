@@ -8,6 +8,8 @@ using static FluentAllocation.Tests.Workbooks;
 
 namespace FluentAllocation.Tests
 {
+    // the table of the Participants step:
+    // its columns and cells from a project, and the problems of a cell the moment it is typed
     public class ParticipantTableTests
     {
         // Ada wants Art then Music, Ben only Music; the options are Art (1) and Music (2)

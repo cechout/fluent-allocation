@@ -8,11 +8,20 @@
     IsTabStop="True"
     UseSystemFocusVisuals="False">
 
+    <!--
+        the data table:
+        the column header, under it the rows, and over the rows the one editor of the current cell
+    -->
     <UserControl.Resources>
-        <!--  first cut: between an item of the choice editor and its detail  -->
+        <!--
+            the one measure the markup sets as it is;
+            the measures the code calculates with are the constants in DataTable.xaml.cs
+        -->
+        <!--  choice editor detail spacing; between the text of a choice and its detail (first cut)  -->
         <x:Double x:Key="ChoiceDetailGap">24</x:Double>
 
-        <!--  group line: before a column that starts a group, through header and rows  -->
+        <!--  one group line: 1 wide, on the left edge of the first column of a group of columns  -->
+        <!--  (one set in the column header and one over the rows, placed by PlaceGroupLines)  -->
         <DataTemplate x:Key="GroupLineTemplate">
             <Rectangle
                 Width="1"
@@ -23,15 +32,14 @@
     </UserControl.Resources>
 
 
-    <!--  editable table:  -->
+    <!--  data table:  -->
     <!--
-        the header, then the rows at their full height, and over the rows one layer with the one editor; the current
-        cell shows in its own fill, and a selected block as its rows ticked
-    -->
-    <!--
-        (the page around it scrolls the rows, so they are only built where the page shows them; header and rows
-        scroll sideways together once the columns are wider than the table; the layer is placed by the row height
-        and the column widths)
+        first row: column header
+        second row: rows, at their full height
+
+        (the current cell shows in its own fill, a block of cells as its rows ticked)
+        (the page around the data table scrolls the rows, so they are only built where the page shows them)
+        (column header and rows scroll sideways together once the columns are wider than the data table)
     -->
     <ScrollViewer
         x:Name="HorizontalScroller"
@@ -49,14 +57,14 @@
                 <RowDefinition Height="Auto" />
             </Grid.RowDefinitions>
 
-            <!--  header: select all box, column titles and group lines  -->
-            <!--  (on the card fill)  -->
+            <!--  column header: select-all-box, column titles, group lines over both  -->
+            <!--  (on the card fill; on no fill where it stands alone over every group, see ShowsRows)  -->
             <Grid x:Name="HeaderRow" Background="{ThemeResource CardBackgroundFillColorDefaultBrush}">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition x:Name="HeaderCheckColumn" />
                     <ColumnDefinition Width="*" />
                 </Grid.ColumnDefinitions>
-                <!--  select all box  -->
+                <!--  select-all-box  -->
                 <CheckBox
                     x:Name="AllCheck"
                     MinWidth="0"
@@ -68,6 +76,7 @@
                     IsTabStop="False" />
 
                 <!--  column titles  -->
+                <!--  (a DataTableColumnHeader per shown column, built by Rebuild)  -->
                 <local:DataTableCellsPanel x:Name="HeaderCells" Grid.Column="1" />
 
                 <!--  group lines  -->
@@ -77,7 +86,11 @@
                     IsHitTestVisible="False" />
             </Grid>
 
-            <!--  rows: the rows, their group lines and the overlay  -->
+            <!--  rows:  -->
+            <!--
+                the rows one under the other, the group lines over them, the editors over both
+                (takes every press on the rows itself: the current cell and the ticked rows, see Body_PointerPressed)
+            -->
             <Grid
                 x:Name="Body"
                 Grid.Row="1"
@@ -87,6 +100,7 @@
                 PointerMoved="Body_PointerMoved"
                 PointerPressed="Body_PointerPressed"
                 PointerReleased="Body_PointerReleased">
+                <!--  the rows, a DataTableRow each  -->
                 <ItemsRepeater
                     x:Name="RowsRepeater"
                     ElementClearing="RowsRepeater_ElementClearing"
@@ -104,7 +118,11 @@
                 <!--  group lines  -->
                 <Grid x:Name="BodyGroupLines" IsHitTestVisible="False" />
 
-                <!--  overlay: the editors  -->
+                <!--  editors: text editor, choice editor, number editor  -->
+                <!--
+                    (one shows at a time, over the current cell)
+                    (placed by the row height and the column widths, see BeginEdit)
+                -->
                 <Canvas x:Name="Overlay">
                     <!--  text editor  -->
                     <TextBox
@@ -115,8 +133,11 @@
                         PreviewKeyDown="Editor_PreviewKeyDown"
                         Visibility="Collapsed" />
 
-                    <!--  choice editor  -->
-                    <!--  (the options and none, nothing else to type; a detail on the right of an item, how full it is)  -->
+                    <!--  choice editor:  -->
+                    <!--
+                        lists "(none)" and the choices of the column, with nothing to type
+                        (a choice may carry a detail at its right: how full an option is)
+                    -->
                     <local:ChoiceComboBox
                         x:Name="ChoiceEditor"
                         MinWidth="0"
@@ -132,6 +153,7 @@
                             </Style>
                         </local:ChoiceComboBox.ItemContainerStyle>
                         <local:ChoiceComboBox.ItemTemplate>
+                            <!--  one choice: its text, its detail in secondary text at the right  -->
                             <DataTemplate x:DataType="table:TableChoice">
                                 <Grid ColumnSpacing="{StaticResource ChoiceDetailGap}">
                                     <Grid.ColumnDefinitions>
@@ -149,7 +171,7 @@
                     </local:ChoiceComboBox>
 
                     <!--  number editor  -->
-                    <!--  (typed, or stepped with its buttons and the arrow keys)  -->
+                    <!--  (a whole number from 0: typed, or stepped with its two buttons and the up and down keys)  -->
                     <NumberBox
                         x:Name="NumberEditor"
                         MinWidth="0"

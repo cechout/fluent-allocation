@@ -4,10 +4,13 @@ using System.Linq;
 namespace FluentAllocation.Models
 {
     // the last run as the project keeps it:
-    // by Id, so it outlives an edit of the data; DataChanged says the participants or the options were edited since,
-    // Seed is the seed the run drew with, LotteryNumbers the drawn order by Id (none for rank by rank)
-    // Pinned holds the options set by hand that the run reserved before it drew, ByHand the options set by hand after
-    // it, each by participant Id and replacing all their options
+    // by Id, so it outlives an edit of the data
+    // - DataChanged: the participants or the options were edited since
+    // - Seed: the seed the run drew with
+    // - LotteryNumbers: the drawn order by Id (none for rank by rank)
+    // - Pinned: the options set by hand that the run reserved before it drew
+    // - ByHand: the options set by hand after it
+    // (Pinned and ByHand each by participant Id and replacing all their options)
     public sealed record ProjectResult(IReadOnlyDictionary<int, IReadOnlyList<int>> Assignments, IReadOnlyList<int> Unallocated, bool DataChanged = false, int? Seed = null, IReadOnlyDictionary<int, int>? LotteryNumbers = null)
     {
         public IReadOnlyDictionary<int, IReadOnlyList<int>> Pinned { get; init; } = new Dictionary<int, IReadOnlyList<int>>();
@@ -30,8 +33,9 @@ namespace FluentAllocation.Models
         public IReadOnlyList<int> Current(int participant) => ByHand.TryGetValue(participant, out IReadOnlyList<int>? hand) ? hand
             : Assignments.TryGetValue(participant, out IReadOnlyList<int>? drawn) ? drawn : [];
 
-        // the options of a participant that were set by hand rather than drawn: all of a pinned one, else those not
-        // among the drawn ones
+        // the options of a participant that were set by hand rather than drawn:
+        // all of a pinned one, else those not among the drawn ones:
+        // drawn 1, then set by hand to 1 and 2 → 2
         public IReadOnlyList<int> SetByHand(int participant)
         {
             IReadOnlyList<int> current = Current(participant);
@@ -70,12 +74,13 @@ namespace FluentAllocation.Models
             return this with { ByHand = hand };
         }
 
-        // the result over the data as it is now, with the options set by hand: a participant or an option the run
-        // did not know gets nothing, one that is gone is left out
+        // the result over the data as it is now, with the options set by hand:
+        // a participant or an option the run did not know gets nothing, one that is gone is left out
         public AllocationResult For(AllocationInput input, int needed) => WithHandOver(Drawn(input), input, needed);
 
         // a run over the same data (the one read back, or the one run again with its seed) with the options set by
-        // hand over it; whoever has fewer options than needed is short
+        // hand over it;
+        // whoever has fewer options than needed is short
         public AllocationResult WithHandOver(AllocationResult run, AllocationInput input, int needed)
         {
             if (ByHand.Count == 0) return run;

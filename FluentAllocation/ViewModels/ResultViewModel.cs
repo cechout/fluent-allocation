@@ -9,54 +9,69 @@ using FluentAllocation.ViewModels.Table;
 
 namespace FluentAllocation.ViewModels
 {
+    // the two views of the Result step, as the view switch has them
     public enum ResultView
     {
         Participants, // where everyone landed
         Options // how every option filled
     }
 
-    // one part of a choice bar: its name, how many places it holds, and its kind, the rank of the wish it was granted
-    // for from 0, or FreeSeat, or NotAllocated for the empty rest
+    // one part of a choice bar: its name, how many places it holds, and its kind
+    //
+    // kind:
+    // - 0 and up: the rank of the wish the places were granted for, from 0
+    // - below 0: one of the constants, e.g. FreeSeat, or NotAllocated for the empty rest
     public sealed record ChoicePart(string Label, int Count, int Kind)
     {
         public const int FreeSeat = -1; // a seat drawn for someone whose wishes were all full
         public const int NotAllocated = -2; // the places nobody got; the empty rest of the bar
         public const int Missing = -3; // seats needed past the seats there are
         public const int Covered = -4; // seats needed that there are seats for
-        public const int ByHand = -5; // an option set by hand that the participant never wished for
+        public const int ByHand = -5; // an option set by hand, wished for or not
     }
 
-    // an option a ticked participant can be moved to, with the seats it has left (below 0 past its capacity)
-
-    // a value tile over the result: its name, the value, and its unit in secondary text
-    // Enough colors the value green or red, null leaves it plain
+    // one of the value tiles: its name, the value, and its unit in secondary text
+    // (Enough colors the value green or red; null leaves it plain)
     public sealed record ResultTile(string Label, string Value, string Unit, bool? Enough = null);
 
-    // why one participant got what they got, for the reasons beside the result: the name, "Id 3 · lottery number 7 ·
-    // 1/1", and one line per wish
+    // one ticked row in the details pane: its name, its meta line and a line per reason box
+    // - a participant: why they got what they got, a line per wish
+    //   meta → "Id 3 · lottery number 7 · 1/1"
+    // - an option: who got it, a line per participant
+    //   meta → "Id 2 · 3/3"
     public sealed record ParticipantReasons(string Name, string Meta, IReadOnlyList<ReasonLine> Lines);
 
-    // the result step:
-    // the value tiles and the choice bar over everything, then the participants or the options in a table to look at;
+    // the view model of the Result step:
     // all of it worked out from the last run over the data as it is now
+    // - value tiles and choice bar: the facts of the run, over everything
+    // - table: the participants or the options, as the view switch says; only looked at, but for the options of a
+    //   participant, which are set by hand there
+    // - details pane: why every ticked participant got what they got, or who got every ticked option
+    // - foot: how the run drew, its seed to copy, the rows with a problem to tick
+    // - notice bar: the data changed after the run
     public partial class ResultViewModel : ObservableObject
     {
-        // === fields ===
+        // === constants and fields ===
 
+        // --- cells of a row ---
         private const int IdCell = 0;
         private const int NameCell = 1;
         private const int AttributeCells = 2; // the attributes follow the name
 
+        // --- the run shown ---
         private int _attributeCount;
         private int _allocatedCell; // the first option cell of a participant row
         private int _slots; // the option cells of a participant row, one per option they need
         private bool _showing; // while the rows are filled, an option cell that changes is no edit
-        private Dictionary<string, int> _optionIds = new(StringComparer.CurrentCultureIgnoreCase);
-        private ProjectResult? _saved;
+        private Dictionary<string, int> _optionIds = new(StringComparer.CurrentCultureIgnoreCase); // the Id of every option by its name
+        private ProjectResult? _saved; // the last run as the project keeps it; null without one
 
+        // --- lead glyph of an option cell and a reason box ---
         public const string PencilGlyph = "\uE70F"; // before an option set by hand
         public const string FreeSeatGlyph = "\uE8FB"; // before an option drawn as a free seat, the glyph of its setting
 
+
+        // === constructor ===
 
         public ResultViewModel()
         {
@@ -70,28 +85,35 @@ namespace FluentAllocation.ViewModels
                 new TableColumn("Filled", 3, 3, startsGroup: true),
                 new TableColumn("Free", 4, 1, isNumber: true)
             });
+
+            // a tick in either table fills the details pane again
             ParticipantTable.TicksChanged += UpdateReasons;
             OptionTable.TicksChanged += UpdateReasons;
         }
 
 
-        // === state ===
+        // === parts of the Result step ===
 
-        // where everyone landed, grouped by an attribute or not
-        public TableModel ParticipantTable { get; }
+        // --- table ---
 
-        // the columns the participants may be grouped by, the attributes
+        public TableModel ParticipantTable { get; } // where everyone landed, grouped by an attribute or not
+
+        // the columns the participants may be grouped by: the attributes and the option columns
         public IEnumerable<TableColumn> GroupColumns => ParticipantTable.Columns.Where(column => column.CellIndex >= AttributeCells && column.CellIndex < AttributeCells + _attributeCount + _slots);
 
-        // an option column of the participants (the export already lists every option on a sheet of its own)
+        // an option column of the participants
+        // (the export already lists every option on a worksheet of its own)
         public bool IsOptionColumn(TableColumn? column) => column != null && column.CellIndex >= _allocatedCell && column.CellIndex < _allocatedCell + _slots;
 
-        // how every option filled, its seats split by the choice they went to
-        public TableModel OptionTable { get; }
+        public TableModel OptionTable { get; } // how every option filled, its seats split by the choice they went to
 
+        // --- result hint and view switch ---
+
+        // the project has a run to show; the result hint stands in its place otherwise
         [ObservableProperty]
         public partial bool HasResult { get; private set; }
 
+        // the view the view switch is on
         [ObservableProperty]
         [NotifyPropertyChangedFor(nameof(IsParticipantView), nameof(IsOptionView))]
         public partial ResultView View { get; set; }
@@ -100,30 +122,44 @@ namespace FluentAllocation.ViewModels
 
         public bool IsOptionView => View == ResultView.Options;
 
+        // the view switch moved: the details pane shows the ticked rows of the table of that view
         partial void OnViewChanged(ResultView value) => UpdateReasons();
 
+
+        // --- value tiles and choice bar ---
 
         [ObservableProperty]
         public partial IReadOnlyList<ResultTile> Tiles { get; private set; } = [];
 
-        // the places granted by the choice they went to, the free seats and the places nobody got, in that order
+        // the parts of the choice bar:
+        // the places granted by the choice they went to, the free seats, those set by hand and the places nobody got,
+        // in that order
         [ObservableProperty]
         public partial IReadOnlyList<ChoicePart> Choices { get; private set; } = [];
 
-        // "10 participants", or "20 places" when everyone needs several
+        // the total of the choice bar:
+        // everyone needs one option       → "10 participants"
+        // everyone needs several, e.g. 2  → "20 places"
         [ObservableProperty]
         public partial string ChoicesTotalText { get; private set; } = string.Empty;
 
-        // how the run drew: "Lottery number, seed 48213"
+        // --- foot: how the run drew ---
+
+        // a lottery that kept its seed → "Lottery number, seed 48213"
+        // rank by rank without a seed  → "Rank by rank"
         [ObservableProperty]
         public partial string RunText { get; private set; } = string.Empty;
+
+        // --- notice bar ---
 
         // the participants or the options were edited after the run
         [ObservableProperty]
         public partial bool DataChanged { get; private set; }
 
-        // the details beside the table, shown or not: the reasons of the ticked participants, or who got the ticked
-        // options
+        // --- details pane ---
+
+        // the details pane, shown or not, as the details-toggle says:
+        // the reasons of the ticked participants, or who got the ticked options
         [ObservableProperty]
         public partial bool ShowsReasons { get; set; } = true;
 
@@ -134,30 +170,34 @@ namespace FluentAllocation.ViewModels
 
         public bool HasNoReasons => Reasons.Count == 0;
 
-        // why there are no reasons although rows are ticked: the run no longer comes back from its seed
+        // why there are no reasons although rows are ticked: the run does not come back from its seed
         [ObservableProperty]
         public partial string ReasonsUnknownText { get; private set; } = string.Empty;
 
-        // what the empty details say
+        // what the empty details pane says
         public string ReasonsHint => IsOptionView ? "Tick options to see who got them."
             : ReasonsUnknownText.Length > 0 ? ReasonsUnknownText : "Tick participants to see why they got what they got.";
 
-        // by Id, for every participant of the run, and who got every option
-        private readonly Dictionary<int, ParticipantReasons> _reasons = [];
-        private readonly Dictionary<int, ParticipantReasons> _takers = [];
+        // the details of every row, by its Id
+        private readonly Dictionary<int, ParticipantReasons> _reasons = []; // why every participant of the run got what they got
+        private readonly Dictionary<int, ParticipantReasons> _takers = []; // who got every option
 
-        // the seed of the run, to copy
+        // --- foot: copy-seed-button ---
+
+        // the seed of the run, to copy; empty without one
         [ObservableProperty]
         [NotifyPropertyChangedFor(nameof(HasSeed))]
         public partial string SeedText { get; private set; } = string.Empty;
 
         public bool HasSeed => SeedText.Length > 0;
 
-        // someone got fewer options than they need
+        // --- foot: select-problems-button ---
+
+        // a row of either table has a problem (see SelectProblems)
         [ObservableProperty]
         public partial bool HasProblems { get; private set; }
 
-        private HashSet<int> _shortIds = [];
+        private HashSet<int> _shortIds = []; // the Ids of the participants with a problem
 
         // ticks the rows with a problem, and only them: the participants who got fewer options than they need or an
         // option set by hand they never wished for, and in the options view the options past their capacity
@@ -167,7 +207,9 @@ namespace FluentAllocation.ViewModels
             else ParticipantTable.SetChecked(ParticipantTable.Rows.Select(row => (row, _shortIds.Contains(IdOf(row)))));
         }
 
-        private HashSet<int> _crowdedIds = [];
+        private HashSet<int> _crowdedIds = []; // the Ids of the options past their capacity
+
+        // --- editor of an option cell ---
 
         // an option cell of a participant changed in its editor: the participant, the place of the option among
         // theirs, and the option, null for none
@@ -180,8 +222,9 @@ namespace FluentAllocation.ViewModels
 
         // === showing ===
 
-        // the last run of the project over its data as it is now; keepView leaves the search, the sort and the
-        // filters of both tables as they are, and the ticks unless a fresh run ticks those left short
+        // shows the last run of the project over its data as it is now; everything empties without a project or a run
+        // - keepView: leaves the search, the sort and the filters of both tables as they are, and the ticks
+        // - freshRun, or no keepView: ticks the participants with a problem instead
         public void Show(Project? project, bool keepView = false, bool freshRun = false)
         {
             ProjectResult? saved = project?.Result;
@@ -241,7 +284,10 @@ namespace FluentAllocation.ViewModels
             SeedText = saved.Seed is int copied ? copied.ToString(CultureInfo.InvariantCulture) : string.Empty;
         }
 
-        // run is the run again with its seed, which tells why; null when it no longer comes out as stored
+        // fills the participants table, and the reasons of every participant for the details pane
+        // - run: the run again with its seed, which tells why; null when it does not come out as stored
+        // - seeded: the run kept its seed
+        // - tickShort: ticks the participants with a problem
         private void ShowParticipants(Project project, AllocationInput input, AllocationResult result, AllocationResult? run, bool seeded, Func<Participant, Option, int> kindOf, bool keepView, bool tickShort)
         {
             IReadOnlyList<string> attributes = project.Data.AttributeNames;
@@ -273,8 +319,8 @@ namespace FluentAllocation.ViewModels
             if (numbered) columns.Add(new TableColumn("Lottery number", choiceCell + 1, 1, isNumber: true, startsGroup: true));
             ParticipantTable.SetColumns(columns);
 
-            // why every participant got what they got, for the reasons beside the table; nothing when the run no
-            // longer comes back from its seed
+            // why every participant got what they got, for the details pane;
+            // nothing when the run does not come back from its seed
             Dictionary<int, Option> optionsById = input.Options.ToDictionary(option => option.Id);
             _reasons.Clear();
             if (run != null)
@@ -315,9 +361,10 @@ namespace FluentAllocation.ViewModels
                 };
                 cells.AddRange(attributes.Select(name => participant.Attributes.TryGetValue(name, out SheetValue? value) ? new TableCell(value.Text, value) : new TableCell(string.Empty)));
 
-                // one cell per option: the pencil and the by hand fill on one set by hand (ticked as a problem where it
-                // was never wished), the glyph of the free seats setting and the free seat fill on one drawn as a free seat, and on the first empty
-                // one the places still missing
+                // one cell per option:
+                // - set by hand: the pencil and the by hand fill (ticked as a problem where it was never wished)
+                // - drawn as a free seat: the glyph of the free seats setting and the free seat fill
+                // - the first empty one: the places still missing
                 for (int slot = 0; slot < slots; slot++)
                 {
                     Option? option = slot < given.Count ? given[slot] : null;
@@ -359,14 +406,15 @@ namespace FluentAllocation.ViewModels
             if (keepView) ParticipantTable.ReplaceRows(rows);
             else ParticipantTable.SetRows(rows);
 
-            // the rows ticked before an edit stay ticked; a fresh result ticks those who got less than they need, so
-            // their reasons show at once
+            // the rows ticked before an edit stay ticked;
+            // a fresh result ticks those who got less than they need, so their reasons show at once
             _shortIds = [.. result.Unallocated.Select(participant => participant.Id).Concat(unwished)];
             if (tickShort) ticked = [.. _shortIds];
             if (ticked.Count > 0) ParticipantTable.SetChecked(ParticipantTable.Rows.Where(row => ticked.Contains(IdOf(row))).Select(row => (row, true)));
             UpdateReasons();
         }
 
+        // fills the options table, and who got every option for the details pane
         private void ShowOptions(AllocationInput input, AllocationResult result, Func<Participant, Option, int> kindOf, bool keepView)
         {
             // the kinds of the seats of every option
@@ -376,8 +424,7 @@ namespace FluentAllocation.ViewModels
                 foreach (Option option in given) seats[option].Add(kindOf(participant, option));
             }
 
-            // every bar as long as its capacity against the largest one, so the bars compare; seats set by hand past
-            // the capacity are a second bar, and a critical fill on what is free
+            // the text of a bar cell, the seats taken against the capacity → "3 / 5"
             string Filled(Option option) => $"{seats[option].Count.ToString(CultureInfo.CurrentCulture)} / {option.Capacity.ToString(CultureInfo.CurrentCulture)}";
             _crowdedIds = [.. input.Options.Where(option => seats[option].Count > Math.Max(0, option.Capacity)).Select(option => option.Id)];
             _options = [.. input.Options.Select(option => (option.Id, option.Name.Text, Math.Max(0, option.Capacity)))];
@@ -413,6 +460,8 @@ namespace FluentAllocation.ViewModels
             int largest = input.Options.Select(option => option.Capacity).DefaultIfEmpty(0).Max();
             string widest = input.Options.Select(Filled).OrderByDescending(text => text.Length).FirstOrDefault() ?? string.Empty;
 
+            // every bar as long as its capacity against the largest one, so the bars compare;
+            // seats set by hand past the capacity are a second bar, and a critical fill on what is free
             IEnumerable<TableRow> rows = input.Options.Select(option =>
             {
                 List<int> kinds = seats[option];
@@ -437,10 +486,10 @@ namespace FluentAllocation.ViewModels
             HasProblems = _shortIds.Count > 0 || _crowdedIds.Count > 0;
         }
 
-        // a name typed or picked in an option cell; an empty cell drops that option, a name that is no option puts
-        // the cell back
-        // every option for the option cell of a participant at a place, with how full it is; one that is full, or that
-        // the participant holds at another place, is listed but cannot be picked, and the option of the cell always can
+        // the list of the choice editor for the option cell of a participant at a place:
+        // every option with how full it is ("3 / 5")
+        // - an option that is full, or that the participant holds at another place: listed, but cannot be picked
+        // - the option of the cell: can always be picked
         private IReadOnlyList<TableChoice> ChoicesOf(int participant, int slot)
         {
             IReadOnlyList<int> held = _saved?.Current(participant) ?? [];
@@ -453,6 +502,8 @@ namespace FluentAllocation.ViewModels
             })];
         }
 
+        // whether a participant who holds held can take option in the cell that has own;
+        // own always, any other only while it has a seat left and the participant does not hold it
         private bool CanTake(int option, int? own, IReadOnlyList<int> held)
         {
             if (option == own) return true;
@@ -460,7 +511,11 @@ namespace FluentAllocation.ViewModels
             return !held.Contains(option) && _taken.GetValueOrDefault(option) < capacity;
         }
 
-        // an option that cannot be taken there puts the one the cell had back
+        // a name typed or picked in an option cell:
+        // - an empty cell: drops that option
+        // - an option that can be taken there: takes it
+        // - a name that is no option, or an option that cannot be taken there: puts the one the cell had back
+        // (no edit while the rows are filled)
         private void CellEdited(int participant, int slot, string text)
         {
             if (_showing) return;
@@ -472,6 +527,7 @@ namespace FluentAllocation.ViewModels
             else OptionEdited?.Invoke(participant, slot, own);
         }
 
+        // fills the value tiles and the choice bar
         private void ShowFacts(AllocationInput input, AllocationResult result, Func<Participant, Option, int> kindOf, int needed, ProjectResult saved)
         {
             List<int> kinds = [.. result.Assignments.SelectMany(pair => pair.Value.Select(option => kindOf(pair.Key, option)))];
@@ -485,9 +541,13 @@ namespace FluentAllocation.ViewModels
 
             Choices = Parts(kinds, wanted - kinds.Count, "Not allocated");
             ChoicesTotalText = needed > 1 ? Count(wanted, "place") : Count(participants, "participant");
-            // counted in participants, but for the seats; the two that split the participants side by side
+
             // the seats left per option, so one filled past its capacity by hand takes none from the others
             int freeSeats = input.Options.Sum(option => Math.Max(0, Math.Max(0, option.Capacity) - result.Assignments.Values.Count(given => given.Contains(option))));
+
+            // the value tiles: counted in participants, but for the seats;
+            // the two that split the participants side by side;
+            // "Changed by hand" only while a participant has an option set by hand
             var tiles = new List<ResultTile>
             {
                 new ResultTile("Fully allocated", Number(complete), $"of {Number(participants)}"),
@@ -503,6 +563,7 @@ namespace FluentAllocation.ViewModels
 
         // === private helpers ===
 
+        // fills the details pane: the details of the ticked rows of the table shown, in its order
         private void UpdateReasons()
         {
             (TableModel table, Dictionary<int, ParticipantReasons> details) = IsOptionView ? (OptionTable, _takers) : (ParticipantTable, _reasons);
@@ -510,10 +571,14 @@ namespace FluentAllocation.ViewModels
             OnPropertyChanged(nameof(ReasonsHint));
         }
 
+        // the Id of a row; -1 where its Id cell holds no number
         private static int IdOf(TableRow row) => int.TryParse(row.Cells[IdCell].Text, NumberStyles.Integer, CultureInfo.CurrentCulture, out int id) ? id : -1;
 
-        // the choices from the first up to the last one granted, then the free seats if any, then the rest under its
-        // own name
+        // the parts of a bar, from the kinds of its places:
+        // 1. the choices from the first up to the last one granted
+        // 2. the free seats, if any
+        // 3. those set by hand, if any
+        // 4. the rest, under its own name
         private static IReadOnlyList<ChoicePart> Parts(List<int> kinds, int rest, string restLabel)
         {
             int last = kinds.Where(kind => kind >= 0).DefaultIfEmpty(0).Max();
@@ -530,6 +595,10 @@ namespace FluentAllocation.ViewModels
             return parts;
         }
 
+        // the word for a kind in the "Choice" column and in a reason box:
+        // 0        → "1st"
+        // FreeSeat → "Free seat"
+        // ByHand   → "By hand"
         public static string ChoiceText(int kind) => kind switch
         {
             ChoicePart.FreeSeat => "Free seat",
@@ -542,6 +611,8 @@ namespace FluentAllocation.ViewModels
 
         private static string Number(int value) => value.ToString(CultureInfo.CurrentCulture);
 
+        // 1 "place"  → "1 place"
+        // 20 "place" → "20 places"
         private static string Count(int count, string one) => count == 1 ? $"1 {one}" : $"{count.ToString(CultureInfo.CurrentCulture)} {one}s";
     }
 }

@@ -6,6 +6,8 @@ using Xunit;
 
 namespace FluentAllocation.Tests
 {
+    // the model behind a data table:
+    // sort, filter, search, the clipboard, ticked rows, groups, the problems to walk and what counts as an edit
     public class TableModelTests
     {
         // Id, Name, Team; rows 10, 2 and 1 in the order of the file

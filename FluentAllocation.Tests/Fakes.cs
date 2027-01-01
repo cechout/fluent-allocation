@@ -26,6 +26,7 @@ namespace FluentAllocation.Tests
         }
     }
 
+    // the recent projects in memory, the most recent first
     public sealed class FakeRecent : IRecentProjects
     {
         private readonly List<RecentProjectData> _items = [];

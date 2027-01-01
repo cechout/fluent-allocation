@@ -20,33 +20,51 @@ using Windows.UI.Core;
 
 namespace FluentAllocation.Controls
 {
-    // an editable table in the look of the lists of the app, built for the participants and options of a project:
-    // rows of text, a check box per row, sort, filter, one editor over the current cell, a selected block to copy,
-    // paste or clear; everything but the drawing lives in its TableModel
+    // the data table:
+    // an editable table in the look of the lists of the app, built for the participants and options of a project
+    // - rows: cells of text, with a check box per row
+    // - column header: sorts, filters, sizes and renames the columns
+    // - editor: one, over the current cell
+    // - block of cells: copied, pasted over or cleared; it shows as its rows ticked
+    //
+    // everything but the drawing lives in its TableModel
     public sealed partial class DataTable : UserControl
     {
-        // === sizes ===
+        // === constants ===
 
-        // a row: a 32 high check box with 2 above and below, the line on top
-        public const double RowHeight = 36;
+        // the measures the code calculates with;
+        // the one measure the markup sets as it is stands in the resources of DataTable.xaml
+
+        // --- rows and columns ---
+        public const double RowHeight = 36; // a row: a 32 high check box with 2 above and below, the line on top
         public const double HeaderHeight = 36;
         public const double CheckColumnWidth = 44; // 12, the 20 wide box, 12
         public const double CheckInset = 12;
         public const double MinColumnWidth = 64;
-        public const double TextInset = 12; // the text of a cell from its left edge, as in the headers
+        public const double TextInset = 12; // the text of a cell from its left edge, as the column titles
         public const double TextSize = 12; // caption
-        // what a header needs beside its title, so a column that fits its content still shows title and arrow; the
-        // menu button takes the place of the arrow while it shows: 4 margin, 1 border and 8 padding before the title,
-        // then 5 of room, 28 menu and 4 margin (first cut)
+
+        // what a column needs beside its column title,
+        // so a column that fits its content still shows its column title and its sort arrow
+        // (the menu-button takes the place of the sort arrow while it shows)
+        //
+        // the sum of (first cut):
+        // - before the column title: margin 4 + border 1 + padding 8 = 13
+        // - after the column title: room 5 + menu-button 28 + margin 4 = 37
         public const double HeaderChrome = 50;
-        // the text of the editor on the line of the cell text; first cut
-        public static readonly Thickness EditorPadding = new(10, 8, 6, 3);
-        public static readonly Thickness ChoicePadding = new(10, 8, 0, 4); // the same for the choice editor; first cut
 
-        private const string NoChoice = "(none)"; // the first item of the choice editor, which empties the cell
+        // --- editors ---
+        public static readonly Thickness EditorPadding = new(10, 8, 6, 3); // puts the text of an editor on the line of the cell text (first cut)
+        public static readonly Thickness ChoicePadding = new(10, 8, 0, 4); // the same for the choice editor (first cut)
 
-        // a block dragged past the edge of the scroll area scrolls on by itself, faster the further out the pointer
-        // is; first cut
+        private const string NoChoice = "(none)"; // the first choice of the choice editor, which empties the cell
+
+        // --- auto scroll ---
+        // a drag past the edge of the scroll area scrolls the rows on by itself, faster the further out the pointer is:
+        // 5 past the edge   → 4 per tick
+        // 50 past the edge  → 20 per tick
+        // 200 past the edge → 60 per tick
+        // (first cut)
         private static readonly TimeSpan AutoScrollInterval = TimeSpan.FromMilliseconds(16);
         private const double AutoScrollMin = 4; // per tick, just past the edge
         private const double AutoScrollMax = 60; // per tick, far out
@@ -57,29 +75,34 @@ namespace FluentAllocation.Controls
 
         private TableModel? _model;
         private TableGroup? _group;
-        private double[] _widths = [];
+        private double[] _widths = []; // the width of each shown column, by its place
         private double[] _fits = []; // the width of each column that fits its content, NaN for a share
         private bool _resizing; // a column edge is dragged; the widths are pixels until it ends
         private bool _showsRows = true;
         private bool _labelsOnly;
         private bool _isStatic;
-        private static readonly TextBlock Measurer = new() { FontSize = TextSize };
-        private readonly HashSet<DataTableRow> _shownRows = [];
+        private static readonly TextBlock Measurer = new() { FontSize = TextSize }; // measures a text at TextSize (see TextWidth)
+        private readonly HashSet<DataTableRow> _shownRows = []; // the rows built right now, by the repeater
 
-        // the current cell and the other corner of the selected block, as places on screen; -1 while there is none
+        // --- current cell and block ---
+        // places in the rows and the shown columns of this table; -1 while there is none
         private int _row = -1;
         private int _column = -1;
-        private int _anchorRow = -1;
+        private int _anchorRow = -1; // the other corner of the block
         private int _anchorColumn = -1;
         private (int Row, int Column)? _kept; // the current cell over the reset of an undo
 
-        // the rows ticked with the pointer, the way File Explorer selects: a press marks its cell and drops the ticks,
-        // a drag ticks the rows passed over, Shift reaches from the anchor row, Ctrl adds or (in a drag) turns over
+        // --- rows ticked with the pointer ---
+        // the way File Explorer selects:
+        // - a plain press: marks its cell and keeps the ticks
+        // - a drag: drops the ticks and ticks the rows passed over
+        // - Shift: ticks from the anchor row to the row pressed, in place of the ticks (with Ctrl: on top of them)
+        // - Ctrl: turns the row pressed over and makes it the anchor row; in a drag, turns the rows passed over
         private bool _selecting; // the pointer is down on the rows
         private bool _rowDrag; // the press ticks rows; it ends with no cell marked
-        private bool _clickClears; // a press on the marked cell takes its mark away, if it stays a click
+        private bool _clickClears; // a press on the current cell takes its mark away, if it stays a click
         private bool _freshDrag; // a plain press keeps the ticks; only once it drags over rows does it tick them fresh
-        private int _pressRow = -1;
+        private int _pressRow = -1; // the cell of the press; a move inside it is no drag
         private int _pressColumn = -1;
         private int _dragFrom = -1; // the row the ticked block reaches from
         private int _dragTop = -1; // the block ticked last, so a move only touches what changed
@@ -88,12 +111,12 @@ namespace FluentAllocation.Controls
         private HashSet<TableRow> _dragBefore = []; // the ticks before the press
         private TableRow? _rowAnchor; // where a Shift click reaches from
         private Point _dragPoint; // the pointer while it drags, in the scroll area around the rows
-        private ScrollViewer? _scroller; // the scroll area around the rows, found on the first drag
-        private Microsoft.UI.Dispatching.DispatcherQueueTimer? _autoScroll;
+        private ScrollViewer? _scroller; // the scroll area around the rows, found when it is first needed
+        private Microsoft.UI.Dispatching.DispatcherQueueTimer? _autoScroll; // runs while a drag is past the edge of the scroll area
         private int _blockTop = -1; // the rows the block ticked last, so a move only touches what changed
         private int _blockBottom = -1;
-        private bool _editing;
-        private TableCell? _editedCell;
+        private bool _editing; // an editor is open over the current cell
+        private TableCell? _editedCell; // the cell the open editor writes to
         private HashSet<TableRow>? _ticksBefore; // the rows ticked before a block began; the block ticks its rows on top
         private UIElement? _root; // the content of the window, which reports every press
 
@@ -119,11 +142,10 @@ namespace FluentAllocation.Controls
         }
 
 
-
         // === kind ===
 
-        // false for the header over every group of a table: the column titles alone, on no fill, where the columns
-        // are sorted, filtered and sized for all the tables of the model
+        // false for the column header under a top bar:
+        // the column titles alone, on no fill, where the columns are sorted, filtered and sized for every table of the model
         public bool ShowsRows
         {
             get => _showsRows;
@@ -137,23 +159,25 @@ namespace FluentAllocation.Controls
             }
         }
 
-        // true for a table under such a header: its column titles are labels, with no buttons, menus or edges
+        // true for a table under that column header:
+        // its column titles are labels, with no sort-button, no menu-button and no resize grip
         public bool LabelsOnly
         {
             get => _labelsOnly;
             set
             {
                 _labelsOnly = value;
-                AllCheck.Opacity = value ? 0 : 1; // keeps its room, so the titles stay where the header has them
+                AllCheck.Opacity = value ? 0 : 1; // keeps its room, so the column titles stay where the column header has them
                 AllCheck.IsHitTestVisible = !value;
                 AutomationProperties.SetAccessibilityView(AllCheck, value ? Microsoft.UI.Xaml.Automation.Peers.AccessibilityView.Raw : Microsoft.UI.Xaml.Automation.Peers.AccessibilityView.Content);
                 Rebuild();
             }
         }
 
-        // true for a table that is only shown (an example on the "How the Allocation Works" page): no check
-        // column and its titles labels; its cells still hover and one is marked, but no row is ticked and nothing
-        // is typed
+        // true for a table that is only shown (an example on the "How the Allocation Works" page):
+        // - no check column, and its column titles are labels
+        // - its cells still hover, and one can be the current cell
+        // - no row is ticked and nothing is typed
         public bool IsStatic
         {
             get => _isStatic;
@@ -201,13 +225,15 @@ namespace FluentAllocation.Controls
             }
         }
 
-        // the rows of one group; the table then shows only them, and its places count from the start of the group
+        // the rows of one group:
+        // the table shows only them, and its places count from the start of the group
         public TableGroup? Group
         {
             get => _group;
             set
             {
-                // the next rows of the same group, after a sort or an edit, keep the headers as they are
+                // the same group with its next rows, after a sort or an edit: only the rows are shown again,
+                // the column titles stay as they are
                 bool same = _group != null && value != null && _group.Key == value.Key;
                 _group = value;
                 if (same) ShowRows();
@@ -226,7 +252,7 @@ namespace FluentAllocation.Controls
         // whether a place in the visible rows of the model is one of the rows of this table
         public bool Holds(int row) => _model != null && row >= Base && row < Base + RowCount;
 
-        private int Base => _group?.Start ?? 0;
+        private int Base => _group?.Start ?? 0; // where the rows of this table start in the visible rows of the model
 
         private int RowCount => _group?.Rows.Count ?? _model?.VisibleRows.Count ?? 0;
 
@@ -234,13 +260,18 @@ namespace FluentAllocation.Controls
 
         private TableCell CellAt(int row, int column) => _model!.CellAt(Base + row, column);
 
+        // a block of this table as places in the visible rows of the model
         private TableRange Shifted(TableRange range) => new(range.Top + Base, range.Left, range.Bottom + Base, range.Right);
 
-        private TableRange Range => TableRange.Between(_anchorRow, _anchorColumn, _row, _column);
+        private TableRange Range => TableRange.Between(_anchorRow, _anchorColumn, _row, _column); // the block between the anchor and the current cell
 
         private bool HasCurrent => _model != null && _row >= 0 && _row < RowCount && _column >= 0 && _column < _model.VisibleColumns.Count;
 
-        // builds the headers anew and has every row build its cells again; for a new model, group or columns
+
+        // === building ===
+
+        // builds the column titles anew and has every row build its cells again
+        // (for a new model, another group or other columns)
         private void Rebuild()
         {
             CancelEdit();
@@ -256,6 +287,7 @@ namespace FluentAllocation.Controls
             UpdateWidths();
         }
 
+        // hands the rows to the repeater again; an open edit, the current cell and the block go
         private void ShowRows()
         {
             CancelEdit();
@@ -266,10 +298,13 @@ namespace FluentAllocation.Controls
             UpdateOverlay();
         }
 
+        // the visible rows of the model changed:
+        // - a refresh: other rows stand on the same places, so the current cell goes
+        // - rows put back by an undo: they stand where they were, so the current cell comes back once they are all there
+        //   (see Model_RowsReplaced)
+        // - a row added or removed: the current cell stays, or moves up to the last row where its row is gone
         private void VisibleRows_CollectionChanged(object? sender, NotifyCollectionChangedEventArgs e)
         {
-            // a refresh puts other rows on the same places, so the current cell goes; rows put back by an undo sit
-            // where they were, so it comes back once they are all there
             if (e.Action == NotifyCollectionChangedAction.Reset)
             {
                 Refit();
@@ -284,6 +319,7 @@ namespace FluentAllocation.Controls
             UpdateOverlay();
         }
 
+        // every row of an undo is back: the current cell kept over the reset returns to its place
         private void Model_RowsReplaced()
         {
             if (_kept is not (int row, int column)) return;
@@ -291,12 +327,14 @@ namespace FluentAllocation.Controls
             MoveTo(row, column);
         }
 
+        // the ticks of the model changed: the select-all-box follows
         private void Model_PropertyChanged(object? sender, PropertyChangedEventArgs e)
         {
             if (e.PropertyName == nameof(TableModel.AllChecked)) UpdateAllCheck();
         }
 
-        // the box over the check column: ticked when every row of this table is, empty when none is, null between
+        // select-all-box:
+        // ticked when every row of this table is, empty when none is, half ticked between
         private void UpdateAllCheck()
         {
             if (_group == null)
@@ -308,6 +346,7 @@ namespace FluentAllocation.Controls
             AllCheck.IsChecked = ticked == 0 ? false : ticked == _group.Rows.Count ? true : null;
         }
 
+        // the repeater built or recycled a row: it shows the row of its place, and the mark where it holds the current cell
         private void RowsRepeater_ElementPrepared(ItemsRepeater sender, ItemsRepeaterElementPreparedEventArgs args)
         {
             if (args.Element is not DataTableRow row || _model == null) return;
@@ -316,12 +355,14 @@ namespace FluentAllocation.Controls
             _shownRows.Add(row);
         }
 
+        // shows every built row again, after the number alignment setting changed
         private void ShowAgain()
         {
             if (_model == null) return;
             foreach (DataTableRow row in _shownRows) row.Reshow(this, _model.VisibleColumns);
         }
 
+        // the repeater took a row back: it lets go of its row
         private void RowsRepeater_ElementClearing(ItemsRepeater sender, ItemsRepeaterElementClearingEventArgs args)
         {
             if (args.Element is not DataTableRow row) return;
@@ -334,6 +375,7 @@ namespace FluentAllocation.Controls
 
         public double ColumnWidth(int index) => index >= 0 && index < _widths.Length ? _widths[index] : 0;
 
+        // the left edge of a shown column, after the check column and the columns before it
         private double ColumnLeft(int index)
         {
             double x = CheckWidth;
@@ -341,8 +383,11 @@ namespace FluentAllocation.Controls
             return x;
         }
 
-        // a drag on the edge between a column and the next moves width from one to the other in pixels, so only that
-        // edge moves while the pointer is down; the shares are worked out once the drag ends
+        // resize grip, dragged:
+        // moves width from a column to the next or back, in pixels, so only the edge between them moves while the
+        // pointer is down;
+        // neither of the two gets narrower than MinColumnWidth
+        // (the shares are worked out once the drag ends, see EndResize)
         public void ResizeColumn(int index, double width)
         {
             if (!CanResize(index) || index >= _widths.Length - 1) return;
@@ -364,8 +409,11 @@ namespace FluentAllocation.Controls
             ApplyWidths();
         }
 
-        // every column that takes a share takes the one it has on screen, on the scale of the weights it had, so they
-        // all keep growing and shrinking with the window; set at once for every table of the model
+        // resize grip, let go:
+        // every column that takes a share takes the one it has on screen, on the scale of the weights it had,
+        // so every column keeps growing and shrinking with the window:
+        // weights 1 and 1, dragged to 300 and 100 wide → weights 1.5 and 0.5
+        // (set at once for every table of the model)
         public void EndResize()
         {
             if (!_resizing || _model == null) return;
@@ -383,8 +431,11 @@ namespace FluentAllocation.Controls
             _model != null && index + 1 < _model.VisibleColumns.Count
             && !_model.VisibleColumns[index].FitsContent && !_model.VisibleColumns[index + 1].FitsContent;
 
-        // a column that fits its content gets its width, the others share the rest by their weight, never below the
-        // floor; once the floors do not fit the table scrolls sideways
+        // works out the width of every shown column:
+        // - a column that fits its content gets the width of its content
+        // - the others share the rest by their weight, none below MinColumnWidth
+        // 400 wide after the check column, a column that fits at 60, weights 1 and 3 → 60, 85, 255
+        // (once the floors do not fit, the table scrolls sideways)
         private void UpdateWidths()
         {
             if (_resizing) return;
@@ -398,7 +449,8 @@ namespace FluentAllocation.Controls
                 : Math.Max(MinColumnWidth, weights > 0 ? shared * column.Weight / weights : MinColumnWidth))];
 
             // whole pixels by rounding the edges, not each width, so every edge lands where its shares put it and a
-            // drag that ends leaves the edges it did not touch where they were
+            // drag that ends leaves the edges it did not touch where they were:
+            // 33.4, 33.4, 33.4 → 33, 34, 33
             _widths = new double[exact.Length];
             double edge = 0, placed = 0;
             for (int index = 0; index < exact.Length; index++)
@@ -416,6 +468,7 @@ namespace FluentAllocation.Controls
             ApplyWidths();
         }
 
+        // lays the column header, the group lines and every built row out at the widths
         private void ApplyWidths()
         {
             IReadOnlyList<TableColumn> columns = _model?.VisibleColumns ?? [];
@@ -441,8 +494,11 @@ namespace FluentAllocation.Controls
             }
         }
 
-        // the title with its chrome, or the widest text of every row (filtered or not, so the width holds still) with
-        // its inset on both sides; NaN for a column that takes a share
+        // the width of a column that fits its content, whichever needs more:
+        // - its column title with HeaderChrome
+        // - the widest text of every row, filtered or not (so the width holds still), with TextInset on both sides
+        //   (measured on the texts with the most characters, 50 of them at most)
+        // NaN for a column that takes a share
         private double FitWidth(TableColumn column, int index)
         {
             if (!column.FitsContent || _model == null) return double.NaN;
@@ -460,8 +516,9 @@ namespace FluentAllocation.Controls
             return Measurer.DesiredSize.Width;
         }
 
-        // a line on the left edge of every shown column that starts a group, or follows a hidden one that did; the
-        // first column left out
+        // group lines:
+        // one on the left edge of every shown column that starts a group, or follows a hidden one that did;
+        // none before the first column
         private void PlaceGroupLines(IReadOnlyList<TableColumn> columns)
         {
             List<double> lefts = [.. Enumerable.Range(1, Math.Max(0, columns.Count - 1))
@@ -477,9 +534,13 @@ namespace FluentAllocation.Controls
         }
 
 
-        // === pointer ===
+        // === lifecycle ===
 
-        // a press anywhere in the window outside the rows ends the edit, as Enter does, and takes the mark away;
+        // the table came into the window:
+        // it follows the number alignment setting and every press in the window
+        //
+        // a press anywhere in the window outside the rows ends the edit, as Enter does, and takes the mark away
+        // (see Root_PointerPressed);
         // presses inside popups (the list of the choice editor) never reach the window content
         private void DataTable_Loaded(object sender, RoutedEventArgs e)
         {
@@ -490,9 +551,13 @@ namespace FluentAllocation.Controls
 
             if (_root != null || XamlRoot?.Content is not UIElement root) return;
             _root = root;
+
+            // registered with handledEventsToo:
+            // a button or a box marks the press on it handled, so the table would never see that press otherwise
             _root.AddHandler(PointerPressedEvent, new PointerEventHandler(Root_PointerPressed), handledEventsToo: true);
         }
 
+        // the table left the window: a drag ends, and the setting and the window are let go
         private void DataTable_Unloaded(object sender, RoutedEventArgs e)
         {
             StopDrag();
@@ -501,8 +566,12 @@ namespace FluentAllocation.Controls
             _root = null;
         }
 
-        // a press beside the rows takes the mark away and keeps the ticks; only the box over the check column drops
-        // them all at once
+
+        // === pointer ===
+
+        // a press anywhere in the window:
+        // beside the rows it takes the text of an open editor and takes the mark away, and keeps the ticks
+        // (only the select-all-box drops every tick at once)
         private void Root_PointerPressed(object sender, PointerRoutedEventArgs e)
         {
             if (!IsPrimaryPress(e)) return;
@@ -535,7 +604,9 @@ namespace FluentAllocation.Controls
         private bool IsPrimaryPress(PointerRoutedEventArgs e) =>
             e.Pointer.PointerDeviceType != Microsoft.UI.Input.PointerDeviceType.Mouse || e.GetCurrentPoint(this).Properties.IsLeftButtonPressed;
 
-        // the cell under a point of the rows; column -1 is the check column, row past the end means no row
+        // the cell under a point of the rows
+        // - column -1: the check column
+        // - a row past the last one: no row
         private (int Row, int Column) HitTest(Point point)
         {
             int row = (int)Math.Floor(point.Y / RowHeight);
@@ -549,6 +620,11 @@ namespace FluentAllocation.Controls
             return (row, _widths.Length - 1);
         }
 
+        // a press on the rows, after the text of an open editor is taken:
+        // - on the check column: ticks the row, as its check box does
+        // - with Shift or Ctrl: ticks rows and marks no cell
+        // - plain: marks the cell and keeps the ticks, until it becomes a drag
+        // (a table that is only shown marks the cell, or takes the mark off it again)
         private void Body_PointerPressed(object sender, PointerRoutedEventArgs e)
         {
             if (_model == null || !IsPrimaryPress(e)) return;
@@ -605,7 +681,9 @@ namespace FluentAllocation.Controls
             _freshDrag = true;
         }
 
-        // the box of a row ticks it alone and makes it the anchor; with Shift it ticks from the anchor, as a click does
+        // the check box of a row was clicked:
+        // ticks or clears that row alone and makes it the anchor row;
+        // with Shift it ticks from the anchor row to that row, as a click on a cell does
         public void BoxClicked(TableRow row, bool value)
         {
             if (_model == null) return;
@@ -623,6 +701,8 @@ namespace FluentAllocation.Controls
             _rowAnchor = row;
         }
 
+        // starts a block of ticked rows that reaches from a row, on top of the ticks there are;
+        // inverts: the rows of the block change their tick
         private void BeginRowDrag(int from, bool inverts)
         {
             _rowDrag = true;
@@ -634,7 +714,8 @@ namespace FluentAllocation.Controls
         }
 
         // ticks the block from the row the drag reaches from to this one, on top of the ticks before it or turning
-        // them over; only the rows the block covers now or covered before are looked at, and the counts follow once
+        // them over
+        // (only the rows the block covers now or covered before are looked at, and the counts follow once)
         private void TickRows(int to)
         {
             if (_model == null || _dragFrom < 0) return;
@@ -655,6 +736,7 @@ namespace FluentAllocation.Controls
             if (ticks.Count > 0) _model.SetChecked(ticks);
         }
 
+        // clears the tick of every row of the model, shown or not; the counts follow once
         private void ClearTicks()
         {
             if (_model == null) return;
@@ -673,7 +755,8 @@ namespace FluentAllocation.Controls
 
         private int IndexOf(TableRow row) => _group != null ? _group.Rows.IndexOf(row) : _model?.VisibleRows.IndexOf(row) ?? -1;
 
-        // the block follows the pointer; past the edge of the scroll area the rows scroll on under it
+        // the pointer moved while it is down on the rows:
+        // the block of ticked rows follows it; past the edge of the scroll area the rows scroll on under it
         private void Body_PointerMoved(object sender, PointerRoutedEventArgs e)
         {
             if (!_selecting || _model == null || _isStatic) return;
@@ -686,7 +769,9 @@ namespace FluentAllocation.Controls
             DragTo(e.GetCurrentPoint(Body).Position);
         }
 
-        // whatever ticked rows leaves no cell marked; a plain click keeps its cell, or takes the mark off it again
+        // the pointer was let go on the rows:
+        // whatever ticked rows leaves no cell marked;
+        // a plain click keeps its cell marked, or takes the mark off it again
         private void Body_PointerReleased(object sender, PointerRoutedEventArgs e)
         {
             ReleaseRows(e.GetCurrentPoint(Body).Position);
@@ -697,12 +782,16 @@ namespace FluentAllocation.Controls
             if (clear) ClearCurrent();
         }
 
+        // a lost pointer capture: the drag ends where it is
         private void Body_PointerCaptureLost(object sender, PointerRoutedEventArgs e)
         {
             StopDrag();
             ReleaseRows(e.GetCurrentPoint(Body).Position);
         }
 
+        // takes the drag to a point of the rows:
+        // a plain press becomes a drag once the pointer leaves its cell; the mark goes, and so do the ticks,
+        // and the rows passed over are ticked
         private void DragTo(Point point)
         {
             if (RowCount == 0) return;
@@ -730,6 +819,7 @@ namespace FluentAllocation.Controls
             _autoScroll?.Stop();
         }
 
+        // the scroll area around the rows: the nearest ScrollViewer above them that scrolls up and down
         private ScrollViewer? FindScroller()
         {
             for (DependencyObject? element = VisualTreeHelper.GetParent(Body); element != null; element = VisualTreeHelper.GetParent(element))
@@ -772,7 +862,8 @@ namespace FluentAllocation.Controls
             _scroller.ChangeView(null, _scroller.VerticalOffset + step, null, disableAnimation: true);
         }
 
-        // the cells missed every enter and exit while the pointer was captured; only the cell under it hovers now
+        // tells every built row the press is over and which cell is under the pointer;
+        // the cells missed every enter and exit while the pointer was captured, so only the cell under it hovers
         private void ReleaseRows(Point point)
         {
             (int row, int column) = HitTest(point);
@@ -781,6 +872,7 @@ namespace FluentAllocation.Controls
             foreach (DataTableRow shown in _shownRows) shown.Release(shown.Shows(hovered) ? column : -1);
         }
 
+        // a double click on a cell: opens its editor
         private void Body_DoubleTapped(object sender, DoubleTappedRoutedEventArgs e)
         {
             if (_model == null || _isStatic) return;
@@ -794,7 +886,8 @@ namespace FluentAllocation.Controls
             e.Handled = true;
         }
 
-        // some ticked go to none, none to all, all to none
+        // select-all-box:
+        // a click takes some ticked rows to none, none to all, all to none
         private void AllCheck_Click(object sender, RoutedEventArgs e)
         {
             if (_model == null) return;
@@ -811,6 +904,15 @@ namespace FluentAllocation.Controls
 
         // === keyboard ===
 
+        // a key on the table while no editor is open:
+        // - up, down, left, right, Page Up, Page Down, Home, End: move the current cell; with Shift the block grows
+        //   (Ctrl+up, down, left, right: to the first or last row or column)
+        // - Tab and Enter: move on, with Shift back
+        // - F2: opens the editor
+        // - Escape: the block shrinks to the current cell
+        // - Delete and Backspace: clear the block
+        // - Space: ticks or clears the rows of the block
+        // - Ctrl+A, Ctrl+C, Ctrl+X, Ctrl+V: every cell, copy, cut, paste
         protected override void OnKeyDown(KeyRoutedEventArgs e)
         {
             base.OnKeyDown(e);
@@ -862,7 +964,8 @@ namespace FluentAllocation.Controls
             }
         }
 
-        // typing on a cell replaces its text, the way a spreadsheet does
+        // a character typed on the current cell:
+        // opens its editor with that character in place of the text of the cell, the way a spreadsheet does
         private void DataTable_CharacterReceived(UIElement sender, CharacterReceivedRoutedEventArgs args)
         {
             if (_editing || _isStatic || !HasCurrent || !CanEdit(_model!.VisibleColumns[_column]) || char.IsControl(args.Character) || args.Character == ' ' || IsDown(VirtualKey.Control)) return;
@@ -879,6 +982,7 @@ namespace FluentAllocation.Controls
             MoveTo(place / columns, place % columns);
         }
 
+        // Space: the rows of the block take the tick the row of the current cell does not have
         private void ToggleChecks()
         {
             if (_model == null) return;
@@ -940,6 +1044,7 @@ namespace FluentAllocation.Controls
             if (ticks.Count > 0) _model.SetChecked(ticks);
         }
 
+        // the rows from top to bottom; none for a top of -1
         private static IEnumerable<int> Covered(int top, int bottom) => top < 0 ? [] : Enumerable.Range(top, bottom - top + 1);
 
         private void SelectBlock(int anchorRow, int anchorColumn, int row, int column)
@@ -976,9 +1081,9 @@ namespace FluentAllocation.Controls
             BeginEdit(null);
         }
 
+        // shows the current cell in its fill on the built rows; no cell is marked while an editor is open over it
         private void UpdateOverlay()
         {
-            // the current cell in its fill, hidden under the editor while it is open
             TableRow? marked = HasCurrent && !_editing ? RowAt(_row) : null;
             foreach (DataTableRow shown in _shownRows) shown.Mark(shown.Shows(marked) ? _column : -1);
         }
@@ -996,6 +1101,10 @@ namespace FluentAllocation.Controls
         // the rows Page Up and Page Down move by: what the window shows of the table, give or take
         private int PageRows => Math.Max(1, (int)((XamlRoot?.Size.Height ?? 400) / RowHeight) - 4);
 
+
+        // === editing ===
+
+        // puts an editor at a place over the rows
         private static void Place(FrameworkElement element, double left, double top, double width, double height)
         {
             Canvas.SetLeft(element, left);
@@ -1005,9 +1114,9 @@ namespace FluentAllocation.Controls
         }
 
         // --- workaround: blurred drop down of a combo box on a part pixel ---
-        // a cell can start between two device pixels (whole layout units at 150 percent, a scrolled sheet), and the
-        // drop down of a combo box takes that offset over: its items draw blurred and clipped by a pixel; the editor
-        // is moved onto whole device pixels before it opens
+        // problem: a cell can start between two device pixels (whole layout units at 150 percent, a scrolled table),
+        // and the drop down of a combo box takes that offset over: its choices draw blurred and clipped by a pixel
+        // fix: the editor is moved onto whole device pixels before it opens
         private void SnapToPixels(FrameworkElement editor)
         {
             if (XamlRoot?.Content is not UIElement root) return;
@@ -1021,11 +1130,9 @@ namespace FluentAllocation.Controls
             editor.UpdateLayout();
         }
 
-
-        // === editing ===
-
-        // one editor over the current cell: a text box, or for a column with choices a box that suggests them;
-        // typed starts it with that text instead of the text of the cell
+        // opens the editor over the current cell:
+        // the choice editor in a choice column, the number editor in a number column, the text editor in any other;
+        // typed starts it with that text in place of the text of the cell
         private void BeginEdit(string? typed)
         {
             if (!HasCurrent || _model == null || !CanEdit(_model.VisibleColumns[_column])) return;
@@ -1058,8 +1165,8 @@ namespace FluentAllocation.Controls
                 ChoiceEditor.ItemsSource = items;
                 ChoiceEditor.SelectedIndex = ChoiceIndex(items, typed, _editedCell.Text);
                 ChoiceEditor.PlaceholderText = ChoiceEditor.SelectedIndex < 0 ? _editedCell.Text : string.Empty;
-                // only its list shows: every close takes the pick, so the box itself is never needed, and drawn it
-                // flashed over the cell with the old text for a frame as the list closed
+                // only its list shows: every close takes the pick, so the box itself is never needed;
+                // drawn, it flashes over the cell with the text before the pick for a frame as the list closes
                 ChoiceEditor.Opacity = 0;
                 ChoiceEditor.Focus(FocusState.Programmatic);
                 ChoiceEditor.IsDropDownOpen = true;
@@ -1079,8 +1186,11 @@ namespace FluentAllocation.Controls
         // a typed column of an editable table, or a column edited in a table otherwise only looked at
         private bool CanEdit(TableColumn column) => _model != null && !column.IsReadOnly && (!_model.IsReadOnly || column.IsEditable);
 
-        // the item to start on: the first option that can be picked and begins with the typed letter, else the option of
-        // the cell, none for an empty cell, and no item for a text that names no option
+        // the choice the list starts on, the first that holds:
+        // 1. the first choice that can be picked and begins with the typed letter
+        // 2. "(none)" for an empty cell
+        // 3. the choice the cell names
+        // -1 for a text that names no choice
         private static int ChoiceIndex(List<TableChoice> items, string? typed, string current)
         {
             if (typed != null)
@@ -1092,7 +1202,9 @@ namespace FluentAllocation.Controls
             return items.FindIndex(1, item => string.Equals(item.Text, current.Trim(), StringComparison.CurrentCultureIgnoreCase));
         }
 
+        // closes the open editor and takes what it holds as the text of its cell;
         // a choice editor with nothing picked keeps the text of the cell
+        // (refocus false leaves the focus where it is)
         private void CommitEdit(bool refocus = true)
         {
             if (!_editing) return;
@@ -1106,6 +1218,7 @@ namespace FluentAllocation.Controls
             _editedCell = null;
         }
 
+        // closes the open editor and keeps the text of its cell
         private void CancelEdit()
         {
             if (!_editing) return;
@@ -1113,6 +1226,7 @@ namespace FluentAllocation.Controls
             _editedCell = null;
         }
 
+        // hides every editor and shows the current cell again; the focus goes back to the table unless refocus is false
         private void EndEdit(bool refocus = true)
         {
             _editing = false;
@@ -1124,7 +1238,11 @@ namespace FluentAllocation.Controls
             UpdateOverlay();
         }
 
-        // an open list of the choice editor takes its own keys; it commits when it closes
+        // a key in an editor:
+        // - Enter: takes its text and moves to the row below, with Shift above
+        // - Tab: takes its text and moves to the next cell, with Shift the one before
+        // - Escape: keeps the text of the cell
+        // (an open list of the choice editor takes its own keys; it commits when it closes)
         private void Editor_PreviewKeyDown(object sender, KeyRoutedEventArgs e)
         {
             if (ReferenceEquals(sender, ChoiceEditor) && ChoiceEditor.IsDropDownOpen) return;
@@ -1148,8 +1266,8 @@ namespace FluentAllocation.Controls
             }
         }
 
-        // focus that leaves the editor for somewhere else keeps what was typed; its own list and its own buttons are
-        // not somewhere else
+        // the focus left an editor:
+        // for somewhere else, what was typed is taken; its own list and its own buttons are not somewhere else
         private void Editor_LostFocus(object sender, RoutedEventArgs e)
         {
             if (!_editing || ChoiceEditor.IsDropDownOpen) return;
@@ -1157,15 +1275,19 @@ namespace FluentAllocation.Controls
             CommitEdit();
         }
 
+        // choice editor, its list closed:
         // a pick, a click outside or Esc closes the list; what is picked then is taken
         private void ChoiceEditor_DropDownClosed(object? sender, object e)
         {
             if (_editing) CommitEdit();
         }
 
-        // a pick in the open list is taken at once, so the box does not stay over the cell, its old and new text
-        // crossing, for as long as the list takes to close (a quarter second, seen in a frame run); the box changes
-        // its selection only when a pick is committed, a click or Enter, never while the arrows walk the list
+        // choice editor, a pick in its open list:
+        // the pick is taken at once, so the box does not stay over the cell for as long as the list takes to close,
+        // the text before the pick and the one after it crossing (a quarter second, seen in a frame run);
+        //
+        // the box changes its selection only when a pick is committed, by a click or Enter,
+        // never while the up and down keys walk the list
         private void ChoiceEditor_SelectionChanged(object sender, SelectionChangedEventArgs e)
         {
             if (_editing && ChoiceEditor.IsDropDownOpen) CommitEdit();
@@ -1182,10 +1304,9 @@ namespace FluentAllocation.Controls
 
         // --- workaround: NumberBox has no way to drop the clear button of its text box ---
         // problem: the delete button of the inner TextBox is shown by its visual states, which override a Visibility
-        // set from code, and it took the room of the number in a narrow cell (checked in a run)
+        // set from code, and it takes the room of the number in a narrow cell (checked in a run)
         // fix: cap its width at 0 (Width, MinWidth and MaxWidth; the states only touch Visibility), once its template
         // exists, which for a box just shown is after its first layout
-
         private void HideDeleteButton(TextBox box)
         {
             box.ApplyTemplate();
@@ -1211,6 +1332,7 @@ namespace FluentAllocation.Controls
             }
         }
 
+        // the first element of that name under parent; null without one
         private static DependencyObject? FindNamed(DependencyObject parent, string name)
         {
             for (int index = 0; index < VisualTreeHelper.GetChildrenCount(parent); index++)
@@ -1222,6 +1344,7 @@ namespace FluentAllocation.Controls
             return null;
         }
 
+        // the first TextBox under parent; null without one
         private static TextBox? FindTextBox(DependencyObject parent)
         {
             for (int index = 0; index < VisualTreeHelper.GetChildrenCount(parent); index++)
@@ -1233,8 +1356,10 @@ namespace FluentAllocation.Controls
             return null;
         }
 
+
         // === clipboard ===
 
+        // copies the block as text, see TableModel.Copy
         private void Copy()
         {
             if (_model == null) return;
@@ -1258,20 +1383,25 @@ namespace FluentAllocation.Controls
         }
 
 
-        // === column menu ===
+        // === sorting ===
 
+        // sort-button:
+        // a click sorts by its column: ascending, then descending, then not at all
         public void SortFromHeader(TableColumn column)
         {
             CommitEdit();
             _model?.CycleSort(column);
         }
 
+        // the column the rows are sorted by and its direction, for RestoreSort; no column while they are not sorted
         public (TableColumn? Column, TableSortDirection Direction) SortState()
         {
             TableColumn? sorted = _model?.Columns.FirstOrDefault(column => column.SortDirection != TableSortDirection.None);
             return (sorted, sorted?.SortDirection ?? TableSortDirection.None);
         }
 
+        // puts the sort back as SortState gave it; no sort where it gave no column
+        // (a double click on a column title sorts twice before it renames)
         public void RestoreSort((TableColumn? Column, TableSortDirection Direction) state)
         {
             if (_model == null) return;
@@ -1287,7 +1417,8 @@ namespace FluentAllocation.Controls
         // the reason the name cannot be taken, or null once the column has it
         public string? RenameColumn(TableColumn column, string name) => _model?.Rename?.Invoke(column, name);
 
-        // opens the title of a column for renaming, once its header is there
+        // rename box:
+        // opens over the column title of a column, once that column title is loaded
         public void BeginRename(TableColumn column)
         {
             CommitEdit();
@@ -1296,10 +1427,15 @@ namespace FluentAllocation.Controls
             else DispatcherQueue.TryEnqueue(found.BeginRename);
         }
 
-        // the focus back on the table after the title of a column was renamed
+        // the focus back on the table after the rename box closed
         public void FocusTable() => Focus(FocusState.Programmatic);
 
-        // opens the column menu: sort, filter and hide, from the button at the right of a header;
+
+        // === column menu ===
+
+        // menu-button:
+        // opens the menu of its column under it: sort, filter, hide, and rename and remove where the column has them
+        //
         // constrained to the window, since a menu in a popup window of its own shows the busy cursor until the pointer
         // moves
         public MenuFlyout? ShowColumnMenu(TableColumn column, FrameworkElement button, FrameworkElement header)
@@ -1325,6 +1461,8 @@ namespace FluentAllocation.Controls
             return menu;
         }
 
+        // column filter:
+        // opens in a flyout under the column title; its OK sets the filter of the column
         private void ShowFilter(TableColumn column, FrameworkElement header)
         {
             if (_model == null) return;
@@ -1336,6 +1474,7 @@ namespace FluentAllocation.Controls
             flyout.ShowAt(header, new FlyoutShowOptions { Placement = FlyoutPlacementMode.BottomEdgeAlignedLeft });
         }
 
+        // one line of the menu: its text, its glyph where it has one, and what a click does
         private static MenuFlyoutItem Item(string text, string? glyph, Action action, bool isEnabled = true)
         {
             var item = new MenuFlyoutItem { Text = text, IsEnabled = isEnabled };

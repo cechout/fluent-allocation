@@ -8,17 +8,19 @@ using FluentAllocation.ViewModels.Table;
 
 namespace FluentAllocation.ViewModels
 {
-    // the participant table:
-    // the editable participants with their attributes and priorities, checked on every edit against the options;
-    // Edited tells the project to save the rows
+    // the participants table:
+    // the participants to edit, with their attributes and priorities, checked on every edit against the options
+    // (Edited tells the project to save the rows)
     public partial class ParticipantTableViewModel : ObservableObject
     {
         // === fields ===
 
         private const int FixedColumns = 2; // Id and Name
 
-        private IReadOnlyList<(int Id, string Name)> _options = []; // what a priority may name
+        private IReadOnlyList<(int Id, string Name)> _options = []; // the options a priority may name
 
+
+        // === constructor ===
 
         public ParticipantTableViewModel()
         {
@@ -33,22 +35,21 @@ namespace FluentAllocation.ViewModels
 
         // === events ===
 
-        // the user changed the rows, once per change; the project saves them
-        public event Action? Edited;
-
-        // after every check, so the options can count the wishes again
-        public event Action? Checked;
+        public event Action? Edited; // the user changed the rows, once per change; the project saves them
+        public event Action? Checked; // raised after every check, so the options can count the wishes again
 
 
         // === state ===
 
-        // Id, Name, the attributes, then Priority 1 to n; a cell of a row has the index of its column here
+        // the columns: "Id", "Name", the attributes, then "Priority 1" to n;
+        // a cell of a row has the index of its column here
         public TableModel Table { get; }
 
         public IReadOnlyList<string> AttributeNames { get; private set; } = [];
 
         public int AttributeCount => AttributeNames.Count;
 
+        // the message of the problem bar; empty while no cell has a problem
         [ObservableProperty]
         [NotifyPropertyChangedFor(nameof(HasProblems))]
         public partial string ProblemSummary { get; set; } = string.Empty;
@@ -66,8 +67,8 @@ namespace FluentAllocation.ViewModels
 
         // === loading ===
 
-        // the rows of the project; keepView, after an undo, leaves the search, the sort and the filters as they are
-        // while the columns stay the same
+        // fills the table with the rows of the project;
+        // keepView, after an undo, leaves the search, the sort and the filters as they are while the columns stay the same
         public void Load(Project? project, bool keepView = false)
         {
             ProjectData data = project?.Data ?? ProjectData.Empty;
@@ -107,7 +108,8 @@ namespace FluentAllocation.ViewModels
             Check();
         }
 
-        // as many as the count of priorities asks for, more where a participant has more
+        // how many priority columns a project shows: as many as its priority count asks for, more where a participant has more:
+        // priority count 3, a participant with 5 priorities → 5
         public static int PriorityColumnsFor(Project? project)
         {
             if (project == null) return 0;
@@ -116,7 +118,8 @@ namespace FluentAllocation.ViewModels
 
         public int PriorityColumnCount => Table.Columns.Count - FixedColumns - AttributeCount;
 
-        // an attribute renamed in place, so the table keeps its view; the project saved the new name already
+        // renames an attribute in place, so the table keeps its view
+        // (the project saved the new name already)
         public void RenameAttribute(TableColumn column, string name)
         {
             AttributeNames = AttributeNames.Select(old => old == column.Header ? name : old).ToList();
@@ -135,7 +138,7 @@ namespace FluentAllocation.ViewModels
             }).ToList();
         }
 
-        // the Id narrow, the name wide; first cut
+        // the columns of the table; the Id narrow, the name wide (first cut)
         private static List<TableColumn> Columns(IReadOnlyList<string> attributeNames, int priorityColumns, IReadOnlyList<string> optionNames)
         {
             List<TableColumn> columns = [new TableColumn("Id", 0, 0.6, isNumber: true, fitsContent: true), new TableColumn("Name", 1, 2, startsGroup: true)];
@@ -145,7 +148,8 @@ namespace FluentAllocation.ViewModels
             return columns;
         }
 
-        // a new participant gets the next free Id and nothing else
+        // a new participant gets the next free Id and nothing else:
+        // 1, 2 and 7 taken → 8
         private TableRow NewRow()
         {
             int next = Table.Rows
@@ -160,7 +164,10 @@ namespace FluentAllocation.ViewModels
 
         // === checking ===
 
-        // every cell again after any edit; a first cut, a table of thousands wants only the touched row and its Id
+        // checks every cell again after any edit and sums the problems up for the problem bar:
+        // 1 error               → "1 error. Errors stop the allocation."
+        // 2 errors, 1 warning   → "2 errors, 1 warning. Errors stop the allocation; warnings do not."
+        // (first cut: a table of thousands wants only the touched row and its Id checked)
         public void Check()
         {
             int errors = 0, warnings = 0;
@@ -193,6 +200,10 @@ namespace FluentAllocation.ViewModels
             Checked?.Invoke();
         }
 
+        // the problem of one cell, and how bad it is:
+        // - the Id: an error while it is empty, no whole number or used more than once
+        // - a priority: an error while no option has its name or its Id, a warning while it repeats an earlier priority of its row
+        // - every other cell, and an empty priority: none
         private (CellSeverity, string?) CheckCell(TableRow row, int index, Dictionary<string, int> idCounts)
         {
             string text = row.Cells[index].Text.Trim();
@@ -221,7 +232,7 @@ namespace FluentAllocation.ViewModels
             return (CellSeverity.None, null);
         }
 
-        // a priority names an option by its name, or by its Id as in a workbook
+        // the option a priority names: by its name, whatever the case, or by its Id as in a workbook; null without one
         private (int Id, string Name)? FindOption(string text)
         {
             foreach ((int Id, string Name) option in _options)
@@ -239,8 +250,8 @@ namespace FluentAllocation.ViewModels
 
         // === options ===
 
-        // the options as the options table has them now: the priority columns suggest their names, and every
-        // priority is checked against them again
+        // takes the options as the options table has them at the moment:
+        // the priority columns suggest their names, and every priority is checked against them again
         public void SetOptions(IReadOnlyList<(int Id, string Name)> options)
         {
             if (options.SequenceEqual(_options)) return;
@@ -263,6 +274,7 @@ namespace FluentAllocation.ViewModels
 
         // === private helpers ===
 
+        // 1 → "1 error"; 3 → "3 errors"
         private static string Count(int count, string one) => count == 1 ? $"1 {one}" : $"{count} {one}s";
     }
 }

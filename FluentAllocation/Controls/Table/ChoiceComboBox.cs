@@ -4,11 +4,12 @@ using Microsoft.UI.Xaml.Controls;
 
 namespace FluentAllocation.Controls
 {
-    // the choice editor of a table: a combo box whose items that cannot be picked are listed disabled
-    // (a style setter cannot bind IsEnabled of an item container, so it is set as the container is prepared)
+    // the choice editor:
+    // a combo box that lists the choices that cannot be picked disabled
+    // (a style setter cannot bind IsEnabled of a ComboBoxItem, so it is set as the container is prepared)
     public sealed partial class ChoiceComboBox : ComboBox
     {
-        private Border? _popupBorder;
+        private Border? _popupBorder; // the border of the list, from the template
         private const double OverlayRadius = 8; // the OverlayCornerRadius of the platform, should the lookup miss it
 
         public ChoiceComboBox()
@@ -36,6 +37,7 @@ namespace FluentAllocation.Controls
             if (element is ComboBoxItem container) container.IsEnabled = item is not TableChoice { IsEnabled: false };
         }
 
+        // gives the list the OverlayCornerRadius of the platform
         private void RoundList()
         {
             if (_popupBorder == null) return;

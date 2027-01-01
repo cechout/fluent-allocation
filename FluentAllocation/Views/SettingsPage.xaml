@@ -6,21 +6,38 @@
     xmlns:controls="using:CommunityToolkit.WinUI.Controls"
     xmlns:ui="using:CommunityToolkit.WinUI">
 
-    <!--  settings:  -->
-    <!--  general, then about and open source, then feedback  -->
-    <!--  (no page margin, so the scroll bar sits on the edge of the page; the stack carries the margin itself)  -->
+    <!--
+        the settings page:
+        the settings of the app, then what the app is and what it is built on
+        (opens as a tab of its own, once; see ProjectsPage.ShowPageTab)
+    -->
+
+    <!--  page:  -->
+    <!--
+        first: general section
+        second: about and open source section
+        third: feedback link
+
+        (the scroll area has no margin, so its scroll bar sits on the edge of the page; the stack carries the page padding)
+    -->
     <Grid>
         <ScrollViewer>
             <StackPanel Margin="20" Spacing="4">
 
 
-                <!--  general  -->
+                <!--  === general section ===  -->
+                <!--
+                    first: section title
+                    second: settings card "App Theme"
+                    third: settings card "Numbers in Tables"
+                -->
+                <!--  section title  -->
                 <TextBlock
                     Margin="4,0,0,8"
                     Style="{StaticResource BodyStrongTextBlockStyle}"
                     Text="General" />
 
-                <!--  app theme  -->
+                <!--  settings card "App Theme"  -->
                 <!--  (the items in the order of AppTheme, which ThemeIndex relies on)  -->
                 <controls:SettingsCard
                     Description="Light, dark, or match Windows"
@@ -33,7 +50,7 @@
                     </ComboBox>
                 </controls:SettingsCard>
 
-                <!--  numbers in tables  -->
+                <!--  settings card "Numbers in Tables"  -->
                 <!--  (the items in the order of NumberAlignment, which NumberAlignmentIndex relies on)  -->
                 <controls:SettingsCard
                     Description="Where the numbers of a table stand in their cells"
@@ -46,14 +63,23 @@
                 </controls:SettingsCard>
 
 
-                <!--  about and open source  -->
+                <!--  === about and open source section ===  -->
+                <!--
+                    first: section title
+                    second: expander "Fluent Allocation"
+                    third: expander "Third-Party Libraries"
+                -->
+                <!--  section title  -->
                 <TextBlock
                     Margin="4,12,0,8"
                     Style="{StaticResource BodyStrongTextBlockStyle}"
                     Text="About &amp; Open Source" />
 
-
-                <!--  app info  -->
+                <!--  expander "Fluent Allocation":  -->
+                <!--
+                    at the right of its title: version
+                    its items: "Documentation", "Developer Profile", each with a link
+                -->
                 <controls:SettingsExpander
                     x:Name="AppInfoExpander"
                     Description="© 2026 Daniel Čech · MIT License"
@@ -79,7 +105,8 @@
                 </controls:SettingsExpander>
 
 
-                <!--  third-party libraries  -->
+                <!--  expander "Third-Party Libraries"  -->
+                <!--  (its items: one open source project each, with a link)  -->
                 <controls:SettingsExpander
                     x:Name="LibrariesExpander"
                     Description="Open source projects used in this app"
@@ -106,9 +133,11 @@
                 </controls:SettingsExpander>
 
 
-                <!--  feedback  -->
-                <!--  (opens the issue template picker)  -->
-                <!--  (pulled back by its padding, so its text stands 4 in like the labels)  -->
+                <!--  === feedback link ===  -->
+                <!--
+                    (opens the issue template picker)
+                    (pulled back by its padding, so its text stands 4 in like the section titles)
+                -->
                 <HyperlinkButton
                     Margin="-7,4,0,8"
                     Content="Send Feedback"

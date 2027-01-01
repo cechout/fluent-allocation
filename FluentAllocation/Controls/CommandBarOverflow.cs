@@ -8,30 +8,39 @@ using Microsoft.UI.Xaml.Media;
 
 namespace FluentAllocation.Controls
 {
-    // moves the commands of a bar into its "more" menu from the end on, as far as the room asks:
-    // the dynamic overflow of the platform stays off, every command is measured in the bar each time it is laid out
-    // there (a label or a chevron that changes its width counts at once), a hidden command takes no room, and the
-    // split follows the room the bar has
+    // the more menu of a bar:
+    // moves the commands of a CommandBar into its more menu from the end on, as far as the room asks
+    //
+    // how:
+    // - the dynamic overflow of the platform stays off
+    // - every command is measured in the bar each time it is laid out there, so a label or a chevron that changes its
+    //   width counts at once
+    // - a hidden command takes no room
+    // - the split follows the room the bar has
+    //
+    // Update is called when that room changed; Placing tells the host before a command changes its place
     public sealed class CommandBarOverflow
     {
         // === fields ===
 
-        private const double MoreButtonFallback = 48; // the "more" button before it was seen
-        private const double FallbackWidth = 40; // a command not measured yet
+        // --- widths before the first measure ---
+        private const double MoreButtonFallback = 48; // the button that opens the more menu
+        private const double FallbackWidth = 40; // a command
 
         private readonly CommandBar _bar;
-        private readonly Func<double> _room;
-        private readonly List<ICommandBarElement> _order;
-        private readonly Dictionary<ICommandBarElement, double> _widths = [];
-        private double _overhead; // what the bar takes beside its commands and the "more" button
-        private double _moreWidth = MoreButtonFallback;
-        private int _split = -1; // the first unit in the menu; -1 before the first split
-        private bool _queued;
+        private readonly Func<double> _room; // how wide the bar may be
+        private readonly List<ICommandBarElement> _order; // every command, in the order of the bar
+        private readonly Dictionary<ICommandBarElement, double> _widths = []; // by command, its width as last laid out in the bar
+        private double _overhead; // what the bar takes beside its commands and the button that opens the more menu
+        private double _moreWidth = MoreButtonFallback; // the button that opens the more menu
+        private int _split = -1; // the first unit in the more menu; -1 before the first split
+        private bool _queued; // an Update waits for the end of the layout pass
 
 
         // === constructor ===
 
-        // the commands in the order they leave the bar from the end; room says how wide the bar may be
+        // bar: the bar, whose commands leave it from the end
+        // room: says how wide the bar may be
         public CommandBarOverflow(CommandBar bar, Func<double> room)
         {
             _bar = bar;
@@ -53,14 +62,15 @@ namespace FluentAllocation.Controls
         }
 
 
-        // a command is about to go into the bar (false) or into the menu (true); a button with a menu changes its
-        // shape there before it is added
+        // a command is about to go into the bar (false) or into the more menu (true);
+        // a bar button with a menu changes its shape for that place before it is added
         public event Action<ICommandBarElement, bool>? Placing;
 
 
         // === split ===
 
-        // splits the commands between the bar and the menu by the room the bar has now; called when that room changed
+        // splits the commands between the bar and the more menu by the room the bar has at the moment;
+        // called when that room changed
         public void Update()
         {
             Measure();
@@ -71,6 +81,7 @@ namespace FluentAllocation.Controls
 
             List<List<ICommandBarElement>> units = Units();
             double all = units.Sum(Width);
+            // the button that opens the more menu takes room only where a command has to go into it
             double budget = all + _overhead > room ? room - _overhead - _moreWidth : room - _overhead;
 
             int split = units.Count;
@@ -96,7 +107,7 @@ namespace FluentAllocation.Controls
                 IList<ICommandBarElement> target = index < split ? _bar.PrimaryCommands : _bar.SecondaryCommands;
                 foreach (ICommandBarElement element in units[index])
                 {
-                    // a separator does not open the menu
+                    // a separator is not the first thing in the more menu
                     if (element is AppBarSeparator && target == _bar.SecondaryCommands && target.Count == 0) continue;
                     Placing?.Invoke(element, target == _bar.SecondaryCommands);
                     target.Add(element);
@@ -104,7 +115,7 @@ namespace FluentAllocation.Controls
             }
         }
 
-        // once per layout pass, after the bar has its new widths
+        // queues one Update per layout pass, after the bar has its new widths
         private void Queue()
         {
             if (_queued) return;
@@ -116,7 +127,7 @@ namespace FluentAllocation.Controls
             });
         }
 
-        // the widths of the commands laid out in the bar now, of the "more" button, and of the rest of the bar
+        // measures the commands laid out in the bar, the button that opens the more menu, and the rest of the bar
         private void Measure()
         {
             double commands = 0;
@@ -134,6 +145,7 @@ namespace FluentAllocation.Controls
 
         private static bool Visible(ICommandBarElement element) => element is not UIElement ui || ui.Visibility == Visibility.Visible;
 
+        // the first element called name in the visual tree under root; null without one
         private static DependencyObject? FindNamed(DependencyObject root, string name)
         {
             for (int index = 0; index < VisualTreeHelper.GetChildrenCount(root); index++)
@@ -145,6 +157,7 @@ namespace FluentAllocation.Controls
             return null;
         }
 
+        // the commands in the units that move together:
         // a separator goes with the command after it, so it never stands alone at the end of the bar
         private List<List<ICommandBarElement>> Units()
         {
@@ -161,7 +174,7 @@ namespace FluentAllocation.Controls
             return units;
         }
 
-        // a hidden command takes no room
+        // the width of a unit; a hidden command takes no room
         private double Width(List<ICommandBarElement> unit) => unit.Where(Visible).Sum(element => _widths.GetValueOrDefault(element, FallbackWidth));
     }
 }

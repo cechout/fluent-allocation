@@ -170,7 +170,10 @@ namespace FluentAllocation.Persistence.Services
 
         // === load and save ===
 
-        // an unknown theme or alignment in the file falls back to the default
+        // takes over the settings of a file:
+        // - an unknown theme or alignment falls back to the default
+        // - a tab of an unknown kind, a recent project and a project view without a path are left out
+        // - the recent projects and the project views are cut to their limits
         public void LoadFromData(AppSettingsData data)
         {
             _appTheme = Enum.IsDefined(data.AppTheme) ? data.AppTheme : AppTheme.System;

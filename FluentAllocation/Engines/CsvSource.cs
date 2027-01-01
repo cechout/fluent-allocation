@@ -8,15 +8,18 @@ using FluentAllocation.Models;
 
 namespace FluentAllocation.Engines
 {
-    // two csv files read into a workbook of two sheets, participants first, so the workbook reader, the layout
-    // detection and the import preview work on them unchanged
-    //
-    // the separator is whichever of semicolon, comma and tab the first line holds most of (Excel writes the list
-    // separator of the region, a semicolon in much of Europe); whole numbers become numbers, everything else text
+    // two csv files as a source workbook:
+    // reads them into a workbook of two sheets, participants first, so the workbook reader, the layout detection and
+    // the sheet preview work on them unchanged
+    // - separator: whichever of semicolon, comma and tab the first line holds most of
+    //   (Excel writes the list separator of the region, a semicolon in much of Europe)
+    // - values: whole numbers become numbers, everything else text
     public static class CsvSource
     {
         // === public api ===
 
+        // reads both files into one workbook; the caller disposes it
+        // (each sheet is named after its file, or "Participants" and "Options" where both names are the same)
         public static XLWorkbook Open(string participantsPath, string optionsPath)
         {
             string participantsName = SheetName(participantsPath, "Participants");
@@ -29,7 +32,10 @@ namespace FluentAllocation.Engines
             return workbook;
         }
 
-        // the fields of every line, quotes resolved; a quoted field may hold the separator and line breaks
+        // the fields of every line, quotes resolved;
+        // a quoted field may hold the separator and line breaks, and two quotes inside it are one:
+        // a;"b;c"      → a and b;c, two fields
+        // "say ""hi""" → say "hi"
         public static List<List<string>> Parse(string text)
         {
             char separator = Separator(text);
@@ -77,6 +83,11 @@ namespace FluentAllocation.Engines
 
         // === private helpers ===
 
+        // writes the fields of text into the cells of sheet, each trimmed; an empty field leaves its cell empty;
+        // a whole number becomes a number, everything else text:
+        // 12  → 12
+        // 007 → 7
+        // 1.5 → "1.5"
         private static void Fill(IXLWorksheet sheet, string text)
         {
             List<List<string>> lines = Parse(text);
@@ -95,7 +106,9 @@ namespace FluentAllocation.Engines
             }
         }
 
-        // utf-8 when the bytes are valid utf-8, else the Windows code page Excel saves plain csv in
+        // the text of a file:
+        // utf-8 when the bytes are valid utf-8, without its byte order mark, else the Windows code page Excel saves
+        // plain csv in
         private static string ReadText(string path)
         {
             byte[] bytes;
@@ -126,6 +139,10 @@ namespace FluentAllocation.Engines
             }
         }
 
+        // whichever of semicolon, comma and tab the first line holds most of; on a tie the semicolon, then the comma:
+        // a,b,c           → comma
+        // a<tab>b<tab>c,d → tab
+        // a;b,c           → semicolon
         private static char Separator(string text)
         {
             int end = text.IndexOfAny(['\r', '\n']);
@@ -146,7 +163,11 @@ namespace FluentAllocation.Engines
             return best;
         }
 
-        // the file name as the sheet name, which the reader quotes in its messages; at most 31 characters
+        // the file name as the sheet name, which the reader quotes in its messages:
+        // C:\lists\people.csv → "people"
+        // - a character no sheet name takes becomes a space
+        // - at most 31 characters
+        // - fallback for a file name that leaves nothing
         private static string SheetName(string path, string fallback)
         {
             string name = Path.GetFileNameWithoutExtension(path);

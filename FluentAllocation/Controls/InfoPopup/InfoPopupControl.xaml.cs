@@ -12,37 +12,35 @@ using Windows.Foundation;
 
 namespace FluentAllocation.Controls.InfoPopup
 {
-    // the info popup:
-    // an optional title, an info button and a popup explaining one value or a group of them
-    // only placement, title and button are configurable, never the popup itself, so every popup looks the same
+    // the info popup control:
+    // an optional title, the info-button behind it and the info popup the info-button opens, which explains one value
+    // or a group of them
+    // - title: a text or any content; in the accent while the info popup is open
+    // - info-button: opens and closes the info popup
+    // - info popup: source intro, source links or the source line, description; placed by PlacementMode, inside the window
+    //
+    // only placement, title and info-button are configurable, never the info popup itself, so every info popup looks the same
     public sealed partial class InfoPopupControl : UserControl
     {
+        // === constants ===
+
+        // gap of the info popup to its anchor (the title for TitleAnchored, the info-button otherwise), in px
+        private const double PopupHorizontalGap = 10; // towards the side the info popup opens to
+        private const double PopupVerticalGap = 8; // above or below the anchor, per PlacementMode
+
+        private const double PopupVerticalManualAdjustment = 18; // TitleAnchored only; lines the info popup up with the title TextBlock
+        private const double TitleButtonGap = 4; // between the title and the info-button
+        private const double PopupWindowEdgeMargin = 8; // minimum between the info popup and every window edge
+
+
         // === fields ===
 
-        // gap to the anchor (the title for TitleAnchored, the button otherwise):
-        // horizontal - towards the side the popup opens to
-        // vertical - above or below the anchor, per PlacementMode
-        private const double PopupHorizontalGap = 10;
-        private const double PopupVerticalGap = 8;
-
-        // TitleAnchored only; lines the popup up with the title TextBlock
-        private const double PopupVerticalManualAdjustment = 18;
-
-        // between the title text and the info button
-        private const double TitleButtonGap = 4;
-
-        // minimum to every window edge
-        private const double PopupWindowEdgeMargin = 8;
-
-        // whether InfoPopup sits at the window root, see RelocatePopupToWindowRoot; (guards the next click and the
-        // unload that hands it back, which really happens for cached detail views)
+        // InfoPopup sits at the window root, see RelocatePopupToWindowRoot
+        // (guards the next click and the unload that hands it back)
         private bool _popupRelocated;
 
-        // the panel InfoPopup hangs in, which its offsets count from; ButtonHost, then the window root
-        private Panel _popupHost;
-
-        // from open until placed, see UpdatePopupPlacement
-        private bool _needsPopupPlacement;
+        private Panel _popupHost; // the panel InfoPopup hangs in, which its offsets count from; ButtonHost, then the window root
+        private bool _needsPopupPlacement; // from open until placed, see UpdatePopupPlacement
 
         // backs SourceLinks, a plain read-only IList so XAML can fill it with nested elements
         // (like NavigationView.MenuItems)
@@ -61,7 +59,8 @@ namespace FluentAllocation.Controls.InfoPopup
 
         // === dependency properties ===
 
-        // collapsed with its layout space when empty
+        // DependencyProperty: Title
+        // the title as a text; collapsed with its layout space when empty
         public string Title
         {
             get => (string)GetValue(TitleProperty);
@@ -74,10 +73,12 @@ namespace FluentAllocation.Controls.InfoPopup
                 typeof(InfoPopupControl),
                 new PropertyMetadata(string.Empty));
 
-        // any content in the title slot, for a label a string cannot express (several bound values, tabular
-        // figures); the alternative to Title;
-        // it follows the accent of the open popup like Title, which a sibling TextBlock never could, so it must not set
-        // its own Foreground (the colour at rest is TitleForeground)
+        // DependencyProperty: TitleContent
+        // any content in the title slot, the alternative to Title;
+        // for a title a string cannot express (several bound values, tabular figures)
+        //
+        // it follows the accent of the open info popup like Title, which a sibling TextBlock never could;
+        // so it must not set its own Foreground (the color at rest is TitleForeground)
         public object TitleContent
         {
             get => GetValue(TitleContentProperty);
@@ -90,6 +91,7 @@ namespace FluentAllocation.Controls.InfoPopup
                 typeof(InfoPopupControl),
                 new PropertyMetadata(null));
 
+        // DependencyProperty: TitleTextWrapping
         // wrap or overflow
         public TextWrapping TitleTextWrapping
         {
@@ -103,6 +105,7 @@ namespace FluentAllocation.Controls.InfoPopup
                 typeof(InfoPopupControl),
                 new PropertyMetadata(TextWrapping.NoWrap));
 
+        // DependencyProperty: TitleTextTrimming
         // how the title trims with NoWrap
         public TextTrimming TitleTextTrimming
         {
@@ -116,6 +119,7 @@ namespace FluentAllocation.Controls.InfoPopup
                 typeof(InfoPopupControl),
                 new PropertyMetadata(TextTrimming.None));
 
+        // DependencyProperty: TitleStyle
         // applied to the title TextBlock as is
         public Style TitleStyle
         {
@@ -129,6 +133,7 @@ namespace FluentAllocation.Controls.InfoPopup
                 typeof(InfoPopupControl),
                 new PropertyMetadata(null));
 
+        // DependencyProperty: TitleForeground
         // only set when a consumer supplies one, so the ThemeResource default on TitleTextBlock stays theme-reactive
         // (Application.Current.Resources from code does not track a live theme change)
         public Brush TitleForeground
@@ -151,7 +156,8 @@ namespace FluentAllocation.Controls.InfoPopup
             if (control.TitleContentPresenter != null) control.TitleContentPresenter.Foreground = brush;
         }
 
-        // the info button, and with it the popup
+        // DependencyProperty: ShowInfoButton
+        // shows the info-button, and with it the info popup
         public bool ShowInfoButton
         {
             get => (bool)GetValue(ShowInfoButtonProperty);
@@ -164,7 +170,8 @@ namespace FluentAllocation.Controls.InfoPopup
                 typeof(InfoPopupControl),
                 new PropertyMetadata(true));
 
-        // the square info button
+        // DependencyProperty: ButtonSize
+        // width and height of the square info-button
         public double ButtonSize
         {
             get => (double)GetValue(ButtonSizeProperty);
@@ -201,7 +208,9 @@ namespace FluentAllocation.Controls.InfoPopup
                 typeof(InfoPopupControl),
                 new PropertyMetadata(new SolidColorBrush(Colors.Transparent)));
 
-        // Segoe Fluent Icons glyph, see fluenticons.xyz
+        // DependencyProperty: ButtonGlyph
+        // the glyph of the info-button, from Segoe Fluent Icons
+        // (see fluenticons.xyz)
         public string ButtonGlyph
         {
             get => (string)GetValue(ButtonGlyphProperty);
@@ -226,6 +235,7 @@ namespace FluentAllocation.Controls.InfoPopup
                 typeof(InfoPopupControl),
                 new PropertyMetadata(12.0));
 
+        // DependencyProperty: ButtonGlyphForeground
         // like TitleForeground; the default lives on ButtonGlyphIcon in XAML
         public Brush ButtonGlyphForeground
         {
@@ -247,8 +257,10 @@ namespace FluentAllocation.Controls.InfoPopup
             }
         }
 
-        // where the content comes from ("Windows Management Instrumentation (WMI)"), a plain line above Description;
-        // SourceLinks replaces it when filled
+        // DependencyProperty: Source
+        // where the content comes from, as the source line above Description:
+        // "Windows Management Instrumentation (WMI)" → "Source: Windows Management Instrumentation (WMI)"
+        // (SourceLinks replaces it when filled)
         public string Source
         {
             get => (string)GetValue(SourceProperty);
@@ -261,13 +273,15 @@ namespace FluentAllocation.Controls.InfoPopup
                 typeof(InfoPopupControl),
                 new PropertyMetadata(string.Empty));
 
-        // the clickable alternative to Source, one HyperlinkButton per entry, filled in XAML:
-        // <fhInfoPopup:InfoPopupControl.SourceLinks>
-        //     <fhInfoPopup:SourceLink Label="..." Url="..." />
-        // </fhInfoPopup:InfoPopupControl.SourceLinks>
+        // the source links, the clickable alternative to Source: one HyperlinkButton per link, filled in XAML:
+        // <info:InfoPopupControl.SourceLinks>
+        //     <info:SourceLink Label="..." Url="..." />
+        // </info:InfoPopupControl.SourceLinks>
         public IList<SourceLink> SourceLinks => _sourceLinks;
 
-        // a short intro above the links; (order: title, SourceIntro, SourceLinks or Source, Description)
+        // DependencyProperty: SourceIntro
+        // the source intro, a short text above the source links
+        // (order in the info popup: SourceIntro, SourceLinks or Source, Description)
         public string SourceIntro
         {
             get => (string)GetValue(SourceIntroProperty);
@@ -280,7 +294,10 @@ namespace FluentAllocation.Controls.InfoPopup
                 typeof(InfoPopupControl),
                 new PropertyMetadata(string.Empty));
 
-        // the explanation; paragraphs split on \n (&#10; in XAML), one TextBlock each, see SplitParagraphs
+        // DependencyProperty: Description
+        // the explanation, one TextBlock per paragraph;
+        // a paragraph ends at \n, which is &#10; in XAML
+        // (see SplitParagraphs)
         public string Description
         {
             get => (string)GetValue(DescriptionProperty);
@@ -293,7 +310,9 @@ namespace FluentAllocation.Controls.InfoPopup
                 typeof(InfoPopupControl),
                 new PropertyMetadata(string.Empty));
 
-        // anchor and direction, see PopupPlacementMode
+        // DependencyProperty: PlacementMode
+        // anchor and direction of the info popup
+        // (see PopupPlacementMode)
         public PopupPlacementMode PlacementMode
         {
             get => (PopupPlacementMode)GetValue(PlacementModeProperty);
@@ -309,7 +328,9 @@ namespace FluentAllocation.Controls.InfoPopup
 
         // === event handlers ===
 
-        // a control that leaves the tree takes its relocated popup back, or it would strand in the window root
+        // the control left the tree:
+        // it closes its relocated info popup and takes it back into ButtonHost, or the info popup would strand in the
+        // window root
         private void InfoPopupControl_Unloaded(object sender, RoutedEventArgs e)
         {
             if (!_popupRelocated) return;
@@ -323,6 +344,9 @@ namespace FluentAllocation.Controls.InfoPopup
             _popupRelocated = false;
         }
 
+        // info-button:
+        // a click opens the info popup, placed first, or closes the open one
+        //
         // PopupContentBorder is x:Load="False": FindName builds it on the first click, before the relocation, which
         // would move it out of reach of FindName
         private void InfoButton_Click(object sender, RoutedEventArgs e)
@@ -343,8 +367,10 @@ namespace FluentAllocation.Controls.InfoPopup
             InfoPopup.IsOpen = isOpening;
         }
 
-        // an open popup turns its title and glyph to the accent color; from Opened and Closed, since a light
-        // dismiss skips the click handler
+        // --- info popup ---
+        // an open info popup turns its title and the glyph of its info-button to the accent color;
+        // from Opened and Closed, since a light dismiss skips the click handler
+
         private void InfoPopup_Opened(object sender, object e)
         {
             VisualStateManager.GoToState(this, "PopupOpen", false);
@@ -355,8 +381,12 @@ namespace FluentAllocation.Controls.InfoPopup
             VisualStateManager.GoToState(this, "PopupClosed", false);
         }
 
-        // title and button share a cell; the title reserves the button room with a right Margin, the button sits at the
-        // title ActualWidth (both title slots report here, the empty one measures zero)
+        // title:
+        // a new width of the title moves the info-button, which stands TitleButtonGap behind it
+        //
+        // title and info-button share a cell: the title reserves the room of the info-button with a right Margin,
+        // the info-button sits at the title ActualWidth
+        // (both title slots report here, the empty one measures zero)
         private void TitleSlot_SizeChanged(object sender, SizeChangedEventArgs e)
         {
             double titleWidth = Math.Max(TitleTextBlock.ActualWidth, TitleContentPresenter.ActualWidth);
@@ -364,24 +394,25 @@ namespace FluentAllocation.Controls.InfoPopup
             ButtonHost.Margin = new Thickness(titleWidth + TitleButtonGap, 0, 0, 0);
         }
 
-        // finishes the first placement once the content has a real size (it reads 0x0 at the first click)
+        // content of the info popup:
+        // a new size finishes the first placement, once the content has a real size
+        // (it reads 0x0 at the first click)
         private void PopupContent_SizeChanged(object sender, SizeChangedEventArgs e)
         {
             UpdatePopupPlacement();
         }
 
 
-        // the only interactive part; in the title bar it gets the passthrough rect, the title slot stays
-        // draggable (see TitleBarPassthrough)
-        public FrameworkElement InteractiveRegion => ButtonHost;
+        public FrameworkElement InteractiveRegion => ButtonHost; // the only interactive part: the info-button with its info popup
 
 
         // === private helpers ===
 
-        // hands InfoPopup over to the window root:
-        // a Popup counts its offsets from its panel, so inside ButtonHost it slides with every layout pass (several a
-        // second in the title bar), while at the root a placement holds;
+        // hands InfoPopup over to the window root;
         // a root that takes no children leaves it where authored, and it rides along with the control
+        //
+        // a Popup counts its offsets from its panel, so inside ButtonHost it slides with every layout pass,
+        // while at the root a placement holds
         private void RelocatePopupToWindowRoot()
         {
             if (_popupRelocated || XamlRoot?.Content is not Panel rootPanel) return;
@@ -393,8 +424,9 @@ namespace FluentAllocation.Controls.InfoPopup
             _popupRelocated = true;
         }
 
-        // places the popup once per open, in window coordinates; only the last step turns them into offsets against its
-        // panel (nothing at the window root)
+        // places the info popup once per open, in window coordinates;
+        // only the last step turns them into offsets against its panel
+        // (nothing at the window root)
         private void UpdatePopupPlacement()
         {
             if (!_needsPopupPlacement || _popupHost == null) return;
@@ -403,8 +435,9 @@ namespace FluentAllocation.Controls.InfoPopup
             // a popup cannot leave the window, so a long one is capped to it and scrolls inside
             PopupContentBorder.MaxHeight = Math.Max(XamlRoot.Size.Height - 2 * PopupWindowEdgeMargin, 0);
 
-            // a real size only exists after the first open; before that a Measure sees unbound, empty text and comes
-            // out too small, so the first open stays flagged and SizeChanged corrects it
+            // a real size only exists after the first open;
+            // before that a Measure sees the text unbound and empty and comes out too small, so the first open stays
+            // flagged and SizeChanged corrects it
             bool hasRealSize = PopupContentBorder.ActualWidth > 0 && PopupContentBorder.ActualHeight > 0;
             Size contentSize;
 
@@ -434,8 +467,8 @@ namespace FluentAllocation.Controls.InfoPopup
             _needsPopupPlacement = !hasRealSize;
         }
 
-        // pulls a placement back inside the window with PopupWindowEdgeMargin; every mode goes through here (a Popup
-        // cannot render outside its XamlRoot, an overhang is cut off)
+        // pulls a placement back inside the window with PopupWindowEdgeMargin; every mode goes through here
+        // (a Popup cannot render outside its XamlRoot, an overhang is cut off)
         private Point ClampToWindow(Point target, Size content)
         {
             double maxX = XamlRoot.Size.Width - content.Width - PopupWindowEdgeMargin;
@@ -457,7 +490,9 @@ namespace FluentAllocation.Controls.InfoPopup
                 origin.Y + PopupVerticalGap - PopupVerticalManualAdjustment);
         }
 
-        // the four button-anchored modes, never flipped; ClampToWindow keeps them inside
+        // the four modes anchored on the info-button, never flipped; ClampToWindow keeps them inside
+        // - Above and Below: centered over or under the info-button
+        // - Left and Right: centered beside it
         private Point GetButtonAnchoredPosition(Size content)
         {
             Point origin = ButtonHost.TransformToVisual(XamlRoot.Content).TransformPoint(new Point(0, 0));
@@ -488,7 +523,7 @@ namespace FluentAllocation.Controls.InfoPopup
         private Visibility GetTitleVisibility(string title, object titleContent) =>
             string.IsNullOrEmpty(title) && titleContent == null ? Visibility.Collapsed : Visibility.Visible;
 
-        // room for a shown button right of the title; a Margin, so trimming and wrapping respect it
+        // room for a shown info-button right of the title; a Margin, so trimming and wrapping respect it
         private Thickness GetTitleMargin(double buttonSize, bool showInfoButton) =>
             showInfoButton ? new Thickness(0, 0, buttonSize + TitleButtonGap, 0) : new Thickness(0);
 
@@ -504,11 +539,15 @@ namespace FluentAllocation.Controls.InfoPopup
 
         private string FormatSource(string source) => $"Source: {source}";
 
-        // screen reader name, with the title, so a page full of these buttons does not read
-        // the same label over and over
+        // the screen reader name of the info-button, with the title, so a page full of info-buttons does not read the same
+        // name over and over:
+        // "Seed"   → "More Information about Seed"
+        // no title → "More Information"
         private string GetInfoButtonName(string title) =>
             string.IsNullOrEmpty(title) ? "More Information" : $"More Information about {title}";
 
+        // the paragraphs of a text: its lines, trimmed, without the empty ones:
+        // "a\n\n b" → "a", "b"
         private List<string> SplitParagraphs(string description)
         {
             if (string.IsNullOrEmpty(description)) return new List<string>();

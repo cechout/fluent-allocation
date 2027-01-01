@@ -4,7 +4,7 @@ using FluentAllocation.Persistence.Models;
 
 namespace FluentAllocation.Persistence.Services
 {
-    // the list on the start page, behind an interface so the session and its tests need no settings file
+    // the recent list of the start page, behind an interface so the session and its tests need no settings file
     public interface IRecentProjects
     {
         IReadOnlyList<RecentProjectData> RecentProjects { get; }

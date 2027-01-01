@@ -8,6 +8,8 @@ using static FluentAllocation.Tests.Workbooks;
 
 namespace FluentAllocation.Tests
 {
+    // the result workbook:
+    // which worksheets it has, their rows and blocks, and the types of the values written
     public class ResultWorkbookWriterTests
     {
         // Ada and Cy get Art, Ben gets Music; Di wanted Art too and is left over

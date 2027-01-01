@@ -21,29 +21,21 @@ namespace FluentAllocation.Persistence.Models
     public class AppSettingsData
     {
         public AppTheme AppTheme { get; set; } = AppTheme.System;
-
         public NumberAlignment NumberAlignment { get; set; } = NumberAlignment.Right;
 
-        // the sections of the start page folded away
+        // the templates section and the recent section of the start page, folded away
         public bool TemplatesCollapsed { get; set; }
         public bool RecentCollapsed { get; set; }
 
-        // the width the reasons beside a result were dragged to; null for their least width
-        public double? ReasonsWidth { get; set; }
-
-        // the most recent first
-        public List<RecentProjectData> RecentProjects { get; set; } = [];
-
-        // where the window was when it closed; null before the first close
-        public WindowData? Window { get; set; }
+        public double? ReasonsWidth { get; set; } // the width the details pane was dragged to; null for its least width
+        public List<RecentProjectData> RecentProjects { get; set; } = []; // the most recent first
+        public WindowData? Window { get; set; } // where the window was when it closed; null before the first close
 
         // the tabs open when the window closed, in their order, and which was selected
         public List<TabData> Tabs { get; set; } = [];
-
         public int SelectedTab { get; set; }
 
-        // how each project was looked at, the most recent first
-        public List<ProjectViewData> ProjectViews { get; set; } = [];
+        public List<ProjectViewData> ProjectViews { get; set; } = []; // how each project was looked at, the most recent first
     }
 
     // the normal bounds of the window in physical pixels of the desktop, and whether it was maximized over them
@@ -92,6 +84,7 @@ namespace FluentAllocation.Persistence.Models
         public List<string> Collapsed { get; set; } = [];
     }
 
+    // a project of the recent list: its file, and when it was opened last
     public class RecentProjectData
     {
         public string Path { get; set; } = string.Empty;

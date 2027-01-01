@@ -6,13 +6,19 @@
     xmlns:local="using:FluentAllocation.Controls"
     IsTabStop="False">
 
-    <!--  the fill of a ticked row, in both themes  -->
+    <!--
+        a row of the data table:
+        its check box, then its cells
+    -->
     <UserControl.Resources>
         <ResourceDictionary>
+            <!--  ticked row fill; over the whole row, in both themes  -->
             <ResourceDictionary.ThemeDictionaries>
+                <!--  dark  -->
                 <ResourceDictionary x:Key="Default">
                     <SolidColorBrush x:Key="RowCheckedBackgroundBrush" Color="#19FFFFFF" />
                 </ResourceDictionary>
+                <!--  light  -->
                 <ResourceDictionary x:Key="Light">
                     <SolidColorBrush x:Key="RowCheckedBackgroundBrush" Color="#FFF8F8F8" />
                 </ResourceDictionary>
@@ -21,8 +27,13 @@
     </UserControl.Resources>
 
 
-    <!--  row: the check box, then the cells  -->
-    <!--  (the card fill over the whole row, a line in the card stroke on its top edge, and its ticked fill; the cells hover themselves)  -->
+    <!--  row: check box, cells  -->
+    <!--
+        (the card fill over the whole row, and a line in the card stroke on its top edge)
+        (a ticked row shows in its ticked row fill, see the row states)
+        (a row that continues the row above it has no line, see Show)
+        (the cells hover themselves)
+    -->
     <Border
         x:Name="RowFill"
         Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
@@ -50,8 +61,10 @@
         </Grid>
 
         <VisualStateManager.VisualStateGroups>
+            <!--  row states: at rest or ticked  -->
             <VisualStateGroup x:Name="RowStates">
                 <VisualState x:Name="Normal" />
+                <!--  ticked: the ticked row fill in place of the card fill  -->
                 <VisualState x:Name="Checked">
                     <VisualState.Setters>
                         <Setter Target="RowFill.Background" Value="{ThemeResource RowCheckedBackgroundBrush}" />

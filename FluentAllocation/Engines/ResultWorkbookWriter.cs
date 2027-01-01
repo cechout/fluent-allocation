@@ -7,11 +7,17 @@ using FluentAllocation.Models;
 
 namespace FluentAllocation.Engines
 {
-    // writes the result workbook:
-    // Participants, Options, Groups (only when grouping) and Unallocated (only when someone is), in that order;
+    // the result as a workbook, its sheets in this order:
+    // - Participants: everyone in source order, with their attributes and their options
+    // - Options: a block per option in source order, with whoever got it
+    // - Groups: a block per value of the group attribute (only when grouping)
+    // - Unallocated: whoever still lacks options (only when someone does)
+    // - Lottery record: every step of the run (only when the result has a record)
+    //
     // the chosen file holds exactly these sheets afterwards, whether it was new or existing
     //
-    // optionsPerParticipant is the number of option columns, groupAttribute null for no group sheet
+    // optionsPerParticipant is the number of option columns;
+    // groupAttribute is null for no Groups sheet
     public static class ResultWorkbookWriter
     {
         // === fields ===
@@ -50,6 +56,7 @@ namespace FluentAllocation.Engines
             }
         }
 
+        // the workbook with every sheet of the result; the caller disposes it
         public static XLWorkbook Build(AllocationInput input, AllocationResult result, int optionsPerParticipant, string? groupAttribute)
         {
             var workbook = new XLWorkbook();
@@ -61,7 +68,7 @@ namespace FluentAllocation.Engines
             int row = WriteHeader(participants, 1, attributeNames, optionColumns);
             WriteParticipants(participants, row, input.Participants, attributeNames, result, withOptions: true);
 
-            // options, one block per option in source order
+            // options, one block per option in source order: its name, the header, whoever got it, an empty row
             IXLWorksheet options = workbook.AddWorksheet(OptionsSheet);
             row = 1;
             foreach (Option option in input.Options)
@@ -73,7 +80,8 @@ namespace FluentAllocation.Engines
                 row = WriteParticipants(options, row, members, attributeNames, result, withOptions: false) + 1;
             }
 
-            // groups, one block per value of the chosen attribute
+            // groups, one block per value of the chosen attribute:
+            // the attribute and the value ("Class 10a"), the header, whoever has the value, an empty row
             if (groupAttribute != null)
             {
                 IXLWorksheet groups = workbook.AddWorksheet(GroupsSheet);
@@ -119,7 +127,8 @@ namespace FluentAllocation.Engines
             return workbook;
         }
 
-        // the attribute as it is spelled in the workbook, for a name typed in any case
+        // the attribute as the project spells it, for a name typed in any case; a name no attribute has is an error:
+        // class → "Class"
         public static string ResolveAttribute(AllocationInput input, string typedName)
         {
             string? match = input.AttributeNames.FirstOrDefault(name => string.Equals(name, typedName.Trim(), StringComparison.OrdinalIgnoreCase));
@@ -134,7 +143,8 @@ namespace FluentAllocation.Engines
 
         // === private helpers ===
 
-        // every distinct value alphabetically, each spelled as it first appears
+        // every distinct value alphabetically, each spelled as it first appears:
+        // 10b, 10A, 10a → 10A, 10b
         private static IEnumerable<string> GroupValues(AllocationInput input, string key)
         {
             return input.Participants
@@ -143,7 +153,8 @@ namespace FluentAllocation.Engines
                 .OrderBy(value => value, SortOrder);
         }
 
-        // Id, Name, the attributes, then Option 1 to Option n; returns the row below it
+        // writes the header: Id, Name, the attributes, then Option 1 to Option n; returns the row below it:
+        // Id | Name | Age | Class | Option 1
         private static int WriteHeader(IXLWorksheet sheet, int row, List<string> attributeNames, int optionColumns)
         {
             int column = 1;
@@ -155,7 +166,7 @@ namespace FluentAllocation.Engines
             return row + 1;
         }
 
-        // one row per participant; returns the row below the last one
+        // writes one row per participant; returns the row below the last one
         private static int WriteParticipants(IXLWorksheet sheet, int row, IEnumerable<Participant> participants, List<string> attributeNames, AllocationResult result, bool withOptions)
         {
             foreach (Participant participant in participants)

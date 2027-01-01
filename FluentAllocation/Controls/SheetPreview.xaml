@@ -5,11 +5,18 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:local="using:FluentAllocation.Controls">
 
-    <!--  cell templates:  -->
-    <!--  one template per kind of cell; the code behind only places them in the grid  -->
-    <!--  (so every brush is a theme resource and follows a theme switch)  -->
+    <!--
+        the sheet preview:
+        a few rows of a worksheet as Excel draws them, each cell from the template of its kind
+    -->
     <UserControl.Resources>
-        <!--  the column letters, the row numbers and the corner between them  -->
+        <!--  cell templates:  -->
+        <!--
+            one template per kind of cell, keyed by its SheetCellKind and "Cell"; the code-behind only places the cells
+            (so every brush is a theme resource and follows a theme switch)
+            (every cell draws its right and its bottom line)
+        -->
+        <!--  one frame cell: a column letter, a row number or the corner between them  -->
         <DataTemplate x:Key="FrameCell" x:DataType="local:SheetCell">
             <Border
                 Padding="6,2"
@@ -24,7 +31,7 @@
             </Border>
         </DataTemplate>
 
-        <!--  a header the workbook must have  -->
+        <!--  one required cell: a header the workbook must have  -->
         <DataTemplate x:Key="RequiredCell" x:DataType="local:SheetCell">
             <Border
                 Padding="6,2"
@@ -38,7 +45,7 @@
             </Border>
         </DataTemplate>
 
-        <!--  a header the workbook may leave out  -->
+        <!--  one optional cell: a header the workbook may leave out  -->
         <DataTemplate x:Key="OptionalCell" x:DataType="local:SheetCell">
             <Border
                 Padding="6,2"
@@ -52,7 +59,7 @@
             </Border>
         </DataTemplate>
 
-        <!--  a text value  -->
+        <!--  one text cell: a text value  -->
         <DataTemplate x:Key="TextCell" x:DataType="local:SheetCell">
             <Border
                 Padding="6,2"
@@ -62,7 +69,8 @@
             </Border>
         </DataTemplate>
 
-        <!--  a number (on the right, as Excel puts them)  -->
+        <!--  one number cell: a number  -->
+        <!--  (on the right, as Excel puts a number)  -->
         <DataTemplate x:Key="NumberCell" x:DataType="local:SheetCell">
             <Border
                 Padding="6,2"
@@ -77,7 +85,11 @@
     </UserControl.Resources>
 
 
-    <!--  sheet: the cells on the card, laid out by SheetGrid  -->
+    <!--  worksheet:  -->
+    <!--
+        the cells on a card, laid out by SheetGrid
+        (the card draws the top and the left line of the worksheet)
+    -->
     <Border
         Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
         BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"

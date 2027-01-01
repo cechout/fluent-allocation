@@ -6,10 +6,13 @@ using Microsoft.UI.Xaml.Controls;
 
 namespace FluentAllocation.Controls
 {
-    // one row of a DataTable; the rows are recycled while the table scrolls, so Show binds a row to other data
+    // a row of the data table:
+    // its check box and a cell per shown column
+    //
+    // the rows are recycled while the table scrolls, so Show binds a row to other data
     public sealed partial class DataTableRow : UserControl
     {
-        private TableRow? _row;
+        private TableRow? _row; // the row of the model shown right now; null while the row is recycled
         private DataTable? _owner;
 
         public DataTableRow()
@@ -20,6 +23,9 @@ namespace FluentAllocation.Controls
             Check.Margin = new Thickness(DataTable.CheckInset, 0, 0, 0);
         }
 
+        // binds the row to a row of the model, or to none:
+        // its check box, a cell per shown column, the line on its top edge and its ticked row fill
+        // (a row that continues the row above it has no line on its top edge)
         public void Show(DataTable owner, TableRow? row, IReadOnlyList<TableColumn> columns)
         {
             Cells.Owner = owner;
@@ -48,11 +54,14 @@ namespace FluentAllocation.Controls
         // lays the cells out again after the column widths changed
         public void Relayout() => Cells.Relayout();
 
+        // the tick of the row changed: its check box and its ticked row fill follow
         private void Row_PropertyChanged(object? sender, PropertyChangedEventArgs e)
         {
             if (e.PropertyName == nameof(TableRow.IsChecked)) UpdateState();
         }
 
+        // check box:
+        // a click goes to the table, which ticks the row alone or, with Shift, from the anchor row
         private void Check_Click(object sender, RoutedEventArgs e)
         {
             if (_row == null) return;
@@ -76,6 +85,7 @@ namespace FluentAllocation.Controls
             for (int index = 0; index < Cells.Children.Count; index++) ((DataTableCell)Cells.Children[index]).Release(index == hoveredColumn);
         }
 
+        // shows the tick of the row: in its check box and as its ticked row fill
         private void UpdateState()
         {
             bool isChecked = _row?.IsChecked == true;

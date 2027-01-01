@@ -5,9 +5,10 @@ using Microsoft.UI.Xaml.Controls;
 
 namespace FluentAllocation.Controls
 {
-    // the value of a tile and its unit: the unit beside the value on its baseline while it fits there whole, else on
-    // the line under it, wrapping only when even that line is too narrow; so a narrow tile never breaks "of 24" into
-    // a word per line
+    // the value of a value tile and its unit:
+    // - the unit stands beside the value, on its baseline, while it fits there whole
+    // - else it stands on the line under the value, and wraps only when even that line is too narrow
+    // so a narrow tile never breaks "of 24" into a word per line
     public sealed partial class TileValuePanel : Panel
     {
         // === fields ===
@@ -15,11 +16,12 @@ namespace FluentAllocation.Controls
         public double Gap { get; set; } = 4; // between the value and the unit beside it
         public double BaselineShift { get; set; } // lifts the smaller unit onto the baseline of the value
 
-        private bool _beside;
+        private bool _beside; // the unit fits beside the value, as last measured
 
 
         // === layout ===
 
+        // measures the value and decides whether the unit fits beside it;
         // the first child is the value, the second the unit
         protected override Size MeasureOverride(Size availableSize)
         {
@@ -38,6 +40,7 @@ namespace FluentAllocation.Controls
             return new Size(Math.Max(value.DesiredSize.Width, unit.DesiredSize.Width), value.DesiredSize.Height + unit.DesiredSize.Height);
         }
 
+        // places the unit beside the value, lifted by BaselineShift, or under it over the whole width
         protected override Size ArrangeOverride(Size finalSize)
         {
             if (Children.Count == 0) return finalSize;

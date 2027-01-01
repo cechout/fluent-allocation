@@ -6,8 +6,8 @@ using FluentAllocation.Models;
 namespace FluentAllocation.Tests
 {
     // builds source workbooks in memory, the way a user would lay them out:
-    // a header row, then one row per participant or option, each cell written as given (a string stays text,
-    // a number a number, null an empty cell)
+    // a header row, then one row per participant or option, each cell written as given
+    // (a string stays text, a number a number, a date a date, null an empty cell)
     public static class Workbooks
     {
         public static XLWorkbook Source(object?[][] participants, object?[][] options, string[]? attributeNames = null)

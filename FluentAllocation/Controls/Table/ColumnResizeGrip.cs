@@ -6,12 +6,14 @@ using Microsoft.UI.Xaml.Media;
 
 namespace FluentAllocation.Controls
 {
-    // the strip at the right edge of a column header that drags the column wider or narrower; a subclass, because
-    // only an element itself can set the cursor it shows
+    // the resize grip:
+    // the strip at the right edge of a column title that drags the column wider or narrower
+    //
+    // a subclass, because only an element itself can set the cursor it shows
     public sealed partial class ColumnResizeGrip : Grid
     {
-        private double _startX;
-        private double _startWidth;
+        private double _startX; // the pointer at the press
+        private double _startWidth; // the width of the column at the press
         private bool _dragging;
 
         public ColumnResizeGrip()
@@ -24,14 +26,11 @@ namespace FluentAllocation.Controls
             PointerCaptureLost += (_, _) => End();
         }
 
-        // the width the drag starts from, and where a new width goes
-        public Func<double>? CurrentWidth { get; set; }
+        public Func<double>? CurrentWidth { get; set; } // the width the drag starts from
+        public Action<double>? Resize { get; set; } // takes the width the drag asks for
+        public Action? Ended { get; set; } // the drag is over, by a release or a lost capture
 
-        public Action<double>? Resize { get; set; }
-
-        // the drag is over, by a release or a lost capture
-        public Action? Ended { get; set; }
-
+        // a press: the drag starts from the width the column has
         private void OnPointerPressed(object sender, PointerRoutedEventArgs e)
         {
             if (CurrentWidth == null) return;
@@ -41,6 +40,7 @@ namespace FluentAllocation.Controls
             e.Handled = true;
         }
 
+        // a move in a drag: asks for the width at the press plus the way the pointer went since
         private void OnPointerMoved(object sender, PointerRoutedEventArgs e)
         {
             if (!_dragging) return;

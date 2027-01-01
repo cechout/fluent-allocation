@@ -4,6 +4,10 @@ using Microsoft.UI.Xaml.Controls;
 
 namespace FluentAllocation.Controls
 {
+    // the kind of a cell of the sheet preview, which picks its template:
+    // - Frame: a column letter, a row number or the corner between them
+    // - Required: a header the workbook must have
+    // - Optional: a header the workbook may leave out
     public enum SheetCellKind
     {
         Frame,
@@ -13,20 +17,30 @@ namespace FluentAllocation.Controls
         Number
     }
 
+    // one cell of the sheet preview
     public sealed record SheetCell(string Text, SheetCellKind Kind);
 
-    // a few rows of a worksheet as Excel draws them, for the help pages:
+    // the sheet preview:
+    // a few rows of a worksheet as Excel draws them, for the import dialog:
     // column letters, row numbers, a header row and some values
     //
-    // Headers is a comma separated list, a header ending in ? is optional; Rows separates rows with ; and
-    // cells with |; one empty row always follows, the way a sheet runs on below its data
+    // its two texts:
+    // - Headers: a comma separated list; a header ending in ? is optional
+    // - Rows: separates rows with ; and cells with |
+    // "Id, Name, Department?" with "1|Avery|Sales; 2|Robin|Sales" → a header row, two rows of values, one empty row
+    //
+    // one empty row always follows, the way a worksheet runs on below its data
     public sealed partial class SheetPreview : UserControl
     {
         // === dependency properties ===
 
+        // DependencyProperty: Headers
+        // the headers of the worksheet
         public static readonly DependencyProperty HeadersProperty = DependencyProperty.Register(
             nameof(Headers), typeof(string), typeof(SheetPreview), new PropertyMetadata(string.Empty, OnContentChanged));
 
+        // DependencyProperty: Rows
+        // the rows of values under the headers
         public static readonly DependencyProperty RowsProperty = DependencyProperty.Register(
             nameof(Rows), typeof(string), typeof(SheetPreview), new PropertyMetadata(string.Empty, OnContentChanged));
 
@@ -53,11 +67,13 @@ namespace FluentAllocation.Controls
 
         // === building ===
 
+        // Headers or Rows changed: the worksheet is built again
         private static void OnContentChanged(DependencyObject sender, DependencyPropertyChangedEventArgs args)
         {
             ((SheetPreview)sender).Rebuild();
         }
 
+        // builds the cells of the worksheet from Headers and Rows
         private void Rebuild()
         {
             CellGrid.Children.Clear();
@@ -90,6 +106,8 @@ namespace FluentAllocation.Controls
             }
         }
 
+        // places one cell at row and column; its template is the resource called after its kind:
+        // Frame → "FrameCell"
         private void Place(int row, int column, string text, SheetCellKind kind)
         {
             var cell = new ContentPresenter

@@ -10,13 +10,17 @@
                 <XamlControlsResources xmlns="using:Microsoft.UI.Xaml.Controls" />
             </ResourceDictionary.MergedDictionaries>
 
-            <!--  by hand and free seat: the fills of an option set by hand or drawn as a free seat, in its cell, its box of the details and its part of a bar  -->
+            <!--  fills of what is no wish:  -->
             <!--
-                (the yellow FCE100 of by hand and the violet BA93FB of a free seat, as light or dark as the success and critical
-                backgrounds the boxes beside them have: about a fifth of it over the light layer, a sixth over the dark one,
-                the violet a quarter there, since a sixth of it read as gray; first cut)
+                by hand: the yellow FCE100 of an option set by hand, in its cell box, its reason box, its seat square and its part of a choice bar
+                free seat: the violet BA93FB of an option drawn as a free seat, in the same places
+                lottery number: the amber E7AC2A of a lottery number label
+
+                each as light or dark as the success and critical backgrounds the boxes beside it have:
+                about a fifth of the color over the light layer, a sixth over the dark layer
+                (the violet a quarter over the dark layer, since a sixth of it read as gray)
+                (first cut)
             -->
-            <!--  (lottery number: the amber E7AC2A under a lottery number where it stands as a label, as light or dark as those; first cut)  -->
             <ResourceDictionary.ThemeDictionaries>
                 <ResourceDictionary x:Key="Default">
                     <SolidColorBrush x:Key="ByHandFillBrush" Color="#47431A" />
@@ -35,7 +39,7 @@
                 </ResourceDictionary>
             </ResourceDictionary.ThemeDictionaries>
 
-            <!--  the card a help step shows its sheet or its form field on, apart from the explanation below  -->
+            <!--  the card the import dialog shows its sheet preview on  -->
             <Style x:Key="HelpStageStyle" TargetType="Border">
                 <Setter Property="Padding" Value="12" />
                 <Setter Property="Background" Value="{ThemeResource CardBackgroundFillColorDefaultBrush}" />

@@ -16,21 +16,27 @@ using WinUIEx;
 
 namespace FluentAllocation
 {
-    // the app shell:
-    // the tabs fill the window with their strip in the title bar, as in the Files app; the window sets the drag area
-    // around them and owns the theme, since that reaches the caption buttons beyond the page
+    // the window:
+    // holds nothing but the tabs, which fill it with their tab strip in the title bar, as in the Files app
+    // - window title: names the project of the selected tab, for the taskbar and Alt+Tab
+    // - placement: the window comes back where it closed
+    // - drag area: the free part of the tab strip moves the window
+    // - theme: set on the content and on the caption buttons
+    //
+    // the window owns the theme, since the theme reaches the caption buttons beyond the page
     public sealed partial class MainWindow : Window
     {
         // === fields ===
 
         // --- window size ---
-        // in DIP; a landscape start that fits a 1366 by 768 screen with the taskbar, a first cut
+        // in dip
+        // (the start size is a landscape size that fits a 1366 by 768 screen with the taskbar; first cut)
         private const double StartWidth = 1024;
         private const double StartHeight = 700;
         private const double MinWidth = 600;
         private const double MinHeight = 400;
 
-        private const string AppName = "Fluent Allocation";
+        private const string AppName = "Fluent Allocation"; // the window title without a project, and its end with one
 
         private readonly WindowManager _windowManager;
 
@@ -39,21 +45,25 @@ namespace FluentAllocation
 
         public MainWindow()
         {
-            // the pickers need the window, and the first start tab asks for them while the tabs are built
+            // sets up the pickers before the tabs are built:
+            // the pickers need the window, and the first start page asks for them while the tabs are built
             App.FileDialogs = new FileDialogService(AppWindow.Id);
 
             this.InitializeComponent();
             this.AppWindow.SetIcon("Assets\\Icon\\Icon.ico");
 
-            // the window is named after the project of the selected tab, for the taskbar and Alt+Tab
+            // window title: named after the project of the selected tab, for the taskbar and Alt+Tab
             ProjectsPage.SelectedNameChanged += ShowProjectName;
             ShowProjectName(ProjectsPage.SelectedName);
 
-            // the tab strip is the title bar; transparent caption buttons, so the Mica shows through
+            // the tab strip is the title bar;
+            // the caption buttons are transparent, so the Mica shows through
             AppWindow.TitleBar.ExtendsContentIntoTitleBar = true;
             AppWindow.TitleBar.PreferredHeightOption = TitleBarHeightOption.Standard;
             AppWindow.TitleBar.ButtonBackgroundColor = Colors.Transparent;
             AppWindow.TitleBar.ButtonInactiveBackgroundColor = Colors.Transparent;
+
+            // drag area: set again whenever the tab strip, the size of TabsPage or its XamlRoot changes
             TabsPage.StripChanged += SetDragRegion;
             TabsPage.SizeChanged += (_, _) => SetDragRegion();
             TabsPage.Loaded += (_, _) => TabsPage.XamlRoot.Changed += (_, _) => SetDragRegion();
@@ -68,24 +78,29 @@ namespace FluentAllocation
             AppWindow.Closing += (_, _) => SavePlacement();
         }
 
-        // project files from Explorer, each in a tab of its own, or the tab that has it open already
+        // opens project files from Explorer, each in a tab of its own or in the tab that has it open already
         public void OpenFiles(IReadOnlyList<string> paths) => TabsPage.OpenFiles(paths);
 
-        // a later start of the app shows this window again, also from the taskbar
+        // a later start of the app:
+        // shows the window again, also where it was minimized to the taskbar
         public void BringToFront()
         {
             if (AppWindow.Presenter is OverlappedPresenter { State: OverlappedPresenterState.Minimized } presenter) presenter.Restore();
             Activate();
         }
 
+        // window title:
+        // the name of the project in the selected tab before the app name; the app name alone for a tab without a project:
+        // "Vacation weeks" → "Vacation weeks · Fluent Allocation"
+        // ""               → "Fluent Allocation"
         private void ShowProjectName(string name) => this.Title = name.Length > 0 ? $"{name} · {AppName}" : AppName;
 
 
         // === placement ===
 
-        // the window comes back where it closed, with the bounds it had before it was maximized; the first start, or a
-        // saved size that makes no sense, gets the start size; SetWindowPlacement moves a window that would lie off
-        // every screen (its monitor gone) back onto one by itself
+        // puts the window back where it closed, with the bounds it had before it was maximized:
+        // - the first start, or a saved size that makes no sense: the start size
+        // - a window that would lie off every screen (its monitor gone): SetWindowPlacement moves it back onto one by itself
         private void RestorePlacement()
         {
             if (SettingsService.Instance.Window is not WindowData saved || saved.Right <= saved.Left || saved.Bottom <= saved.Top)
@@ -105,7 +120,8 @@ namespace FluentAllocation
             if (saved.IsMaximized && AppWindow.Presenter is OverlappedPresenter presenter) presenter.Maximize();
         }
 
-        // a window closed while minimized comes back as it was before it was minimized
+        // saves the bounds of the window and whether it is maximized;
+        // a window closed while minimized is saved as it was before it was minimized
         private void SavePlacement()
         {
             var placement = new NativeMethods.WindowPlacement { Length = Marshal.SizeOf<NativeMethods.WindowPlacement>() };
@@ -148,33 +164,41 @@ namespace FluentAllocation
                 public Rect NormalPosition;
             }
 
+            // https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-getwindowplacement
             [DllImport("user32.dll", SetLastError = true)]
             [return: MarshalAs(UnmanagedType.Bool)]
             public static extern bool GetWindowPlacement(IntPtr handle, ref WindowPlacement placement);
 
+            // https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-setwindowplacement
             [DllImport("user32.dll", SetLastError = true)]
             [return: MarshalAs(UnmanagedType.Bool)]
             public static extern bool SetWindowPlacement(IntPtr handle, ref WindowPlacement placement);
         }
 
 
-        // === title bar ===
+        // === drag area ===
 
-        // the whole strip down to its foot moves the window, as in the Files app, except where it takes clicks: the tabs,
-        // the add button and the settings; set by hand rather than through SetTitleBar, which left the
-        // caption region empty here (read back from InputNonClientPointerSource, cause not found)
+        // sets the drag area:
+        // the whole tab strip down to its foot moves the window, as in the Files app, except where it takes clicks:
+        // the tabs, the add-button and the settings-button
+        //
+        // set by hand rather than through SetTitleBar, which left the caption region empty here
+        // (read back from InputNonClientPointerSource, cause not found)
         private void SetDragRegion()
         {
             if (TabsPage.XamlRoot is not { } root || TabsPage.ActualWidth <= 0) return;
 
+            // the strip footer keeps the room of the caption buttons free; their width is in px, the page counts in dip
             double scale = root.RasterizationScale;
             TabsPage.SetCaptionInset(AppWindow.TitleBar.RightInset / scale);
 
+            // the drag area, in px: as high as the tab strip, as wide as the window up to the caption buttons
             int height = (int)Math.Round(TabsPage.StripBottom(TabsPage) * scale);
             int width = Math.Max(0, (int)Math.Round(TabsPage.ActualWidth * scale) - AppWindow.TitleBar.RightInset);
             var source = InputNonClientPointerSource.GetForWindowId(AppWindow.Id);
             source.SetRegionRects(NonClientRegionKind.Caption, [new RectInt32(0, 0, width, height)]);
 
+            // what takes clicks is cut out of the drag area
             RectInt32[] controls = [.. TabsPage.StripControls().Where(control => control.ActualWidth > 0).Select(control =>
             {
                 Rect bounds = control.TransformToVisual(TabsPage).TransformBounds(new Rect(0, 0, control.ActualWidth, control.ActualHeight));
@@ -187,7 +211,8 @@ namespace FluentAllocation
 
         // === theming ===
 
-        // applies a theme to the content and the caption buttons; (those only follow PreferredTheme)
+        // applies a theme to the content and to the caption buttons
+        // (the caption buttons only follow PreferredTheme)
         private void ApplyTheme(AppTheme theme)
         {
             if (this.Content is FrameworkElement rootElement)

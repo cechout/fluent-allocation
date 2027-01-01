@@ -8,8 +8,9 @@ using FluentAllocation.Persistence.Services;
 namespace FluentAllocation.Services
 {
     // the open project of a tab and its file:
-    // a project is saved where it was created and then after every change, so there is no save button and
-    // nothing to lose; every change goes on one undo stack, as the whole project before it
+    // - a project is saved where it was created and then after every change, so there is no save button and nothing
+    //   to lose
+    // - every change goes on one undo stack, as the whole project before it
     public sealed class ProjectSession
     {
         // === fields ===
@@ -19,7 +20,7 @@ namespace FluentAllocation.Services
         private readonly LinkedList<Project> _undo = new(); // the newest last, so the oldest can be dropped
         private readonly Stack<Project> _redo = new();
         private readonly IRecentProjects _recent;
-        private readonly Func<DateTime> _now;
+        private readonly Func<DateTime> _now; // the clock a project is dated with in the recent list
         private ProjectFileData? _data; // what the file held, so the fields of a newer version survive a save
 
 
@@ -34,17 +35,10 @@ namespace FluentAllocation.Services
 
         // === events ===
 
-        // a project was created or opened; the pages start over
-        public event Action? Opened;
-
-        // the open project changed and was saved, through an edit, an undo or a redo
-        public event Action? Changed;
-
-        // an undo or a redo put an earlier project back; the pages show it again
-        public event Action? Reverted;
-
-        // the file has a new name
-        public event Action? Renamed;
+        public event Action? Opened; // a project was created or opened; the project page starts over
+        public event Action? Changed; // the open project changed and was saved, through an edit, an undo or a redo
+        public event Action? Reverted; // an undo or a redo put an earlier project back; the project page shows it again
+        public event Action? Renamed; // the file has a new name
 
 
         // === state ===
@@ -68,13 +62,16 @@ namespace FluentAllocation.Services
             Show(path, project, data);
         }
 
+        // reads the project at path and makes it the open one; nothing changes when that fails
         public void Open(string path)
         {
             (Project project, ProjectFileData data) = ProjectFile.Load(path);
             Show(path, project, data);
         }
 
-        // the change is kept even when the save fails, and the error goes to the caller
+        // applies change to the open project and saves it;
+        // the project before it goes on the undo stack, which drops its oldest past UndoDepth, and redo starts over
+        // (the change is kept even when the save fails, and the error goes to the caller)
         public void Update(Func<Project, Project> change)
         {
             if (Project == null || FilePath == null) return;
@@ -106,6 +103,7 @@ namespace FluentAllocation.Services
         }
 
         // a new name for the file, in its folder; the recent list follows, and the history stays
+        // (a name no file can have, and one another file of the folder has, is refused with a message)
         public void Rename(string name)
         {
             if (FilePath == null) return;
@@ -144,7 +142,8 @@ namespace FluentAllocation.Services
 
         // === private helpers ===
 
-        // the change is kept even when the save fails, and the error goes to the caller
+        // saves the open project and raises Changed, also when the save fails
+        // (the change is kept even when the save fails, and the error goes to the caller)
         private void Save()
         {
             try
@@ -157,6 +156,7 @@ namespace FluentAllocation.Services
             }
         }
 
+        // saves the project an undo or a redo put back and raises Reverted, also when the save fails
         private void Revert()
         {
             try
@@ -169,6 +169,7 @@ namespace FluentAllocation.Services
             }
         }
 
+        // makes project the open one: undo and redo start empty, the recent list gets it on top, Opened is raised
         private void Show(string path, Project project, ProjectFileData data)
         {
             _undo.Clear();

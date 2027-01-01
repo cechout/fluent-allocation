@@ -14,8 +14,6 @@ namespace FluentAllocation.Services
     public interface IFileDialogService
     {
         Task<string?> PickToOpenAsync(FileKind kind);
-
-        // the picker asks before it lets an existing file be chosen
-        Task<string?> PickToSaveAsync(FileKind kind, string suggestedName);
+        Task<string?> PickToSaveAsync(FileKind kind, string suggestedName); // the picker asks before it lets an existing file be chosen
     }
 }

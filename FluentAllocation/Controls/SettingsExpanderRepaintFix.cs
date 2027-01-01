@@ -16,16 +16,19 @@ namespace FluentAllocation.Controls
     // (the rows of a table)
     public static class SettingsExpanderRepaintFix
     {
-        public static void Attach(SettingsExpander expander) // once; follows the expander in and out of the tree
+        // attaches the fix to an expander, once; its handlers follow the expander in and out of the tree
+        public static void Attach(SettingsExpander expander)
         {
             expander.Loaded += Expander_Loaded;
             expander.Unloaded += Expander_Unloaded;
             if (expander.IsLoaded) Expander_Loaded(expander, null!);
         }
 
+        // by expander, the token of its Visibility callback;
         // the handlers live on the expander only while it is in the tree, so a kept one never holds a closed page
         private static readonly Dictionary<SettingsExpander, long> VisibilityTokens = [];
 
+        // the expander entered the tree: hooks its Expanded event and its Visibility
         private static void Expander_Loaded(object sender, RoutedEventArgs e)
         {
             var expander = (SettingsExpander)sender;
@@ -39,6 +42,7 @@ namespace FluentAllocation.Controls
             });
         }
 
+        // the expander left the tree: unhooks both
         private static void Expander_Unloaded(object sender, RoutedEventArgs e)
         {
             var expander = (SettingsExpander)sender;
@@ -48,9 +52,10 @@ namespace FluentAllocation.Controls
             expander.UnregisterPropertyChangedCallback(UIElement.VisibilityProperty, token);
         }
 
+        // the expander was opened: its items are laid out again
         private static void Expander_Expanded(object? sender, EventArgs e) => Refresh((SettingsExpander)sender!);
 
-        // after the current layout and animation pass, not in the middle of it
+        // lays the items of the expander out again, after the current layout and animation pass, not in the middle of it
         private static void Refresh(SettingsExpander expander)
         {
             expander.DispatcherQueue.TryEnqueue(DispatcherQueuePriority.Low, () =>
@@ -61,8 +66,8 @@ namespace FluentAllocation.Controls
             });
         }
 
-        // the items repeater of the expander, and the first repeater down each branch of its items; deeper ones are
-        // laid out by those
+        // collects the items repeater of the expander, and the first repeater down each branch of its items;
+        // deeper ones are laid out by those
         private static void Collect(DependencyObject parent, List<ItemsRepeater> repeaters, bool insideItems)
         {
             for (int index = 0; index < VisualTreeHelper.GetChildrenCount(parent); index++)

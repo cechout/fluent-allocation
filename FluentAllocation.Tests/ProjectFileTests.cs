@@ -11,6 +11,8 @@ using static FluentAllocation.Tests.Workbooks;
 
 namespace FluentAllocation.Tests
 {
+    // the project file:
+    // what a round trip through json keeps, which files of another format open, and which files are refused
     public sealed class ProjectFileTests : IDisposable
     {
         private readonly string _folder = Path.Combine(Path.GetTempPath(), "FluentAllocation.Tests", Guid.NewGuid().ToString("N"));
@@ -153,7 +155,7 @@ namespace FluentAllocation.Tests
             Assert.Equal("The project file is damaged and could not be read.", error.Message);
         }
 
-        // a result naming an option the project no longer has keeps the rest; the option is left out
+        // a result naming an option that is not in the project keeps the rest; the option is left out
         [Fact]
         public void AResultOverChangedDataLeavesOutWhatIsGone()
         {
