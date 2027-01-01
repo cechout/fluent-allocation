@@ -4,11 +4,13 @@ using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 using FluentAllocation.Controls;
+using FluentAllocation.Distribution;
 using FluentAllocation.Persistence.Models;
 using FluentAllocation.Persistence.Services;
 using FluentAllocation.Services;
 using FluentAllocation.ViewModels;
 using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Markup;
@@ -23,6 +25,7 @@ namespace FluentAllocation.Views
     // - tab: a project, a start page, the settings page or the "How the Allocation Works" page
     // - add-button and Ctrl+T: a new tab on the start page, which becomes the project opened there
     // - settings-button: opens the settings page in a tab of its own, once
+    // - update pill: shows while an update waits and opens the update dialog
     // - saved tabs: written on every change and opened again at the next start
     // - dropped files: a project file opens in a tab, a workbook or csv files open the import dialog
     //
@@ -84,6 +87,11 @@ namespace FluentAllocation.Views
             };
             // the strip footer changed its size: the window sets the drag area again
             StripFooter.SizeChanged += (_, _) => StripChanged?.Invoke();
+
+            // update pill: follows the update service for as long as the window lives
+            UpdateService.Instance.UpdateStateChanged += ShowUpdatePill;
+            ShowUpdatePill();
+
             RestoreTabs();
         }
 
@@ -112,13 +120,42 @@ namespace FluentAllocation.Views
                 ? strip.TransformToVisual(root).TransformPoint(new Windows.Foundation.Point(0, strip.ActualHeight)).Y
                 : 0;
 
-        // what takes clicks in the tab strip: the tabs, the add-button and the settings-button
+        // what takes clicks in the tab strip: the tabs, the add-button, the settings-button and the update pill while it shows
         // (the rest of the tab strip moves the window)
         public IEnumerable<FrameworkElement> StripControls()
         {
             if (VisualTree.FindNamed(Tabs, "TabListView") is FrameworkElement list) yield return list;
             if (VisualTree.FindNamed(Tabs, "AddButton") is FrameworkElement add) yield return add;
             yield return SettingsButton;
+            if (UpdatePillButton.Visibility == Visibility.Visible) yield return UpdatePillButton;
+        }
+
+
+        // === update pill ===
+
+        // shows the update pill while an update waits, with the version it would install:
+        // "v2.2.0", or "Update" for a store update GitHub cannot name
+        private void ShowUpdatePill()
+        {
+            UpdateService service = UpdateService.Instance;
+
+            string versionLabel = UpdateService.VersionLabel(service.Latest?.Version);
+            UpdatePillText.Text = versionLabel.Length > 0 ? versionLabel : "Update";
+            AutomationProperties.SetName(UpdatePillButton, versionLabel.Length > 0 ? $"Update to {versionLabel}" : "Update");
+
+            UpdatePillButton.Visibility = service.IsUpdateAvailable ? Visibility.Visible : Visibility.Collapsed;
+
+            // the drag area takes the update pill back in once it is gone
+            StripChanged?.Invoke();
+        }
+
+        // the update pill got its size: the window cuts it out of the drag area
+        private void UpdatePillButton_SizeChanged(object sender, SizeChangedEventArgs e) => StripChanged?.Invoke();
+
+        // update pill: opens the update dialog
+        private async void UpdatePillButton_Click(object sender, RoutedEventArgs e)
+        {
+            await UpdateDialog.ShowAsync(XamlRoot, UpdateService.Instance.Latest);
         }
 
 

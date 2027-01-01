@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Runtime.InteropServices;
+using FluentAllocation.Distribution;
 using FluentAllocation.Persistence.Models;
 using FluentAllocation.Persistence.Services;
 using FluentAllocation.Services;
@@ -22,6 +23,7 @@ namespace FluentAllocation
     // - placement: the window comes back where it closed
     // - drag area: the free part of the tab strip moves the window
     // - theme: set on the content and on the caption buttons
+    // - update check: started once the window exists
     //
     // the window owns the theme, since the theme reaches the caption buttons beyond the page
     public sealed partial class MainWindow : Window
@@ -76,6 +78,9 @@ namespace FluentAllocation
             _windowManager.MinHeight = MinHeight;
             RestorePlacement();
             AppWindow.Closing += (_, _) => SavePlacement();
+
+            // update check: once per start, unless it is switched off; the update pill and the update card show what it finds
+            UpdateService.Instance.Start(this.GetWindowHandle());
         }
 
         // opens project files from Explorer, each in a tab of its own or in the tab that has it open already
@@ -87,6 +92,14 @@ namespace FluentAllocation
         {
             if (AppWindow.Presenter is OverlappedPresenter { State: OverlappedPresenterState.Minimized } presenter) presenter.Restore();
             Activate();
+        }
+
+        // ends the app for the update script, which waits for this process
+        // (the placement is saved here, since a close from code raises no Closing)
+        public void ExitForUpdate()
+        {
+            SavePlacement();
+            this.Close();
         }
 
         // window title:
@@ -180,7 +193,7 @@ namespace FluentAllocation
 
         // sets the drag area:
         // the whole tab strip down to its foot moves the window, as in the Files app, except where it takes clicks:
-        // the tabs, the add-button and the settings-button
+        // the tabs, the add-button, the settings-button and the update pill
         //
         // set by hand rather than through SetTitleBar, which left the caption region empty here
         // (read back from InputNonClientPointerSource, cause not found)

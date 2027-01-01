@@ -96,7 +96,7 @@
         <!--
             first column: empty
             second column: settings-button
-            third column: the free part of the tab strip, which moves the window
+            third column: the free part of the tab strip, which moves the window, with the update pill at its right end
             fourth column: the room of the caption buttons, and before it the 40 the Files app leaves to drag the window
 
             (the width of the fourth column is set by SetCaptionInset)
@@ -121,6 +121,39 @@
                     Content="&#xE713;"
                     Style="{StaticResource StripButtonStyle}"
                     ToolTipService.ToolTip="Settings" />
+
+                <!--  update pill:  -->
+                <!--
+                    opens the update dialog
+                    (shown only while an update waits, see ShowUpdatePill)
+                    (bottom margin: 4, so its middle is the middle of the settings-button)
+                    (the foreground is set on both children, since an accent button does not pass its own down)
+                -->
+                <Button
+                    x:Name="UpdatePillButton"
+                    Grid.Column="2"
+                    Height="22"
+                    Margin="8,0,0,4"
+                    Padding="8,0"
+                    HorizontalAlignment="Right"
+                    VerticalAlignment="Bottom"
+                    Click="UpdatePillButton_Click"
+                    SizeChanged="UpdatePillButton_SizeChanged"
+                    Style="{StaticResource AccentButtonStyle}"
+                    Visibility="Collapsed">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <FontIcon
+                            VerticalAlignment="Center"
+                            FontSize="11"
+                            Foreground="{ThemeResource TextOnAccentFillColorPrimaryBrush}"
+                            Glyph="&#xE896;" />
+                        <TextBlock
+                            x:Name="UpdatePillText"
+                            VerticalAlignment="Center"
+                            Foreground="{ThemeResource TextOnAccentFillColorPrimaryBrush}"
+                            Style="{ThemeResource CaptionTextBlockStyle}" />
+                    </StackPanel>
+                </Button>
             </Grid>
         </TabView.TabStripFooter>
 

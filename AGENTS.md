@@ -99,7 +99,10 @@ FluentAllocation/
 │                 disabled, and TrailingIconPanel, which keeps the sort arrow by the title; DataTableGroups
 │                 puts a table into one expander, or one per value while it is grouped, under one DataTable that
 │                 shows only its header and sorts, filters and sizes the columns of them all
-├── Distribution/ the channel the running build came from, installer, portable or store: AppDistribution
+├── Distribution/ the channel the running build came from, installer, portable or store: AppDistribution; and the
+│                 updates: UpdateService (asks GitHub, or the store in the store build, once per start and on a click),
+│                 UpdateInstaller and UpdateScripts (download the asset of this build and hand the installation to a
+│                 detached powershell script), StoreUpdateSource (the update through the Microsoft Store)
 ├── Engines/      the allocation, UI-free: SourceWorkbookReader (which also finds the layout of a workbook),
 │                 CsvSource (two csv files as a workbook), AllocationEngine (which keeps a record of every draw),
 │                 AllocationExplanation (the run again from its seed, and why each participant got what they got),
@@ -136,7 +139,8 @@ FluentAllocation/
                  written out by hand as the engine would run it, with the free seats and without them and with a participant moved by hand after the run, as tables of the app)
 └── Views/        ProjectsPage (the tabs in the title bar), StartPage (the start of a new tab, its sections folding),
                   InfoTexts (the texts of the info buttons), ExplainPage (how the allocation works: one example in the tables of the
-                  app, only shown there, with a bar that switches its free seats and a move by hand after the run, then the points), ImportDialog, ProjectPage (Participants, Options, Lottery and Result in a selector bar), SettingsPage;
+                  app, only shown there, with a bar that switches its free seats and a move by hand after the run, then the points), ImportDialog, ProjectPage (Participants, Options, Lottery and Result in a selector bar), SettingsPage (with the state of the update check),
+                  UpdateDialog (offers a waiting update and shows its download);
                   AccentAppBarButton, the brushes that make a bar button an accent button
 
 Kurszuteilung/
@@ -344,7 +348,9 @@ repository setting, not in the build.
   apps can never drift from the app. It is bumped in its own release pull request, never in a feature branch.
 - **The asset names are a contract.** `Kurszuteilung_Installer.exe` is what the Inno Setup script of the WPF
   version 1 produces and what its release notes tell people to download; `FluentAllocation_Installer.exe` and
-  `FluentAllocation_Portable_<version>.zip` are the same for the WinUI version.
+  `FluentAllocation_Portable_<version>.zip` are the same for the WinUI version. The update check of the app looks
+  for exactly these names in a release, expects the zip to hold one top level folder, and its scripts wait for the
+  process `FluentAllocation`; a renamed asset or exe leaves every installed copy without updates.
 - **The installer never ships `portable.txt` or a `Persistence` folder.** The marker moves the settings next to the
   exe, which in Program Files nobody can write to; the `.iss` excludes both, and the zip gets the marker apart from
   the publish output.
