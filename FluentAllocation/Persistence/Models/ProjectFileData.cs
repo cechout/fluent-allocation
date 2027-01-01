@@ -7,7 +7,7 @@ namespace FluentAllocation.Persistence.Models
 {
     // the shape of an .allocation file; the initial values are the defaults
     //
-    // every class keeps the fields it does not know in Unknown and writes them back, so a file saved by a newer
+    // every class but CellData keeps the fields it does not know in Unknown and writes them back, so a file saved by a newer
     // version survives being opened and saved by an older one
     //
     // format 2 keeps the tables as typed: Ids, capacities and priorities are text;

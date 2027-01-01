@@ -181,9 +181,6 @@ namespace FluentAllocation.ViewModels
                 GroupAttribute = project.GroupAttribute == old ? trimmed : project.GroupAttribute
             });
             ParticipantTable.RenameAttribute(column, trimmed);
-            _loading = true;
-            LoadRules(_session.Project); // the group choices of the lottery carry the new name
-            _loading = false;
             return null;
         }
 
