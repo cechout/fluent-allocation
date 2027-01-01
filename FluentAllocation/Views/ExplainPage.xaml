@@ -36,6 +36,14 @@
                 <Setter Property="IsHitTestVisible" Value="False" />
             </Style>
 
+            <!--  a fill of a table cell in a legend, as high as a seat square  -->
+            <Style x:Key="KeyBoxStyle" TargetType="Border">
+                <Setter Property="Width" Value="28" />
+                <Setter Property="Height" Value="16" />
+                <Setter Property="CornerRadius" Value="{ThemeResource ControlCornerRadius}" />
+                <Setter Property="VerticalAlignment" Value="Center" />
+            </Style>
+
             <!--  a table that explains a procedure: flat, with no expander around it, in the frame and corners of a card  -->
             <!--  (the border does not cut the fills of the rows to its corners, so the page clips the table itself)  -->
             <Style x:Key="FlatTableStyle" TargetType="Border">
@@ -251,9 +259,61 @@
                         AutomationProperties.Name="The turns"
                         IsStatic="True" />
                 </Border>
+                <!--  what the fills and the squares of the turns mean, in the boxes and squares themselves  -->
+                <controls:LegendWrapPanel Margin="4,8,0,0" VerticalSpacing="4">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <Border Style="{StaticResource KeyBoxStyle}" Background="{ThemeResource SystemFillColorSuccessBackgroundBrush}" />
+                        <TextBlock
+                            VerticalAlignment="Center"
+                            Style="{StaticResource NoteStyle}"
+                            Text="Wish granted" />
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <Border Style="{StaticResource KeyBoxStyle}" Background="{ThemeResource SystemFillColorCriticalBackgroundBrush}" />
+                        <TextBlock
+                            VerticalAlignment="Center"
+                            Style="{StaticResource NoteStyle}"
+                            Text="Option full" />
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <controls:SeatSquare VerticalAlignment="Center" State="Free" />
+                        <TextBlock
+                            VerticalAlignment="Center"
+                            Style="{StaticResource NoteStyle}"
+                            Text="Free" />
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <controls:SeatSquare VerticalAlignment="Center" State="Taken" />
+                        <TextBlock
+                            VerticalAlignment="Center"
+                            Style="{StaticResource NoteStyle}"
+                            Text="Taken" />
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <controls:SeatSquare VerticalAlignment="Center" State="TakenNow" />
+                        <TextBlock
+                            VerticalAlignment="Center"
+                            Style="{StaticResource NoteStyle}"
+                            Text="Taken in this turn" />
+                    </StackPanel>
+                    <StackPanel x:Name="FreeSeatKey" Orientation="Horizontal" Spacing="6">
+                        <controls:SeatSquare VerticalAlignment="Center" State="FreeSeatNow" />
+                        <TextBlock
+                            VerticalAlignment="Center"
+                            Style="{StaticResource NoteStyle}"
+                            Text="Free seat" />
+                    </StackPanel>
+                    <StackPanel x:Name="ByHandKey" Orientation="Horizontal" Spacing="6">
+                        <controls:SeatSquare VerticalAlignment="Center" State="ByHand" />
+                        <TextBlock
+                            VerticalAlignment="Center"
+                            Style="{StaticResource NoteStyle}"
+                            Text="Set by hand" />
+                    </StackPanel>
+                </controls:LegendWrapPanel>
                 <TextBlock
                     x:Name="TurnsNote"
-                    Margin="4,8,0,0"
+                    Margin="4,6,0,0"
                     Style="{StaticResource NoteStyle}" />
 
                 <Rectangle Style="{StaticResource SectionLineStyle}" />
@@ -316,6 +376,10 @@
                             x:Name="LotteryBar"
                             Title="Choices granted"
                             TotalText="5" />
+                        <!--  (why Lane and Robin end apart, once per procedure)  -->
+                        <TextBlock Style="{StaticResource PointStyle}">
+                            <Run FontWeight="SemiBold" Text="Robin before Lane" /><Run Text=" - Robin has turn 2 and takes Week 29 as a second wish; Lane asks for it first, but only in turn 3" />
+                        </TextBlock>
                     </StackPanel>
                     <StackPanel Grid.Column="1" Spacing="12">
                         <controls:DataTableGroups
@@ -327,6 +391,9 @@
                             x:Name="RankBar"
                             Title="Choices granted"
                             TotalText="5" />
+                        <TextBlock Style="{StaticResource PointStyle}">
+                            <Run FontWeight="SemiBold" Text="Lane before Robin" /><Run Text=" - Week 29 goes to a first wish, to Lane by draw; the second wish of Robin comes a round too late" />
+                        </TextBlock>
                     </StackPanel>
                 </Grid>
 
@@ -338,6 +405,10 @@
                     Margin="4,0,0,8"
                     Style="{StaticResource BodyStrongTextBlockStyle}"
                     Text="The Difference" />
+                <TextBlock
+                    Margin="4,0,0,8"
+                    Text="The procedure is chosen in the Lottery step, under Lottery. Lottery number is the default."
+                    TextWrapping="Wrap" />
                 <Border SizeChanged="FlatTable_SizeChanged" Style="{StaticResource FlatTableStyle}">
                     <controls:DataTable
                         x:Name="DifferenceTable"
@@ -422,6 +493,9 @@
                         </TextBlock>
                         <TextBlock Style="{StaticResource PointStyle}">
                             <Run FontWeight="SemiBold" Text="Wishes first" /><Run Text=" - a seat goes to a wish before anyone is given a seat they did not ask for" />
+                        </TextBlock>
+                        <TextBlock Style="{StaticResource PointStyle}">
+                            <Run FontWeight="SemiBold" Text="Several options each" /><Run Text=" - one option per round, and the order of the lottery turns round every round, so number 1 does not take every top seat" />
                         </TextBlock>
                         <TextBlock Style="{StaticResource PointStyle}">
                             <Run FontWeight="SemiBold" Text="Open" /><Run Text=" - every draw is recorded, and Details says why each participant got what they got" />

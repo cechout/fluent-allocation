@@ -50,9 +50,11 @@ namespace FluentAllocation.Views
             TurnsLead.Text = "Then one turn each, in that order: the highest wish that still has a seat. "
                 + (freeSeats ? "Whoever finds every wish full draws a free seat." : "Whoever finds every wish full gets nothing.");
             TurnsTable.Model = ExplainExample.Turns(freeSeats, byHand);
-            TurnsNote.Text = "A wish is green when it was granted and red when its option was full. The squares are the seats of a week after the turn: gray taken, framed taken in this turn"
-                + (freeSeats ? ", violet a free seat." : ". Avery finds both wishes full, and both seats in Week 31 stay free.")
-                + (byHand ? " Last, after the run, Parker is moved by hand to Week 31, which still has a seat: that seat is yellow, and the one in Week 30 is free again." : string.Empty);
+            FreeSeatKey.Visibility = freeSeats ? Visibility.Visible : Visibility.Collapsed;
+            ByHandKey.Visibility = byHand ? Visibility.Visible : Visibility.Collapsed;
+            TurnsNote.Text = "The squares are the seats of a week after the turn."
+                + (freeSeats ? string.Empty : " Avery finds both wishes full, and both seats in Week 31 stay free.")
+                + (byHand ? " Last, after the run, Parker is moved by hand to Week 31, which still has a seat; the seat in Week 30 is free again." : string.Empty);
 
             RoundsTable.Model = ExplainExample.Rounds(freeSeats, byHand);
             RoundsByHand.Visibility = byHand ? Visibility.Visible : Visibility.Collapsed;
