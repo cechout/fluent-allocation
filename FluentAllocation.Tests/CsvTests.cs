@@ -48,6 +48,22 @@ namespace FluentAllocation.Tests
             Assert.Equal(new[] { "a", "b", "c,d" }, CsvSource.Parse("a\tb\tc,d")[0]);
         }
 
+        // digits with a leading zero stay text, so a name keeps its zeros; as an Id they still read as their number
+        [Fact]
+        public void ALeadingZeroIsKept()
+        {
+            string people = WriteFile("people.csv", "Id;Name;Priority 1\r\n01;007;1\r\n", new UTF8Encoding(false));
+            string things = WriteFile("things.csv", "Id;Name;Capacity\r\n1;0815;1\r\n", new UTF8Encoding(false));
+
+            using XLWorkbook workbook = CsvSource.Open(people, things);
+            AllocationInput input = SourceWorkbookReader.Read(workbook, SourceWorkbookReader.Detect(workbook, 0));
+
+            Assert.Equal(1, input.Participants[0].Id);
+            Assert.Equal("007", input.Participants[0].Name.Text);
+            Assert.Equal("0815", input.Options[0].Name.Text);
+            Assert.Equal(new[] { 1 }, input.Participants[0].Priorities);
+        }
+
         // Excel saves plain csv in the Windows code page; the umlauts have to arrive
         [Fact]
         public void TwoFilesBecomeAWorkbookTheReaderUnderstands()

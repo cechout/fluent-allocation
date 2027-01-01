@@ -281,7 +281,7 @@ namespace FluentAllocation.Tests
             Assert.Equal(new ResultTile("Free seats", "0", "of 2"), _project.Result.Tiles[3]);
         }
 
-        // the one left without is given Music in their option cell: marked, warned (never wished), counted, saved,
+        // the one left without is given Music in their option cell: marked as set by hand, counted, saved,
         // undone, full for the other one, and kept by a new run that is told so
         [Fact]
         public async Task AParticipantMovedByHandIsMarkedSavedAndKept()

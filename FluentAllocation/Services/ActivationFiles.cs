@@ -16,6 +16,7 @@ namespace FluentAllocation.Services
     public static class ActivationFiles
     {
         // the paths args names, only those of files that exist
+        // (a path that is no project file, such as the exe itself, is left out by the window, which opens project files only)
         public static IReadOnlyList<string> Of(AppActivationArguments args)
         {
             IEnumerable<string> paths = args.Kind switch
@@ -27,7 +28,7 @@ namespace FluentAllocation.Services
             return [.. paths.Where(path => path.Length > 0 && File.Exists(path))];
         }
 
-        // the arguments of a command line, a quoted one kept whole; the path of the exe itself is not a file to open:
+        // the arguments of a command line, a quoted one kept whole:
         // "C:\My lists\a.allocation" b.allocation → C:\My lists\a.allocation
         //                                           b.allocation
         public static IEnumerable<string> SplitCommandLine(string? line)

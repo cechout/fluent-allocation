@@ -290,7 +290,7 @@ namespace FluentAllocation.ViewModels
             var rows = new List<string>();
             for (int row = 2; row < 2 + Math.Min(PreviewRows, layout.ParticipantCount); row++)
             {
-                rows.Add(string.Join("|", Enumerable.Range(1, columns).Select(column => Clean(sheet.Cell(row, column).GetFormattedString()))));
+                rows.Add(string.Join("|", Enumerable.Range(1, columns).Select(column => Clean(sheet.Cell(row, column).GetFormattedString(), isHeader: false))));
             }
 
             PreviewHeaders = string.Join(", ", headers);
@@ -299,7 +299,12 @@ namespace FluentAllocation.ViewModels
 
         // takes the separators of SheetPreview out of a cell text, since they cannot appear inside a cell:
         // "Sales, North" → "Sales  North"
-        private static string Clean(string text) => text.Replace(",", " ").Replace(";", " ").Replace("|", " ").Replace("?", " ").Trim();
+        // (a header also loses its question marks, since one at its end marks an attribute column)
+        private static string Clean(string text, bool isHeader = true)
+        {
+            string cleaned = text.Replace(",", " ").Replace(";", " ").Replace("|", " ");
+            return (isHeader ? cleaned.Replace("?", " ") : cleaned).Trim();
+        }
 
         // a count with its noun:
         // 1, "option"                   → "1 option"

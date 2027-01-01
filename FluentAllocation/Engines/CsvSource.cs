@@ -84,9 +84,11 @@ namespace FluentAllocation.Engines
         // === private helpers ===
 
         // writes the fields of text into the cells of sheet, each trimmed; an empty field leaves its cell empty;
-        // a whole number becomes a number, everything else text:
+        // a whole number becomes a number, everything else text; digits with a leading zero stay text, so a name or
+        // a code keeps its zeros, and the reader still takes such an Id as its number:
         // 12  → 12
-        // 007 → 7
+        // 0   → 0
+        // 007 → "007"
         // 1.5 → "1.5"
         private static void Fill(IXLWorksheet sheet, string text)
         {
@@ -100,10 +102,17 @@ namespace FluentAllocation.Engines
                     if (value.Length == 0) continue;
 
                     IXLCell cell = sheet.Cell(row + 1, column + 1);
-                    if (long.TryParse(value, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out long number)) cell.Value = number;
+                    if (!HasLeadingZero(value) && long.TryParse(value, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out long number)) cell.Value = number;
                     else cell.Value = value;
                 }
             }
+        }
+
+        // digits that open with a zero, after a sign if there is one: "007", "-01"; not "0"
+        private static bool HasLeadingZero(string value)
+        {
+            string digits = value.TrimStart('+', '-');
+            return digits.Length > 1 && digits[0] == '0';
         }
 
         // the text of a file:
