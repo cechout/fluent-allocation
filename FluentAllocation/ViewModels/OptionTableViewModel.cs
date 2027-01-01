@@ -8,16 +8,20 @@ using FluentAllocation.ViewModels.Table;
 
 namespace FluentAllocation.ViewModels
 {
-    // the options table:
-    // the editable options, checked on every edit; the two counts are worked out from the priorities of the
-    // participant table
-    // an option wished first by more than it holds: its name, and "5 first wishes for 3 seats"
+    // one row of the crowded list: the name of an option wished first by more participants than it holds,
+    // and how far it is over, its first wishes against its seats
     public sealed record CrowdedOption(string Name, string Detail);
 
+    // the options table:
+    // the options to edit, checked on every edit
+    // - the columns "First choices", "All wishes" and "Demand" are worked out from the priorities of the participants table
+    // - the seats bar and the crowded list of the Lottery step are worked out here too
+    // (Edited tells the project to save the rows)
     public partial class OptionTableViewModel : ObservableObject
     {
         // === fields ===
 
+        // the cell of a row each column shows
         private const int IdColumn = 0;
         private const int NameColumn = 1;
         private const int CapacityColumn = 2;
@@ -25,10 +29,12 @@ namespace FluentAllocation.ViewModels
         private const int AllWishesColumn = 4;
         private const int DemandColumn = 5;
 
-        private IReadOnlyList<IReadOnlyList<string>> _priorities = [];
-        private int _participants;
+        private IReadOnlyList<IReadOnlyList<string>> _priorities = []; // the priorities of every participant, in rank order
+        private int _participants; // how many participants there are
         private int _neededEach = 1; // the options every participant needs
 
+
+        // === constructor ===
 
         public OptionTableViewModel()
         {
@@ -53,17 +59,15 @@ namespace FluentAllocation.ViewModels
 
         // === events ===
 
-        // the user changed the rows, once per change; the project saves them
-        public event Action? Edited;
-
-        // the options a priority may name changed
-        public event Action? OptionsChanged;
+        public event Action? Edited; // the user changed the rows, once per change; the project saves them
+        public event Action? OptionsChanged; // raised when the options a priority may name changed
 
 
         // === state ===
 
         public TableModel Table { get; }
 
+        // the message of the problem bar; empty while no cell has a problem
         [ObservableProperty]
         [NotifyPropertyChangedFor(nameof(HasProblems))]
         public partial string ProblemSummary { get; set; } = string.Empty;
@@ -73,26 +77,27 @@ namespace FluentAllocation.ViewModels
 
         public bool HasProblems => ProblemSummary.Length > 0;
 
-        // "20 seats for 46 participants"
+        // the seats in the counts of the foot, "20 seats for 46 participants"
         [ObservableProperty]
         public partial string SeatsText { get; set; } = string.Empty;
 
         // the options a priority may name, those with a whole Id
         public IReadOnlyList<(int Id, string Name)> Options { get; private set; } = [];
 
-        // the demand before the lottery: the seats as a bar, filled by what the participants need, what they need past
-        // the seats as a second bar
+        // the seats bar: the seats there are, filled by what the participants need;
+        // what they need past the seats is a second bar, SeatOverflow
         [ObservableProperty]
         public partial IReadOnlyList<ChoicePart> SeatParts { get; set; } = [];
 
         [ObservableProperty]
         public partial IReadOnlyList<ChoicePart> SeatOverflow { get; set; } = [];
 
-        // "24 of 26 available seats", the seats needed of the seats there are
+        // the value of the seats bar, the seats needed of the seats there are: "24 of 26 available seats"
         [ObservableProperty]
         public partial string SeatsNeededText { get; set; } = string.Empty;
 
-        // the options wished first by more than they hold, the most crowded first, and how many of all they are
+        // the crowded list: the options wished first by more than they hold, the most crowded first;
+        // CrowdedCountText says how many of all options they are, "2 of 8 options"
         [ObservableProperty]
         [NotifyPropertyChangedFor(nameof(HasCrowded))]
         public partial IReadOnlyList<CrowdedOption> Crowded { get; set; } = [];
@@ -102,7 +107,7 @@ namespace FluentAllocation.ViewModels
 
         public bool HasCrowded => Crowded.Count > 0;
 
-        // whether the columns worked out from the wishes of the participants show, as one toggle over all three
+        // "Wishes" in the top bar: whether the three columns worked out from the wishes of the participants show
         public bool ShowsDemand
         {
             get => DemandColumns.Any(column => column.IsVisible);
@@ -118,7 +123,8 @@ namespace FluentAllocation.ViewModels
 
         // === loading ===
 
-        // the rows of the project; keepView, after an undo, leaves the search, the sort and the filters as they are
+        // fills the table with the rows of the project;
+        // keepView, after an undo, leaves the search, the sort and the filters as they are
         public void Load(Project? project, bool keepView = false)
         {
             IEnumerable<TableRow> rows = (project?.Data ?? ProjectData.Empty).Options.Select(option => new TableRow(new[]
@@ -137,12 +143,14 @@ namespace FluentAllocation.ViewModels
             return Table.Rows.Select(row => new OptionEntry(row.Cells[IdColumn].Text, row.Cells[NameColumn].Value, row.Cells[CapacityColumn].Text)).ToList();
         }
 
+        // a row with the Id, the name and the capacity given, its worked out cells empty
         private static TableRow Row(string id, string name, string capacity) => new(new TableCell[]
         {
             new(id), new(name), new(capacity), new(string.Empty), new(string.Empty), new BarCell(string.Empty, [])
         });
 
-        // a new option gets the next free Id and nothing else
+        // a new option gets the next free Id and nothing else:
+        // 1, 2 and 7 taken → 8
         private TableRow NewRow()
         {
             int next = Table.Rows
@@ -155,7 +163,7 @@ namespace FluentAllocation.ViewModels
 
         // === counting ===
 
-        // the wishes of the participants, as the participant table has them now
+        // takes the wishes of the participants as the participants table has them at the moment, and counts again
         public void CountWishes(IEnumerable<IReadOnlyList<string>> priorities, int participants)
         {
             _priorities = priorities.ToList();
@@ -163,7 +171,7 @@ namespace FluentAllocation.ViewModels
             UpdateSeats(participants);
         }
 
-        // the options a participant needs, from the lottery settings
+        // takes the options every participant needs, from the settings of the Lottery step
         public void SetNeededEach(int needed)
         {
             if (needed == _neededEach) return;
@@ -171,9 +179,14 @@ namespace FluentAllocation.ViewModels
             UpdateSeats(_participants);
         }
 
-        // the two counts, and the demand bar: the wishes per rank filling the capacity from the first rank on, the
-        // wishes past it as a second bar; both together as long as the larger of the two against the largest of the
-        // column
+        // fills the three worked out cells of every option:
+        // - "First choices": the participants who name the option first
+        // - "All wishes": the participants who name it at any rank
+        // - "Demand", a bar cell: the wishes per rank fill the capacity from the first rank on, the wishes past it are a second bar;
+        //   both together are as long as the larger of wishes and capacity against the largest of the column
+        //
+        // capacity 3, wished first by 2 and second by 2 → in the bar 2 first and 1 second, past it 1 second, its text "4 / 3"
+        // (a wish names an option by its name, whatever the case, or by its Id)
         private void UpdateCounts()
         {
             int ranks = _priorities.Select(list => list.Count).DefaultIfEmpty(0).Max();
@@ -225,6 +238,9 @@ namespace FluentAllocation.ViewModels
             }
         }
 
+        // works out the seats in the counts of the foot, the seats bar and the crowded list:
+        // 24 needed, 26 seats → "Needed" 24, "To spare" 2
+        // 30 needed, 26 seats → "Covered" 26, past them "Missing" 4
         private void UpdateSeats(int participants)
         {
             _participants = participants;
@@ -238,8 +254,8 @@ namespace FluentAllocation.ViewModels
                 .OrderByDescending(option => (double)option.First / Math.Max(1, option.Capacity))
                 .ToList();
 
-            // the seats the whole, the need its fill: all of it with seats to spare, or as far as the seats go and the
-            // rest past them
+            // the seats are the whole, the need its fill:
+            // all of it with seats to spare, or as far as the seats go and the rest past them
             SeatsNeededText = $"{Number(needed)} of {Number(seats)} available {(seats == 1 ? "seat" : "seats")}";
             if (needed <= seats)
             {
@@ -257,11 +273,14 @@ namespace FluentAllocation.ViewModels
             Crowded = [.. crowded.Select(option => new CrowdedOption(option.Name, $"{Count(option.First, "first wish")} for {Count(option.Capacity, "seat")}"))];
         }
 
+        // the capacity of an option as a whole number; 0 while it is empty, no whole number or below 0
         private static int CapacityOf(TableRow row) => int.TryParse(row.Cells[CapacityColumn].Text.Trim(), NumberStyles.Integer, CultureInfo.CurrentCulture, out int capacity) && capacity > 0 ? capacity : 0;
 
 
         // === checking ===
 
+        // checks the Id, the name and the capacity of every option again after any edit, then counts the wishes and the seats;
+        // tells with OptionsChanged when the options a priority may name changed
         public void Check()
         {
             int errors = 0;
@@ -296,6 +315,10 @@ namespace FluentAllocation.ViewModels
             }
         }
 
+        // the problem of one cell, or null:
+        // - the Id: empty, no whole number or used more than once
+        // - the name: empty or used more than once, whatever the case
+        // - the capacity: empty, no whole number or below 0
         private static string? Problem(string text, int index, Dictionary<string, int> ids, Dictionary<string, int> names)
         {
             switch (index)
@@ -317,6 +340,7 @@ namespace FluentAllocation.ViewModels
             }
         }
 
+        // how often each text stands in a column, whatever the case; empty cells are left out
         private Dictionary<string, int> Counts(int column)
         {
             return Table.Rows
@@ -329,8 +353,10 @@ namespace FluentAllocation.ViewModels
 
         // === private helpers ===
 
+        // 1 → "1 seat"; 20 → "20 seats"
         private static string Count(int count, string one) => count == 1 ? $"1 {one}" : $"{Number(count)} {one}s";
 
+        // a count in the number format of the current culture
         private static string Number(int value) => value.ToString(CultureInfo.CurrentCulture);
     }
 }

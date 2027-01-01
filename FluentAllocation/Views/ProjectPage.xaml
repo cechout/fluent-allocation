@@ -11,13 +11,49 @@
     xmlns:ui="using:CommunityToolkit.WinUI"
     xmlns:vm="using:FluentAllocation.ViewModels">
 
+    <!--
+        the project page:
+        shows one project in its tab, a step at a time
+    -->
     <Page.Resources>
         <ResourceDictionary>
-            <!--  an icon only toggle in a bar whose labels sit at the right; the platform keeps the room of a label  -->
-            <x:Double x:Key="IconToggleWidth">42</x:Double>
+            <!--  bars:  -->
+            <!--  bar fill and frame; none, also while the more menu is open  -->
+            <StaticResource x:Key="CommandBarBackground" ResourceKey="SubtleFillColorTransparentBrush" />
+            <StaticResource x:Key="CommandBarBackgroundOpen" ResourceKey="SubtleFillColorTransparentBrush" />
+            <StaticResource x:Key="CommandBarBorderBrushOpen" ResourceKey="SubtleFillColorTransparentBrush" />
+            <!--  bar button padding; none  -->
+            <Thickness x:Key="AppBarButtonPadding">0,0,0,0</Thickness>
+            <!--  menu chevron of a bar button:  -->
+            <!--
+                glyph and font size: the chevron of a combo box at 12
+                (the platform draws an 8 px glyph there)
+                margin: its place in a bar whose labels stand at the right
+            -->
+            <x:String x:Key="AppBarButtonFlyoutGlyph">&#xE70D;</x:String>
+            <x:Double x:Key="AppBarButtonSubItemChevronFontSize">12</x:Double>
+            <Thickness x:Key="AppBarButtonSubItemChevronLabelOnRightMargin">-7,18,12,0</Thickness>
 
-            <!--  the value tiles over the result, built in code: a card with the name, the value and its unit  -->
-            <!--  (the brushes as theme resources in styles, so they follow the theme of the page)  -->
+            <!--  === Lottery step ===  -->
+            <!--  crowded list detail; how far an option is over, in secondary text  -->
+            <Style
+                x:Key="CrowdedDetailStyle"
+                BasedOn="{StaticResource BodyTextBlockStyle}"
+                TargetType="TextBlock">
+                <Setter Property="Foreground" Value="{ThemeResource TextFillColorSecondaryBrush}" />
+            </Style>
+
+
+            <!--  === Result step ===  -->
+
+            <!--  details-toggle and view switch width; an icon only toggle in a bar whose labels stand at the right  -->
+            <!--  (without it the platform keeps the room of a label)  -->
+            <x:Double x:Key="IconToggleWidth">42</x:Double>
+            <!--  value tiles:  -->
+            <!--
+                a card with the name, the value and its unit, built in ShowTiles
+                (the brushes are theme resources in styles, so the cards follow the theme of the page)
+            -->
             <Style x:Key="TileStyle" TargetType="Border">
                 <Setter Property="Background" Value="{ThemeResource CardBackgroundFillColorDefaultBrush}" />
                 <Setter Property="BorderBrush" Value="{ThemeResource CardStrokeColorDefaultBrush}" />
@@ -36,14 +72,7 @@
                 TargetType="TextBlock">
                 <Setter Property="Foreground" Value="{ThemeResource TextFillColorSecondaryBrush}" />
             </Style>
-            <!--  the detail of a crowded option, secondary  -->
-            <Style
-                x:Key="CrowdedDetailStyle"
-                BasedOn="{StaticResource BodyTextBlockStyle}"
-                TargetType="TextBlock">
-                <Setter Property="Foreground" Value="{ThemeResource TextFillColorSecondaryBrush}" />
-            </Style>
-            <!--  a value that says enough or not enough, in the success or the critical color  -->
+            <!--  value of a value tile that says enough or not enough; in the success or the critical color  -->
             <Style
                 x:Key="TileValueEnoughStyle"
                 BasedOn="{StaticResource SubtitleTextBlockStyle}"
@@ -56,22 +85,18 @@
                 TargetType="TextBlock">
                 <Setter Property="Foreground" Value="{ThemeResource SystemFillColorCriticalBrush}" />
             </Style>
-
-            <!--  command bars of the tables: no fill and no frame, also while open  -->
-            <StaticResource x:Key="CommandBarBackground" ResourceKey="SubtleFillColorTransparentBrush" />
-            <StaticResource x:Key="CommandBarBackgroundOpen" ResourceKey="SubtleFillColorTransparentBrush" />
-            <StaticResource x:Key="CommandBarBorderBrushOpen" ResourceKey="SubtleFillColorTransparentBrush" />
-            <Thickness x:Key="AppBarButtonPadding">0,0,0,0</Thickness>
-
-            <!--  menu chevron of a bar button: the chevron of a combo box at its size, not the 8 px small one  -->
-            <x:String x:Key="AppBarButtonFlyoutGlyph">&#xE70D;</x:String>
-            <x:Double x:Key="AppBarButtonSubItemChevronFontSize">12</x:Double>
-            <Thickness x:Key="AppBarButtonSubItemChevronLabelOnRightMargin">-7,18,12,0</Thickness>
         </ResourceDictionary>
     </Page.Resources>
 
-    <!--  undo and redo of the whole project  -->
-    <!--  (a text box that has the focus undoes its own typing)  -->
+    <!--  keys of the page:  -->
+    <!--
+        Ctrl+Z: undo
+        Ctrl+Y, Ctrl+Shift+Z: redo
+        Ctrl+V: adds the copied rows at the end of the table of the Participants step or the Options step
+
+        (not while a text box has the focus: it undoes its own typing and takes the paste)
+        (a table that has the focus pastes from its current cell)
+    -->
     <Page.KeyboardAccelerators>
         <KeyboardAccelerator
             Key="Z"
@@ -91,9 +116,12 @@
             Modifiers="Control" />
     </Page.KeyboardAccelerators>
 
-    <!--  a project in its tab:  -->
-    <!--  its name with undo and redo, the four steps in a selector bar, and the step shown under it  -->
-    <!--  the tables of the first two steps scroll between their command bar and their foot, flush with the tab  -->
+    <!--  page:  -->
+    <!--
+        first row: file title row
+        second row: steps
+        third row: Participants step, Options step, Lottery step or Result step
+    -->
     <Grid>
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
@@ -101,14 +129,23 @@
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
-        <!--  file title, with undo and redo right of it  -->
-        <!--  (a click on the title renames the file; its text stays 8 in, as the padding of the button)  -->
-        <!--  (the editor is a body size box in the same 32 high row, so nothing below moves while renaming)  -->
+
+        <!--  === file title row ===  -->
+        <!--
+            file title or title editor, then undo-button, redo-button
+
+            (32 high, as its buttons, so nothing below moves while the file title is renamed)
+        -->
         <StackPanel
             Padding="16,12,16,0"
             Orientation="Horizontal"
             Spacing="4">
             <Grid Height="32">
+                <!--  file title:  -->
+                <!--
+                    a click renames the project file
+                    (its text stands 8 in, by the padding of the button)
+                -->
                 <Button
                     x:Name="TitleButton"
                     Height="32"
@@ -122,6 +159,8 @@
                         Text="{x:Bind ViewModel.Name, Mode=OneWay}"
                         TextTrimming="CharacterEllipsis" />
                 </Button>
+                <!--  title editor  -->
+                <!--  (stands in place of the file title while it is renamed: a body size box as high as the row)  -->
                 <TextBox
                     x:Name="TitleEditor"
                     Height="32"
@@ -132,6 +171,8 @@
                     KeyDown="TitleEditor_KeyDown"
                     LostFocus="TitleEditor_LostFocus"
                     Visibility="Collapsed" />
+                <!--  rename problem  -->
+                <!--  (opens under the title editor and says why a name was not taken)  -->
                 <TeachingTip
                     x:Name="RenameProblem"
                     Title="The project was not renamed"
@@ -139,6 +180,7 @@
                     Target="{x:Bind TitleEditor}" />
             </Grid>
 
+            <!--  undo-button  -->
             <Button
                 Width="32"
                 Height="32"
@@ -150,6 +192,7 @@
                 ToolTipService.ToolTip="Undo">
                 <FontIcon FontSize="14" Glyph="&#xE7A7;" />
             </Button>
+            <!--  redo-button  -->
             <Button
                 Width="32"
                 Height="32"
@@ -163,7 +206,13 @@
             </Button>
         </StackPanel>
 
-        <!--  the four steps of a project  -->
+
+
+        <!--  === steps ===  -->
+        <!--
+            the four steps of a project: "Participants", "Options", "Lottery", "Result"
+            (the step chosen shows in the third row)
+        -->
         <SelectorBar
             x:Name="Steps"
             Grid.Row="1"
@@ -192,8 +241,15 @@
         </SelectorBar>
 
 
-        <!--  participants:  -->
-        <!--  the tools, the problems and the table in its expanders, and what it shows at the foot  -->
+        <!--  === Participants step ===  -->
+        <!--
+            first row: top bar
+            second row: column header
+            third row: problem bar, then the table
+            fourth row: foot
+
+            (the third row scrolls between the column header and the foot, its scroll bar on the edge of the page)
+        -->
         <Grid x:Name="ParticipantsPanel" Grid.Row="2">
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto" />
@@ -202,7 +258,14 @@
                 <RowDefinition Height="Auto" />
             </Grid.RowDefinitions>
 
-            <!--  tools: command bar and search box  -->
+            <!--  top bar:  -->
+            <!--
+                buttons: Add row, Add priority, Add attribute, Columns, Group by
+                search box right
+
+                (between two lines through the whole page)
+                (its buttons move into the more menu as the room shrinks, see ParticipantTools_SizeChanged)
+            -->
             <Border
                 Padding="16,1,16,1"
                 BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}"
@@ -242,7 +305,8 @@
                             Label="Add attribute"
                             ToolTipService.ToolTip="A new attribute column, such as a team" />
                         <AppBarSeparator />
-                        <!--  columns and group by open a menu: the icon on the left, the flyout chevron on the right (set from code)  -->
+                        <!--  Columns, Group by  -->
+                        <!--  (each opens a menu: its icon left, the menu chevron right, which MenuButton shows)  -->
                         <AppBarButton
                             x:Name="ParticipantColumnsButton"
                             Label="Columns"
@@ -260,6 +324,7 @@
                             </AppBarButton.Icon>
                         </AppBarButton>
                     </CommandBar>
+                    <!--  search box  -->
                     <AutoSuggestBox
                         x:Name="ParticipantSearch"
                         Grid.Column="1"
@@ -272,8 +337,11 @@
                 </Grid>
             </Border>
 
-            <!--  column titles: one header over every group, where the columns are sorted, filtered and sized  -->
-            <!--  (in line with the columns below: the page padding and the border of the expander; first cut)  -->
+            <!--  column header:  -->
+            <!--
+                one row of column titles over every group, where the columns are sorted, filtered and sized
+                (padding: the page padding 16 + the border 1 of the expander = 17, so its columns stand over those of the table; first cut)
+            -->
             <Border
                 Grid.Row="1"
                 Padding="17,0,17,0"
@@ -282,10 +350,15 @@
                 <controls:DataTable x:Name="ParticipantHeader" ShowsRows="False" />
             </Border>
 
-            <!--  problems and table  -->
+            <!--  problem bar, then the table  -->
             <ScrollViewer Grid.Row="2" Padding="16,0,16,0">
                 <StackPanel Margin="0,0,0,16">
-                    <!--  problem bar, with previous and next problem on its right  -->
+                    <!--  problem bar:  -->
+                    <!--
+                        counts the errors and warnings of the table, as an error or a warning
+                        previous and next buttons at its right, which move the current cell to a problem
+                        (shows only while the table has a problem)
+                    -->
                     <Grid Margin="0,16,0,0" Visibility="{x:Bind ViewModel.ParticipantTable.HasProblems, Mode=OneWay}">
                         <InfoBar
                             IsClosable="False"
@@ -322,6 +395,7 @@
                     </Grid>
 
                     <!--  table  -->
+                    <!--  (one expander "All participants", or one per group while it is grouped)  -->
                     <controls:DataTableGroups
                         x:Name="ParticipantTables"
                         Title="All participants"
@@ -329,7 +403,12 @@
                 </StackPanel>
             </ScrollViewer>
 
-            <!--  foot: the counts on the left, what to do with the ticked rows on the right  -->
+            <!--  foot:  -->
+            <!--
+                counts left: the rows, then the ticked rows
+                empty hint after them
+                buttons: Duplicate, Delete right, which act on the ticked rows
+            -->
             <Border
                 Grid.Row="3"
                 Padding="16,1,16,1"
@@ -387,9 +466,16 @@
         </Grid>
 
 
-        <!--  options:  -->
-        <!--  the same, without groups  -->
-        <!--  (the counts of the wishes come from the participants)  -->
+        <!--  === Options step ===  -->
+        <!--
+            first row: top bar
+            second row: column header
+            third row: problem bar, then the table
+            fourth row: foot
+
+            (built as the Participants step, without groups)
+            (the columns "First choices", "All wishes" and "Demand" are worked out from the priorities of the participants)
+        -->
         <Grid
             x:Name="OptionsPanel"
             Grid.Row="2"
@@ -401,7 +487,13 @@
                 <RowDefinition Height="Auto" />
             </Grid.RowDefinitions>
 
-            <!--  tools: command bar and search box  -->
+            <!--  top bar:  -->
+            <!--
+                buttons: Add row, Columns, Wishes
+                search box right
+
+                (its buttons move into the more menu as the room shrinks, see OptionTools_SizeChanged)
+            -->
             <Border
                 Padding="16,1,16,1"
                 BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}"
@@ -431,7 +523,8 @@
                             </AppBarButton.Resources>
                         </AppBarButton>
                         <AppBarSeparator />
-                        <!--  (the flyout chevron set from code, as on the participants)  -->
+                        <!--  Columns  -->
+                        <!--  (opens a menu, as in the Participants step)  -->
                         <AppBarButton
                             x:Name="OptionColumnsButton"
                             Label="Columns"
@@ -441,7 +534,8 @@
                             </AppBarButton.Icon>
                         </AppBarButton>
                         <AppBarSeparator />
-                        <!--  (the columns worked out from the wishes of the participants, all three at once)  -->
+                        <!--  Wishes  -->
+                        <!--  (shows or hides the three columns worked out from the wishes of the participants, all at once)  -->
                         <AppBarToggleButton
                             IsChecked="{x:Bind ViewModel.OptionTable.ShowsDemand, Mode=TwoWay}"
                             Label="Wishes"
@@ -451,6 +545,7 @@
                             </AppBarToggleButton.Icon>
                         </AppBarToggleButton>
                     </CommandBar>
+                    <!--  search box  -->
                     <AutoSuggestBox
                         x:Name="OptionSearch"
                         Grid.Column="1"
@@ -463,8 +558,11 @@
                 </Grid>
             </Border>
 
-            <!--  column titles: one header over every group, where the columns are sorted, filtered and sized  -->
-            <!--  (in line with the columns below: the page padding and the border of the expander; first cut)  -->
+            <!--  column header:  -->
+            <!--
+                one row of column titles over every group, where the columns are sorted, filtered and sized
+                (padding: the page padding 16 + the border 1 of the expander = 17, so its columns stand over those of the table; first cut)
+            -->
             <Border
                 Grid.Row="1"
                 Padding="17,0,17,0"
@@ -473,10 +571,15 @@
                 <controls:DataTable x:Name="OptionHeader" ShowsRows="False" />
             </Border>
 
-            <!--  problems and table  -->
+            <!--  problem bar, then the table  -->
             <ScrollViewer Grid.Row="2" Padding="16,0,16,0">
                 <StackPanel Margin="0,0,0,16">
-                    <!--  problem bar, with previous and next problem on its right  -->
+                    <!--  problem bar:  -->
+                    <!--
+                        counts the errors of the table
+                        previous and next buttons at its right, which move the current cell to a problem
+                        (shows only while the table has a problem)
+                    -->
                     <Grid Margin="0,16,0,0" Visibility="{x:Bind ViewModel.OptionTable.HasProblems, Mode=OneWay}">
                         <InfoBar
                             IsClosable="False"
@@ -513,6 +616,7 @@
                     </Grid>
 
                     <!--  table  -->
+                    <!--  (one expander "All options")  -->
                     <controls:DataTableGroups
                         x:Name="OptionTables"
                         Title="All options"
@@ -520,7 +624,12 @@
                 </StackPanel>
             </ScrollViewer>
 
-            <!--  foot: the counts on the left, what to do with the ticked rows on the right  -->
+            <!--  foot:  -->
+            <!--
+                counts left: the rows, the seats against the participants, then the ticked rows
+                empty hint after them
+                buttons: Duplicate, Delete right, which act on the ticked rows
+            -->
             <Border
                 Grid.Row="3"
                 Padding="16,1,16,1"
@@ -585,8 +694,14 @@
         </Grid>
 
 
-        <!--  lottery:  -->
-        <!--  (the settings scroll, the run below the separator stays in place)  -->
+        <!--  === Lottery step ===  -->
+        <!--
+            first row: demand section, then the settings in three sections
+            second row: line
+            third row: run area
+
+            (only the first row scrolls, so the line and the run area under it stay in place)
+        -->
         <Grid
             x:Name="LotteryPanel"
             Grid.Row="2"
@@ -597,33 +712,57 @@
                 <RowDefinition Height="Auto" />
             </Grid.RowDefinitions>
 
+            <!--  line under the steps, where the other steps have the upper line of their top bar  -->
             <Rectangle
                 Height="1"
                 VerticalAlignment="Top"
                 Fill="{ThemeResource DividerStrokeColorDefaultBrush}"
                 IsHitTestVisible="False" />
 
-            <!--  demand and settings: the seats against the need, then the settings in sections, as cards  -->
-            <!--  (later settings become cards in a section; the run below the separator stays in place)  -->
+            <!--  demand section, then the settings in three sections:  -->
+            <!--
+                first: demand section
+                second: section line
+                third: section "Allocation"
+                fourth: section "Priorities"
+                fifth: section "Reproduce"
+
+                (a section of settings is a section title over its settings cards; a later setting becomes one more card in its section)
+            -->
             <ScrollViewer
                 x:Name="LotteryScroller"
                 UseSystemFocusVisuals="False">
                 <StackPanel Padding="16" Spacing="4">
 
-                    <!--  demand: the seats against what the participants need, before the lottery  -->
-                    <!--  (the seats as a bar filled by the need, past them a dashed bar; the crowded options below)  -->
+                    <!--  demand section:  -->
+                    <!--
+                        first: section title
+                        second: seats bar
+                        third: crowded list
+
+                        (the seats against what the participants need, before the lottery)
+                    -->
+                    <!--  section title  -->
                     <TextBlock
                         Margin="4,0,0,8"
                         Style="{StaticResource BodyStrongTextBlockStyle}"
                         Text="Demand" />
+                    <!--  seats bar  -->
+                    <!--  (the seats there are, filled by the seats needed; what is needed past them as a dashed bar)  -->
                     <controls:ChoiceBar
                         Title="Seats needed"
                         Overflow="{x:Bind ViewModel.OptionTable.SeatOverflow, Mode=OneWay}"
                         Parts="{x:Bind ViewModel.OptionTable.SeatParts, Mode=OneWay}"
                         TotalText="{x:Bind ViewModel.OptionTable.SeatsNeededText, Mode=OneWay}" />
 
-                    <!--  crowded: a head like the status row of the bar, the options under it in two aligned columns  -->
-                    <!--  (the name primary, how far it is over secondary; the rows built in code)  -->
+                    <!--  crowded list:  -->
+                    <!--
+                        first: its name left, how many of the options it holds right
+                        second: one row per option, its name left and how far it is over right
+
+                        (shows only while an option is wished first beyond its capacity)
+                        (the rows are built in ShowCrowded)
+                    -->
                     <StackPanel
                         Margin="{x:Bind GetCrowdedMargin()}"
                         Spacing="4"
@@ -643,15 +782,26 @@
                             RowSpacing="2" />
                     </StackPanel>
 
-                    <!--  (a full width line between the demand and the settings, two parts of another kind)  -->
+                    <!--  section line  -->
+                    <!--  (between the demand section and the settings, two parts of another kind)  -->
                     <Rectangle
                         Height="1"
                         Margin="-16,12,-16,12"
                         Fill="{ThemeResource DividerStrokeColorDefaultBrush}"
                         IsHitTestVisible="False" />
 
-                    <!--  allocation: how many options everyone gets, the procedure, and the free seats  -->
-                    <!--  (the link to the "How the Allocation Works" page right after the section title, pulled back by its own padding)  -->
+                    <!--  section "Allocation":  -->
+                    <!--
+                        first: section title left, the link "How the allocation works" right after it
+                        second: settings card "Options per Participant"
+                        third: settings card "Lottery"
+                        fourth: settings card "Free Seats"
+                    -->
+                    <!--  section title left, the link "How the allocation works" right after it  -->
+                    <!--
+                        (the link opens the "How the Allocation Works" page)
+                        (the link is pulled back by its own padding)
+                    -->
                     <StackPanel Orientation="Horizontal">
                         <TextBlock
                             Margin="4,0,0,8"
@@ -664,6 +814,7 @@
                             Click="Explain_Click"
                             Content="How the allocation works" />
                     </StackPanel>
+                    <!--  settings card "Options per Participant"  -->
                     <toolkit:SettingsCard
                         Description="How many options every participant gets"
                         Header="Options per Participant"
@@ -677,6 +828,8 @@
                             SpinButtonPlacementMode="Inline"
                             Value="{x:Bind ViewModel.OptionsPerParticipant, Mode=TwoWay}" />
                     </toolkit:SettingsCard>
+                    <!--  settings card "Lottery"  -->
+                    <!--  (its title carries an info-button)  -->
                     <toolkit:SettingsCard
                         Description="How the order of the participants is drawn"
                         HeaderIcon="{ui:FontIcon Glyph=&#xE8B1;}">
@@ -695,6 +848,8 @@
                             <ComboBoxItem Content="Rank by rank (v2.0)" />
                         </ComboBox>
                     </toolkit:SettingsCard>
+                    <!--  settings card "Free Seats"  -->
+                    <!--  (its title carries an info-button)  -->
                     <toolkit:SettingsCard
                         Description="Participants left without an option draw for the seats nobody got"
                         HeaderIcon="{ui:FontIcon Glyph=&#xE8FB;}">
@@ -712,11 +867,22 @@
                             OnContent="On" />
                     </toolkit:SettingsCard>
 
-                    <!--  priorities: how many of them count, from the first  -->
+                    <!--  section "Priorities":  -->
+                    <!--
+                        first: section title
+                        second: settings card "Priorities That Count"
+                    -->
+                    <!--  section title  -->
                     <TextBlock
                         Margin="4,12,0,8"
                         Style="{StaticResource BodyStrongTextBlockStyle}"
                         Text="Priorities" />
+                    <!--  settings card "Priorities That Count"  -->
+                    <!--
+                        a slider from 1 to every priority, how many count left of it:
+                        3 of 3 → "All 3"
+                        2 of 3 → "2 of 3"
+                    -->
                     <toolkit:SettingsCard
                         Description="Only the first priorities of every participant take part in the lottery"
                         Header="Priorities That Count"
@@ -743,12 +909,22 @@
                         </StackPanel>
                     </toolkit:SettingsCard>
 
-                    <!--  reproduce: the same lottery again, from a fixed seed  -->
-                    <!--  (the seed box shows only while the switch is on; it starts with the seed of the last run)  -->
+                    <!--  section "Reproduce":  -->
+                    <!--
+                        first: section title
+                        second: settings card "Fixed Seed"
+                    -->
+                    <!--  section title  -->
                     <TextBlock
                         Margin="4,12,0,8"
                         Style="{StaticResource BodyStrongTextBlockStyle}"
                         Text="Reproduce" />
+                    <!--  settings card "Fixed Seed"  -->
+                    <!--
+                        seed box left, its switch right; its title carries an info-button
+                        (the seed box stays in place while the switch is off, disabled)
+                        (it shows the seed the switch would take then: that of the last run, else a fresh one)
+                    -->
                     <toolkit:SettingsCard
                         Description="Every run draws the same lottery again, so a result can be checked"
                         HeaderIcon="{ui:FontIcon Glyph=&#xE72C;}">
@@ -778,19 +954,24 @@
                 </StackPanel>
             </ScrollViewer>
 
+            <!--  line  -->
             <Rectangle
                 Grid.Row="1"
                 Height="1"
                 Fill="{ThemeResource DividerStrokeColorDefaultBrush}" />
 
-            <!--  run: allocate button, the progress while it runs, or the error button  -->
-            <!--  (a success moves on to the result)  -->
+            <!--  run area:  -->
+            <!--
+                allocate-button, progress or error-button, one at a time
+                (a run that succeeds moves on to the Result step)
+                (its height is set in the code-behind, see RunAreaHeight)
+            -->
             <Grid
                 x:Name="RunArea"
                 Grid.Row="2"
                 Padding="16">
 
-                <!--  allocate button  -->
+                <!--  allocate-button  -->
                 <Button
                     HorizontalAlignment="Stretch"
                     VerticalAlignment="Stretch"
@@ -813,8 +994,12 @@
                     <TextBlock VerticalAlignment="Center" Text="Allocating..." />
                 </StackPanel>
 
-                <!--  error button: the message beside the glyph  -->
-                <!--  (a click brings allocate back)  -->
+                <!--  error-button:  -->
+                <!--
+                    shows why the run failed, the message beside its glyph
+                    (a click brings the allocate-button back)
+                    (the critical background in every state, also under the pointer and pressed)
+                -->
                 <Button
                     HorizontalAlignment="Stretch"
                     VerticalAlignment="Stretch"
@@ -859,9 +1044,18 @@
         </Grid>
 
 
-        <!--  result:  -->
-        <!--  the facts of the run over everything, then where everyone landed or how every option filled  -->
-        <!--  (the bar switches between the two views; both tables are only looked at)  -->
+        <!--  === Result step ===  -->
+        <!--
+            first row: top bar
+            second row: column header
+            third row: result hint, notice bars, value tiles, choice bar, then the table
+            fourth row: foot
+
+            second column, beside the second to the fourth row: details pane, the details splitter on its left line
+
+            (the view switch shows where every participant landed or how every option filled)
+            (both tables are only looked at, but for the options of a participant, which are set by hand there)
+        -->
         <Grid
             x:Name="ResultPanel"
             Grid.Row="2"
@@ -878,7 +1072,14 @@
                 <RowDefinition Height="Auto" />
             </Grid.RowDefinitions>
 
-            <!--  tools: the view, the grouping of the participants, the export, and the search of the view  -->
+            <!--  top bar:  -->
+            <!--
+                view switch, details-toggle, buttons: Group by, Export
+                search box right, of the view shown
+
+                (over both columns)
+                (its buttons move into the more menu as the room shrinks, see ResultTools_SizeChanged)
+            -->
             <Border
                 Grid.ColumnSpan="2"
                 Padding="16,1,16,1"
@@ -894,9 +1095,12 @@
                         HorizontalAlignment="Left"
                         DefaultLabelPosition="Right"
                         IsDynamicOverflowEnabled="False">
-                        <!--  (the view: participants or options, one always on, and the details beside either)  -->
-                        <!--  (under trial: the view as a segmented control as high as the bar buttons, each segment 42 wide)  -->
-                        <!--  (4 to the box of the details toggle: 2 of its own and the 2 the toggle keeps in its button)  -->
+                        <!--  view switch:  -->
+                        <!--
+                            "Participants" or "Options", one always on, icons only
+                            (under trial: a segmented control as high as the bar buttons, each segment 42 wide)
+                            (margin: 2 right, with the 2 the details-toggle keeps in its button 4 to the box of the details-toggle)
+                        -->
                         <AppBarElementContainer Margin="0,0,2,0" VerticalAlignment="Center">
                             <toolkit:Segmented
                                 x:Name="ResultViewSegmented"
@@ -922,7 +1126,8 @@
                             </toolkit:Segmented>
                         </AppBarElementContainer>
                         <!--
-                            the view as two toggles, icons only and 42 wide, kept while the segmented control is tried:
+                            revisit: view switch as two toggles
+                            icons only and 42 wide; kept while the segmented control is tried, and back where that trial is dropped:
                             <AppBarToggleButton
                                 x:Name="ParticipantViewToggle"
                                 Width="{StaticResource IconToggleWidth}"
@@ -948,6 +1153,8 @@
                                 </AppBarToggleButton.Icon>
                             </AppBarToggleButton>
                         -->
+                        <!--  details-toggle  -->
+                        <!--  (shows or hides the details pane, beside either view)  -->
                         <AppBarToggleButton
                             x:Name="DetailsToggle"
                             Width="{StaticResource IconToggleWidth}"
@@ -960,7 +1167,11 @@
                             </AppBarToggleButton.Icon>
                         </AppBarToggleButton>
                         <AppBarSeparator />
-                        <!--  (the menus: the flyout chevron set from code, as on the participants)  -->
+                        <!--  Group by, Export  -->
+                        <!--
+                            (each opens a menu, as in the Participants step)
+                            (Group by shows only while the view switch is on the participants)
+                        -->
                         <AppBarButton
                             x:Name="ResultGroupButton"
                             Label="Group by: None"
@@ -980,6 +1191,7 @@
                             </AppBarButton.Icon>
                         </AppBarButton>
                     </CommandBar>
+                    <!--  search box, one per view  -->
                     <AutoSuggestBox
                         x:Name="ResultParticipantSearch"
                         Grid.Column="1"
@@ -1003,8 +1215,11 @@
                 </Grid>
             </Border>
 
-            <!--  column titles: one header over every group, where the columns are sorted, filtered and sized  -->
-            <!--  (in line with the columns below: the page padding and the border of the expander; first cut)  -->
+            <!--  column header:  -->
+            <!--
+                one row of column titles over every group, where the columns are sorted, filtered and sized; one per view
+                (padding: the page padding 16 + the border 1 of the expander = 17, so its columns stand over those of the table; first cut)
+            -->
             <Border
                 Grid.Row="1"
                 Padding="17,0,17,0"
@@ -1023,10 +1238,11 @@
                 </Grid>
             </Border>
 
-            <!--  facts and table  -->
+            <!--  result hint, notice bars, value tiles, choice bar, then the table  -->
             <ScrollViewer Grid.Row="2" Padding="16,0,16,0">
                 <StackPanel Margin="0,0,0,16">
-                    <!--  hint before the first run  -->
+                    <!--  result hint  -->
+                    <!--  (shows before the first run, on the line of the title of the choice bar)  -->
                     <TextBlock
                         Margin="{x:Bind GetFactInset(16)}"
                         Foreground="{ThemeResource TextFillColorTertiaryBrush}"
@@ -1034,7 +1250,11 @@
                         TextWrapping="Wrap"
                         Visibility="{x:Bind ViewModel.HasNoResult, Mode=OneWay}" />
 
-                    <!--  what happened since: the data changed after the run, an export went somewhere or failed  -->
+                    <!--  notice bars:  -->
+                    <!--
+                        first: the data changed after the run
+                        second: an export went somewhere or failed
+                    -->
                     <InfoBar
                         Margin="0,16,0,0"
                         IsClosable="False"
@@ -1049,7 +1269,11 @@
                         Severity="{x:Bind ExportSeverity(ViewModel.ExportFailed), Mode=OneWay}"
                         Visibility="{x:Bind ViewModel.HasExportMessage, Mode=OneWay}" />
 
-                    <!--  facts: the value tiles side by side in equal shares, and the choices granted as a bar  -->
+                    <!--  value tiles, choice bar  -->
+                    <!--
+                        (the value tiles stand side by side in equal shares; built in ShowTiles)
+                        (the choice bar carries an info-button)
+                    -->
                     <StackPanel Visibility="{x:Bind ViewModel.HasResult, Mode=OneWay}">
                         <Grid x:Name="ResultTiles" Margin="0,16,0,0" />
                         <controls:ChoiceBar
@@ -1060,7 +1284,7 @@
                             TotalText="{x:Bind ViewModel.Result.ChoicesTotalText, Mode=OneWay}" />
                     </StackPanel>
 
-                    <!--  tables  -->
+                    <!--  table, one per view  -->
                     <controls:DataTableGroups
                         x:Name="ResultParticipantTables"
                         Title="All participants"
@@ -1074,7 +1298,14 @@
                 </StackPanel>
             </ScrollViewer>
 
-            <!--  foot: the counts and how the run drew on the left, its seed to copy, the ticks of the problems on the right  -->
+            <!--  foot:  -->
+            <!--
+                counts left: the rows, then the ticked rows
+                how the run drew after them, with the copy-seed-button
+                select-problems-button right
+
+                (at least as high as a bar)
+            -->
             <Border
                 Grid.Row="3"
                 Padding="16,1,16,1"
@@ -1100,7 +1331,11 @@
                         Style="{StaticResource CaptionTextBlockStyle}"
                         Text="{x:Bind ResultChecked(ViewModel.Result.IsParticipantView, ViewModel.Result.ParticipantTable.CheckedText, ViewModel.Result.OptionTable.CheckedText), Mode=OneWay}" />
 
-                    <!--  how the run drew, and a flat button that copies its seed and shows a check for a moment  -->
+                    <!--  how the run drew, "Lottery number, seed 48213", then the copy-seed-button  -->
+                    <!--
+                        (the copy-seed-button copies the seed and shows a check for a moment)
+                        (it shows only for a run with a seed)
+                    -->
                     <StackPanel
                         Grid.Column="2"
                         VerticalAlignment="Center"
@@ -1128,7 +1363,7 @@
                         </Button>
                     </StackPanel>
 
-                    <!--  (the problems at the far right)  -->
+                    <!--  select-problems-button  -->
                     <CommandBar
                         Grid.Column="3"
                         VerticalAlignment="Center"
@@ -1147,9 +1382,15 @@
                 </Grid>
             </Border>
 
+            <!--  details pane:  -->
+            <!--
+                first: "Details" with its info-button
+                second: what to tick, while no row is ticked
+                third: per ticked row its name, a caption under it and its reason boxes
 
-            <!--  details: why every ticked participant got what they got, or who got every ticked option, beside the table  -->
-            <!--  (as the info panel of a detail page: a line on its left, the page padding inside; width in code)  -->
+                (why every ticked participant got what they got, or who got every ticked option)
+                (a line on its left, the page padding inside; its width is set in the code-behind, see ClampReasons)
+            -->
             <Border
                 x:Name="ReasonsPane"
                 Grid.Row="1"
@@ -1175,9 +1416,10 @@
                                 <StackLayout Spacing="24" />
                             </ItemsRepeater.Layout>
                             <ItemsRepeater.ItemTemplate>
+                                <!--  one ticked row: its name, a caption under it, then its reason boxes  -->
                                 <DataTemplate x:DataType="vm:ParticipantReasons">
                                     <StackPanel Spacing="8">
-                                        <!--  who or what: the name, the Id and the lottery number or the seats  -->
+                                        <!--  name, then the caption: the Id and the lottery number, or the seats  -->
                                         <StackPanel Spacing="2">
                                             <TextBlock
                                                 Style="{ThemeResource BodyStrongTextBlockStyle}"
@@ -1189,9 +1431,10 @@
                                                 Text="{x:Bind Meta}"
                                                 TextWrapping="Wrap" />
                                         </StackPanel>
+                                        <!--  reason boxes:  -->
                                         <!--
-                                            why: every wish as a box like a cell of the table, green when given, red when
-                                            missed, orange with a pencil for an option set by hand; for an option, who got it
+                                            one per wish: green when given, red when missed, yellow with a pencil for an option set by hand
+                                            (for an option: one per participant who got it)
                                         -->
                                         <ItemsRepeater ItemsSource="{x:Bind Lines}">
                                             <ItemsRepeater.Layout>
@@ -1211,9 +1454,8 @@
                 </ScrollViewer>
             </Border>
 
-
-            <!--  reasons splitter  -->
-            <!--  (a 9 px band on the line, last in the grid so nothing covers the half over the table)  -->
+            <!--  details splitter  -->
+            <!--  (a 9 px band on the left line of the details pane, last in its parent so nothing covers its half over the table)  -->
             <controls:ColumnResizeGrip
                 x:Name="ReasonsGrip"
                 Grid.Row="1"
