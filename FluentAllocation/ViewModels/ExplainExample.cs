@@ -116,8 +116,8 @@ namespace FluentAllocation.ViewModels
         public static TableModel LotteryResult(bool freeSeats, bool byHand) =>
             Result([3, 0, 2, byHand ? HandWeek : 2, 1], [0], freeSeats, byHand);
 
-        // the option set by hand was the second wish of Parker and counts as that wish, as in the result
-        public static IReadOnlyList<ChoicePart> LotteryChoices(bool freeSeats, bool byHand) => byHand ? Choices(1, 3, 1, freeSeats) : Choices(2, 2, 1, freeSeats);
+        // the first wish Parker had is a part of its own once it is set by hand, as in the result
+        public static IReadOnlyList<ChoicePart> LotteryChoices(bool freeSeats, bool byHand) => Choices(byHand ? 1 : 2, 2, 1, freeSeats, byHand);
 
         public static string LotteryCount(bool freeSeats) => freeSeats ? "5 of 5 allocated" : "4 of 5 allocated";
 
@@ -145,7 +145,7 @@ namespace FluentAllocation.ViewModels
         public static TableModel RankResult(bool freeSeats, bool byHand) =>
             Result([3, 0, 1, byHand ? HandWeek : 2, 2], [0, 4], freeSeats, byHand);
 
-        public static IReadOnlyList<ChoicePart> RankChoices(bool freeSeats, bool byHand) => byHand ? Choices(2, 1, 2, freeSeats) : Choices(3, 0, 2, freeSeats);
+        public static IReadOnlyList<ChoicePart> RankChoices(bool freeSeats, bool byHand) => Choices(byHand ? 2 : 3, 0, 2, freeSeats, byHand);
 
         public static string RankCount(bool freeSeats) => freeSeats ? "5 of 5 allocated" : "3 of 5 allocated";
 
@@ -202,16 +202,15 @@ namespace FluentAllocation.ViewModels
                 ])));
         }
 
-        // the places of a result by the wish they were granted for; those drawn as a free seat are not allocated
-        // without the free seats
-        private static IReadOnlyList<ChoicePart> Choices(int first, int second, int drawn, bool freeSeats)
+        // the places of a result by the wish they were granted for, the one set by hand a part of its own; those
+        // drawn as a free seat are not allocated without the free seats
+        private static IReadOnlyList<ChoicePart> Choices(int first, int second, int drawn, bool freeSeats, bool byHand)
         {
-            return
-            [
-                new("1st choice", first, 0),
-                new("2nd choice", second, 1),
-                freeSeats ? new("Free seat", drawn, ChoicePart.FreeSeat) : new("Not allocated", drawn, ChoicePart.NotAllocated)
-            ];
+            List<ChoicePart> parts = [new("1st choice", first, 0), new("2nd choice", second, 1)];
+            if (freeSeats) parts.Add(new("Free seat", drawn, ChoicePart.FreeSeat));
+            if (byHand) parts.Add(new("By hand", 1, ChoicePart.ByHand));
+            if (!freeSeats) parts.Add(new("Not allocated", drawn, ChoicePart.NotAllocated));
+            return parts;
         }
 
         private static TableRow Round(string name, params TableCell[] weeks) => Round(name, false, weeks);
