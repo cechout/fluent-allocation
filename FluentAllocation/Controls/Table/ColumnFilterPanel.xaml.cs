@@ -18,11 +18,14 @@ namespace FluentAllocation.Controls
         public FilterChoice(TableFilterValue value)
         {
             Value = value.Value;
-            Label = value.Value.Length == 0 ? $"(Empty)  {value.Count}" : $"{value.Value}  {value.Count}";
+            Name = value.Value.Length == 0 ? "(Empty)" : value.Value;
+            Label = $"{Name}  {value.Count}";
             IsSelected = value.IsSelected;
         }
 
         public string Value { get; }
+
+        public string Name { get; } // the value as the list names it, "(Empty)" for none; what the search goes by
 
         public string Label { get; }
 
@@ -53,11 +56,11 @@ namespace FluentAllocation.Controls
 
         public Action? Close { get; set; } // closes the flyout around the column filter
 
-        // shows the values whose label holds the search text
+        // shows the values whose name holds the search text; the count beside a name is not searched
         private void Filter(string search)
         {
             Shown.Clear();
-            foreach (FilterChoice choice in _all.Where(choice => choice.Label.Contains(search.Trim(), StringComparison.CurrentCultureIgnoreCase))) Shown.Add(choice);
+            foreach (FilterChoice choice in _all.Where(choice => choice.Name.Contains(search.Trim(), StringComparison.CurrentCultureIgnoreCase))) Shown.Add(choice);
             UpdateAllBox();
         }
 
