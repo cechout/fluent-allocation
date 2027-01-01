@@ -8,6 +8,8 @@ using static FluentAllocation.Tests.Workbooks;
 
 namespace FluentAllocation.Tests
 {
+    // the table of the Options step:
+    // the wishes counted per option, the bars of the demand and of the seats, and the problems of a cell
     public class OptionTableTests
     {
         // Ada wants Art then Music, Ben only Music; the options are Art (1, 1 seat) and Music (2, 2 seats)

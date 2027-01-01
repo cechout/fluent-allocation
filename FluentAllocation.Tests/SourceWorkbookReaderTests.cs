@@ -6,6 +6,8 @@ using static FluentAllocation.Tests.Workbooks;
 
 namespace FluentAllocation.Tests
 {
+    // the reader of a source workbook:
+    // what it reads, which cells it skips, which it refuses with a message, and how it finds the layout
     public class SourceWorkbookReaderTests
     {
         private static readonly object?[][] ThreeOptions =
@@ -191,6 +193,7 @@ namespace FluentAllocation.Tests
             var error = Assert.Throws<AllocationException>(() => SourceWorkbookReader.Open("does-not-exist.xlsx"));
             Assert.Equal("The source workbook no longer exists. Choose it again.", error.Message);
         }
+
 
         // === detecting the layout ===
 

@@ -10,6 +10,8 @@ using static FluentAllocation.Tests.Workbooks;
 
 namespace FluentAllocation.Tests
 {
+    // the csv import and export:
+    // the parser, two csv files read as a source workbook, and the result written as csv
     public sealed class CsvTests : IDisposable
     {
         private readonly string _folder = Path.Combine(Path.GetTempPath(), "FluentAllocation.Tests", Guid.NewGuid().ToString("N"));

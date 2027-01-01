@@ -14,8 +14,8 @@ using static FluentAllocation.Tests.Workbooks;
 
 namespace FluentAllocation.Tests
 {
-    // the session, the start page, the import dialog and the project page together, without a window: the
-    // pickers are a queue of answers, the files real ones in a temp folder
+    // the session, the start page, the import dialog and the project page together, without a window:
+    // the pickers are a queue of answers, the files real ones in a temp folder
     public sealed class WorkspaceTests : IDisposable
     {
         private readonly string _folder = Path.Combine(Path.GetTempPath(), "FluentAllocation.Tests", Guid.NewGuid().ToString("N"));
@@ -301,7 +301,7 @@ namespace FluentAllocation.Tests
             Assert.Equal(new ResultTile("Changed by hand", "1", "of 2"), _project.Result.Tiles[4]);
             Assert.Equal(new[] { 2 }, Saved(InFolder("staff.allocation")).Result!.ByHand[loserId]);
 
-            // the details: an orange box for the option set by hand, and Music in the options view lists them so
+            // the details pane: a yellow reason box for the option set by hand, and Music in the options view lists them so
             _project.Result.ParticipantTable.SetChecked([(moved, true)]);
             Assert.Contains(Assert.Single(_project.Result.Reasons).Lines, line => line.Kind == ReasonKind.ByHand && line.Title == "Music");
             _project.Result.View = ResultView.Options;
@@ -315,8 +315,8 @@ namespace FluentAllocation.Tests
             Assert.Empty(Saved(InFolder("staff.allocation")).Result!.ByHand);
             _project.RedoCommand.Execute(null);
 
-            // Music is full now: listed for the other one with how full it is, but not to be picked, and typed in it
-            // puts their option back
+            // Music is full: listed for the other one with how full it is, but not to be picked;
+            // typed into their cell, it puts their option back
             TableRow winner = _project.Result.ParticipantTable.Rows.Single(row => row.Cells[0].Text != loserId.ToString());
             string before = winner.Cells[3].Text;
             TableColumn allocated = _project.Result.ParticipantTable.Columns.Single(column => column.CellIndex == 3);
@@ -503,7 +503,8 @@ namespace FluentAllocation.Tests
             Assert.False(_project.CanRedo);
         }
 
-        // a renamed option is checked against again, so the priority naming the old name turns red and back
+        // the priorities are checked again after an option is renamed and after the undo:
+        // the priority naming Art turns red and back
         [Fact]
         public async Task UndoChecksTheTablesAgain()
         {
@@ -623,6 +624,9 @@ namespace FluentAllocation.Tests
             Assert.Equal("Staff", _project.Name);
             Assert.Equal(new[] { "Staff.allocation" }, Directory.GetFiles(_folder, "*.allocation").Select(Path.GetFileName));
         }
+
+
+        // === priority and attribute columns ===
 
         [Fact]
         public async Task APriorityColumnIsAddedAndRemovedWithWhatWasPicked()

@@ -8,9 +8,12 @@ using static FluentAllocation.Tests.Workbooks;
 
 namespace FluentAllocation.Tests
 {
+    // the allocation engine:
+    // what a run gives over small source workbooks built in memory, under both procedures, with and without free seats
     public class AllocationEngineTests
     {
-        // rank by rank unless a test names the procedure; most of these hold for both
+        // rank by rank unless a test names the procedure;
+        // most tests of this class hold for both procedures
         private static (AllocationInput Input, AllocationResult Result) Allocate(
             object?[][] participants,
             object?[][] options,
@@ -73,7 +76,8 @@ namespace FluentAllocation.Tests
             Assert.Equal(new[] { "1st Art: granted", "2nd Music: not needed" }, AllocationExplanation.Lines(first, rules, result, options).Select(line => line.Text));
             Assert.Equal(new[] { "1st Art: full", "2nd Music: granted" }, AllocationExplanation.Lines(second, rules, result, options).Select(line => line.Text));
 
-            // the stored result comes back from its seed, and no longer once a capacity changed what it gives
+            // the stored result comes back from its seed;
+            // not once a capacity changed what the run gives, and not without a seed
             ProjectResult saved = ProjectResult.From(result, 5);
             Assert.NotNull(AllocationExplanation.Reproduce(input, rules, saved));
             var wider = new AllocationInput(input.Participants, [new Option(1, input.Options[0].Name, 2), input.Options[1]], input.AttributeNames);
@@ -205,7 +209,7 @@ namespace FluentAllocation.Tests
             Assert.Single(result.Unallocated);
         }
 
-        // version 1 stopped at the id of the last options row, so an unsorted sheet lost every option above it
+        // version 1 stopped at the id of the last options row, so an unsorted worksheet lost every option above it
         [Fact]
         public void AnUnsortedOptionsSheetIsAllocatedCompletely()
         {
