@@ -105,7 +105,7 @@ namespace FluentAllocation.ViewModels
             {
                 Settle(seats);
                 seats[Wishes[HandWho][0]][1] = SeatState.Free;
-                seats[HandWeek][Array.IndexOf(seats[HandWeek], SeatState.Free)] = SeatState.ByHand;
+                seats[HandWeek][Array.IndexOf(seats[HandWeek], SeatState.Free)] = SeatState.ByHandNow;
                 List<TableCell> cells = [new(Continued), new(Names[HandWho]), new(Weeks[Wishes[HandWho][0]]), new(Weeks[Wishes[HandWho][1]]), ByHand(HandWeek)];
                 cells.AddRange(seats.Select(taken => new SeatsCell([.. taken])));
                 rows.Add(new TableRow(cells));
@@ -261,14 +261,20 @@ namespace FluentAllocation.ViewModels
         // the seats of every week before the lottery, all free
         private static SeatState[][] Seats() => [.. Capacity.Select(count => Enumerable.Repeat(SeatState.Free, count).ToArray())];
 
-        // what a step took is taken like the rest once the next step starts
+        // what a step took loses its frame once the next step starts, and keeps the fill of its kind
         private static void Settle(SeatState[][] seats)
         {
             foreach (SeatState[] taken in seats)
             {
                 for (int seat = 0; seat < taken.Length; seat++)
                 {
-                    if (taken[seat] is SeatState.TakenNow or SeatState.FreeSeatNow) taken[seat] = SeatState.Taken;
+                    taken[seat] = taken[seat] switch
+                    {
+                        SeatState.TakenNow => SeatState.Taken,
+                        SeatState.FreeSeatNow => SeatState.FreeSeat,
+                        SeatState.ByHandNow => SeatState.ByHand,
+                        _ => taken[seat]
+                    };
                 }
             }
         }

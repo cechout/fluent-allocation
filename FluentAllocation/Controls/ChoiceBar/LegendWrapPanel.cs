@@ -29,7 +29,6 @@ namespace FluentAllocation.Controls
             double x = 0, y = 0, lineHeight = 0, widest = 0;
             foreach (UIElement child in Children)
             {
-                if (child.Visibility == Visibility.Collapsed) continue; // takes no room and no gap
                 if (!place) child.Measure(new Size(width, double.PositiveInfinity));
                 Size size = child.DesiredSize;
                 if (x > 0 && x + size.Width > width)

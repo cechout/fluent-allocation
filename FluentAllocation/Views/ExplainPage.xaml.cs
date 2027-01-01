@@ -52,6 +52,7 @@ namespace FluentAllocation.Views
             TurnsTable.Model = ExplainExample.Turns(freeSeats, byHand);
             FreeSeatKey.Visibility = freeSeats ? Visibility.Visible : Visibility.Collapsed;
             ByHandKey.Visibility = byHand ? Visibility.Visible : Visibility.Collapsed;
+            OutcomeKeys.Visibility = freeSeats || byHand ? Visibility.Visible : Visibility.Collapsed;
             TurnsNote.Text = "The squares are the seats of a week after the turn."
                 + (freeSeats ? string.Empty : " Avery finds both wishes full, and both seats in Week 31 stay free.")
                 + (byHand ? " Last, after the run, Parker is moved by hand to Week 31, which still has a seat; the seat in Week 30 is free again." : string.Empty);

@@ -259,58 +259,64 @@
                         AutomationProperties.Name="The turns"
                         IsStatic="True" />
                 </Border>
-                <!--  what the fills and the squares of the turns mean, in the boxes and squares themselves  -->
-                <controls:LegendWrapPanel Margin="4,8,0,0" VerticalSpacing="4">
-                    <StackPanel Orientation="Horizontal" Spacing="6">
-                        <Border Style="{StaticResource KeyBoxStyle}" Background="{ThemeResource SystemFillColorSuccessBackgroundBrush}" />
-                        <TextBlock
-                            VerticalAlignment="Center"
-                            Style="{StaticResource NoteStyle}"
-                            Text="Wish granted" />
+                <!--  what the fills and the squares of the turns mean, in the boxes and squares themselves: a line per kind  -->
+                <StackPanel Margin="4,8,0,0" Spacing="4">
+                    <StackPanel Orientation="Horizontal" Spacing="16">
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <Border Style="{StaticResource KeyBoxStyle}" Background="{ThemeResource SystemFillColorSuccessBackgroundBrush}" />
+                            <TextBlock
+                                VerticalAlignment="Center"
+                                Style="{StaticResource NoteStyle}"
+                                Text="Wish granted" />
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <Border Style="{StaticResource KeyBoxStyle}" Background="{ThemeResource SystemFillColorCriticalBackgroundBrush}" />
+                            <TextBlock
+                                VerticalAlignment="Center"
+                                Style="{StaticResource NoteStyle}"
+                                Text="Option full" />
+                        </StackPanel>
                     </StackPanel>
-                    <StackPanel Orientation="Horizontal" Spacing="6">
-                        <Border Style="{StaticResource KeyBoxStyle}" Background="{ThemeResource SystemFillColorCriticalBackgroundBrush}" />
-                        <TextBlock
-                            VerticalAlignment="Center"
-                            Style="{StaticResource NoteStyle}"
-                            Text="Option full" />
+                    <StackPanel Orientation="Horizontal" Spacing="16">
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <controls:SeatSquare VerticalAlignment="Center" State="Free" />
+                            <TextBlock
+                                VerticalAlignment="Center"
+                                Style="{StaticResource NoteStyle}"
+                                Text="Free" />
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <controls:SeatSquare VerticalAlignment="Center" State="Taken" />
+                            <TextBlock
+                                VerticalAlignment="Center"
+                                Style="{StaticResource NoteStyle}"
+                                Text="Taken" />
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <controls:SeatSquare VerticalAlignment="Center" State="TakenNow" />
+                            <TextBlock
+                                VerticalAlignment="Center"
+                                Style="{StaticResource NoteStyle}"
+                                Text="Taken in this turn" />
+                        </StackPanel>
                     </StackPanel>
-                    <StackPanel Orientation="Horizontal" Spacing="6">
-                        <controls:SeatSquare VerticalAlignment="Center" State="Free" />
-                        <TextBlock
-                            VerticalAlignment="Center"
-                            Style="{StaticResource NoteStyle}"
-                            Text="Free" />
+                    <StackPanel x:Name="OutcomeKeys" Orientation="Horizontal" Spacing="16">
+                        <StackPanel x:Name="FreeSeatKey" Orientation="Horizontal" Spacing="6">
+                            <controls:SeatSquare VerticalAlignment="Center" State="FreeSeat" />
+                            <TextBlock
+                                VerticalAlignment="Center"
+                                Style="{StaticResource NoteStyle}"
+                                Text="Free seat" />
+                        </StackPanel>
+                        <StackPanel x:Name="ByHandKey" Orientation="Horizontal" Spacing="6">
+                            <controls:SeatSquare VerticalAlignment="Center" State="ByHand" />
+                            <TextBlock
+                                VerticalAlignment="Center"
+                                Style="{StaticResource NoteStyle}"
+                                Text="Set by hand" />
+                        </StackPanel>
                     </StackPanel>
-                    <StackPanel Orientation="Horizontal" Spacing="6">
-                        <controls:SeatSquare VerticalAlignment="Center" State="Taken" />
-                        <TextBlock
-                            VerticalAlignment="Center"
-                            Style="{StaticResource NoteStyle}"
-                            Text="Taken" />
-                    </StackPanel>
-                    <StackPanel Orientation="Horizontal" Spacing="6">
-                        <controls:SeatSquare VerticalAlignment="Center" State="TakenNow" />
-                        <TextBlock
-                            VerticalAlignment="Center"
-                            Style="{StaticResource NoteStyle}"
-                            Text="Taken in this turn" />
-                    </StackPanel>
-                    <StackPanel x:Name="FreeSeatKey" Orientation="Horizontal" Spacing="6">
-                        <controls:SeatSquare VerticalAlignment="Center" State="FreeSeatNow" />
-                        <TextBlock
-                            VerticalAlignment="Center"
-                            Style="{StaticResource NoteStyle}"
-                            Text="Free seat" />
-                    </StackPanel>
-                    <StackPanel x:Name="ByHandKey" Orientation="Horizontal" Spacing="6">
-                        <controls:SeatSquare VerticalAlignment="Center" State="ByHand" />
-                        <TextBlock
-                            VerticalAlignment="Center"
-                            Style="{StaticResource NoteStyle}"
-                            Text="Set by hand" />
-                    </StackPanel>
-                </controls:LegendWrapPanel>
+                </StackPanel>
                 <TextBlock
                     x:Name="TurnsNote"
                     Margin="4,6,0,0"
