@@ -4,6 +4,7 @@ using Microsoft.UI.Xaml.Controls;
 
 namespace FluentAllocation.Controls
 {
+    // seat square: one seat of an option in a seats cell or a legend entry, drawn by its state
     public sealed partial class SeatSquare : UserControl
     {
         public static readonly DependencyProperty StateProperty =

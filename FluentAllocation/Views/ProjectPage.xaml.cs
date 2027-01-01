@@ -558,7 +558,8 @@ namespace FluentAllocation.Views
             if (e.Key is Windows.System.VirtualKey.Enter or Windows.System.VirtualKey.Escape) ReleaseLotteryFocus(FocusState.Keyboard);
         }
 
-        // the page that explains the allocation opens as a tab of the window this step is in
+        // the link beside the Allocation section title was clicked: opens the "How the Allocation Works" page as a tab
+        // of the window this step is in
         private void Explain_Click(object sender, RoutedEventArgs e)
         {
             for (DependencyObject? element = this; element != null; element = VisualTreeHelper.GetParent(element))

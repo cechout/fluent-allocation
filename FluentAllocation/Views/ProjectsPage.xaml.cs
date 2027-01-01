@@ -296,7 +296,7 @@ namespace FluentAllocation.Views
 
         private void Settings_Click(object sender, RoutedEventArgs e) => ShowPageTab(TabKind.Settings);
 
-        // how the allocation works, asked for from a step of a project
+        // opens the "How the Allocation Works" page, asked for from a step of a project
         public void ShowExplain() => ShowPageTab(TabKind.Explain);
 
         private void ShowPageTab(TabKind kind)

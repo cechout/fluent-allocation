@@ -651,7 +651,7 @@
                         IsHitTestVisible="False" />
 
                     <!--  allocation: how many options everyone gets, the procedure, and the free seats  -->
-                    <!--  (the link to the page that explains it right after the label, pulled back by its own padding)  -->
+                    <!--  (the link to the "How the Allocation Works" page right after the section title, pulled back by its own padding)  -->
                     <StackPanel Orientation="Horizontal">
                         <TextBlock
                             Margin="4,0,0,8"

@@ -5,8 +5,17 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     IsTabStop="False">
 
-    <!--  one seat of an option, a little larger than the text beside it: an outline while free, gray once taken, framed in the accent when taken in the step shown  -->
-    <!--  (a free seat and a seat set by hand in the fills their cells have, also after their step)  -->
+    <!--  seat square:  -->
+    <!--
+        one seat of an option, 16 by 16 beside text of 12 (tuned)
+
+        Free: an outline
+        Taken: gray
+        FreeSeat, ByHand: the fill the cell box of that outcome has
+        TakenNow, FreeSeatNow, ByHandNow: the same fill with an accent frame of 2, for the step shown
+
+        (a fill says what the seat is and stays after its step; the frame says it is new and goes)
+    -->
     <Border
         x:Name="Box"
         Width="16"

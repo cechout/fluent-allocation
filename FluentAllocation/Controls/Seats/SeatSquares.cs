@@ -5,10 +5,10 @@ using Microsoft.UI.Xaml.Controls;
 
 namespace FluentAllocation.Controls
 {
-    // the seats of one option side by side, a square each
+    // the seats of one option side by side, a seat square each
     public sealed class SeatSquares : StackPanel
     {
-        private const double SeatGap = 3;
+        private const double SeatGap = 3; // first cut; between two seat squares
 
         public static readonly DependencyProperty SeatsProperty =
             DependencyProperty.Register(nameof(Seats), typeof(IReadOnlyList<SeatState>), typeof(SeatSquares), new PropertyMetadata(null, (panel, _) => ((SeatSquares)panel).Update()));

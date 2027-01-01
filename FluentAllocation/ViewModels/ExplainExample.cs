@@ -5,15 +5,16 @@ using FluentAllocation.ViewModels.Table;
 
 namespace FluentAllocation.ViewModels
 {
-    // a participant of the example with the lottery number drawn for them
+    // one draw cell: a participant of the example with the lottery number drawn for them
     public sealed record ExampleNumber(string Name, string Number);
 
-    // the made-up example of the page that explains the allocation: five participants, four weeks with six seats,
-    // one option each, chosen so the two procedures end apart; every picture of it is a table of the app
+    // the made-up example of the "How the Allocation Works" page:
+    // - five participants and four weeks with six seats, one option each, chosen so the two procedures end apart
+    // - every picture of it is a table of the app, section by section as the page shows them
+    // - each comes with the free seats or without them, and with one participant set by hand or none
     //
-    // written out by hand, as the engine would run it with these draws: the lottery numbers of the one procedure,
-    // the two draws of round 1 and the order of the free seats of the other; with the free seats or without them,
-    // and with one participant set by hand or none
+    // written out by hand, not run: the cells are what the engine gives with these draws, which are the lottery
+    // numbers of the one procedure, and the two draws of round 1 and the order of the free seats of the other
     public static class ExplainExample
     {
         private static readonly string[] Names = ["Avery", "Casey", "Lane", "Parker", "Robin"];
@@ -23,17 +24,16 @@ namespace FluentAllocation.ViewModels
         // the wishes of every participant as places in Weeks, the first wish first
         private static readonly int[][] Wishes = [[1, 0], [0, 1], [1, 2], [2, 3], [0, 1]];
 
-        // the lottery number of every participant, in the order of the list
-        private static readonly int[] LotteryNumbers = [5, 1, 3, 4, 2];
+        private static readonly int[] LotteryNumbers = [5, 1, 3, 4, 2]; // of every participant, in the order of Names
 
-        // who is moved by hand after the run while the example shows that, and to which week: Parker to Week 31,
-        // which still has a seat
-        private const int HandWho = 3;
-        private const int HandWeek = 3;
+        // --- set by hand: who is moved after the run, and to which week ---
+        private const int HandWho = 3; // Parker
+        private const int HandWeek = 3; // Week 31, which still has a seat after both procedures
 
 
-        // === the example ===
+        // === example section ===
 
+        // participants table
         public static TableModel Participants()
         {
             return Table(
@@ -41,6 +41,7 @@ namespace FluentAllocation.ViewModels
                 Names.Select((name, index) => new TableRow([(index + 1).ToString(), name, Weeks[Wishes[index][0]], Weeks[Wishes[index][1]]])));
         }
 
+        // options table, every seat free
         public static TableModel Options()
         {
             SeatState[][] seats = Seats();
@@ -50,17 +51,21 @@ namespace FluentAllocation.ViewModels
         }
 
 
-        // === lottery number ===
+        // === lottery number section ===
 
-        // in the order of the list, and in the order of the numbers
+        // lottery list: the draw cells in the order of Names
         public static IReadOnlyList<ExampleNumber> Numbers { get; } = [.. Names.Select((name, index) => new ExampleNumber(name, LotteryNumbers[index].ToString()))];
 
+        // lottery order: the same draw cells in the order of their lottery numbers
         public static IReadOnlyList<ExampleNumber> Order { get; } = [.. Numbers.OrderBy(number => number.Number)];
 
-        // one turn per row, in the order of the numbers: the wishes tried, what came of it, and the seats of every
-        // week after the turn
-        // (without the free seats the last turn finds both wishes full and gets nothing, as the result shows it;
-        // with Parker moved by hand a last row follows the turns: the seat in Week 30 is free again, one in Week 31 yellow)
+        // turns table: one turn per row, in the order of the lottery numbers
+        // - the wishes tried, green when granted and red when full
+        // - what came of it
+        // - the seats of every week after the turn
+        //
+        // freeSeats: off, the last turn finds both wishes full and gets nothing, as the result shows it
+        // byHand: a last row follows the turns; the seat in Week 30 is free again, one in Week 31 is set by hand
         public static TableModel Turns(bool freeSeats, bool byHand)
         {
             List<TableColumn> columns =
@@ -100,7 +105,8 @@ namespace FluentAllocation.ViewModels
             }
 
             // after the last turn: the seat Parker had is free again, and one in the new week is set by hand
-            // (the row has no lottery number, so it stays last)
+            //
+            // the row has no lottery number, and the table sorts an empty cell last
             if (byHand)
             {
                 Settle(seats);
@@ -113,21 +119,16 @@ namespace FluentAllocation.ViewModels
             return Table(columns, rows);
         }
 
-        public static TableModel LotteryResult(bool freeSeats, bool byHand) =>
-            Result([3, 0, 2, byHand ? HandWeek : 2, 1], [0], freeSeats, byHand);
 
-        // the first wish Parker had is a part of its own once it is set by hand, as in the result
-        public static IReadOnlyList<ChoicePart> LotteryChoices(bool freeSeats, bool byHand) => Choices(byHand ? 1 : 2, 2, 1, freeSeats, byHand);
+        // === rank by rank section ===
 
-        public static string LotteryCount(bool freeSeats) => freeSeats ? "5 of 5 allocated" : "4 of 5 allocated";
-
-
-        // === rank by rank ===
-
-        // a round per row and a week per column: who asked for the week in that round, green when they got it and
-        // red when not, and at the end who drew which seat left over; a round with two for one week is two lines
-        // high: a second row with no line above it, which leaves its name and its empty weeks blank
-        // (with Parker moved by hand a last row shows it)
+        // rounds table: a round per row and a week per column
+        // - who asked for the week in that round, green when they got it and red when not
+        // - a round with two for one week is two lines high: a second row with no line above it, which leaves its
+        //   name and its empty weeks blank
+        //
+        // freeSeats: a row at the end says who drew which seat left over
+        // byHand: a last row shows Parker in the new week
         public static TableModel Rounds(bool freeSeats, bool byHand)
         {
             List<TableColumn> columns = [new TableColumn("Round", 0, 1, fitsContent: true)];
@@ -142,6 +143,19 @@ namespace FluentAllocation.ViewModels
             return Table(columns, rows, sorted: false);
         }
 
+
+        // === result section ===
+
+        // result table, choice bar and count of the lottery number procedure
+        public static TableModel LotteryResult(bool freeSeats, bool byHand) =>
+            Result([3, 0, 2, byHand ? HandWeek : 2, 1], [0], freeSeats, byHand);
+
+        // the first wish Parker had is a part of its own once it is set by hand, as in the result
+        public static IReadOnlyList<ChoicePart> LotteryChoices(bool freeSeats, bool byHand) => Choices(byHand ? 1 : 2, 2, 1, freeSeats, byHand);
+
+        public static string LotteryCount(bool freeSeats) => freeSeats ? "5 of 5 allocated" : "4 of 5 allocated";
+
+        // result table, choice bar and count of rank by rank
         public static TableModel RankResult(bool freeSeats, bool byHand) =>
             Result([3, 0, 1, byHand ? HandWeek : 2, 2], [0, 4], freeSeats, byHand);
 
@@ -150,9 +164,9 @@ namespace FluentAllocation.ViewModels
         public static string RankCount(bool freeSeats) => freeSeats ? "5 of 5 allocated" : "3 of 5 allocated";
 
 
-        // === the difference ===
+        // === difference section ===
 
-        // the two procedures side by side, a point per row
+        // difference table: the two procedures side by side, a point per row
         public static TableModel Difference()
         {
             (string Point, string Lottery, string Rank)[] points =
@@ -170,8 +184,7 @@ namespace FluentAllocation.ViewModels
 
         // === private helpers ===
 
-        // a cell in the second line of a round that says nothing: a space that is no text, so it shows no dash either
-        private const string Continued = "\u00A0";
+        private const string Continued = "\u00A0"; // the text of a cell that shows nothing, not even the dash of an empty cell
 
         private static TableColumn Id() => new("Id", 0, 0.6, isNumber: true, fitsContent: true);
 
@@ -188,8 +201,10 @@ namespace FluentAllocation.ViewModels
             return table;
         }
 
-        // the week every participant ended in, those drawn as a free seat or set by hand marked as in the result;
-        // without the free seats those drawn got nothing, marked as in the result too
+        // a result table: the week every participant ended in, marked as the Result step marks it
+        //
+        // weeks: the week of every participant, as a place in Weeks
+        // drawn: who drew a free seat; without the free seats they got nothing
         private static TableModel Result(int[] weeks, int[] drawn, bool freeSeats, bool byHand)
         {
             return Table(
@@ -202,8 +217,10 @@ namespace FluentAllocation.ViewModels
                 ])));
         }
 
-        // the places of a result by the wish they were granted for, the one set by hand a part of its own; those
-        // drawn as a free seat are not allocated without the free seats
+        // the parts of a choice bar: the places of a result by the wish they were granted for
+        //
+        // byHand: the one set by hand is a part of its own
+        // freeSeats: off, those drawn as a free seat are not allocated
         private static IReadOnlyList<ChoicePart> Choices(int first, int second, int drawn, bool freeSeats, bool byHand)
         {
             List<ChoicePart> parts = [new("1st choice", first, 0), new("2nd choice", second, 1)];
@@ -217,7 +234,7 @@ namespace FluentAllocation.ViewModels
 
         private static TableRow Round(string name, bool continues, params TableCell[] weeks) => new([new TableCell(name), .. weeks]) { ContinuesRow = continues };
 
-        // a participant who asked for a week in a round
+        // a cell of the rounds table: a participant who asked for a week in a round
         private static TableCell Asked(int who, bool given)
         {
             var cell = new TableCell(Names[who]);
@@ -225,7 +242,7 @@ namespace FluentAllocation.ViewModels
             return cell;
         }
 
-        // a participant who drew a seat left over
+        // a cell of the rounds table: a participant who drew a seat left over
         private static TableCell Drawn(int who)
         {
             var cell = new TableCell(Names[who]) { Glyph = ResultViewModel.FreeSeatGlyph };
@@ -233,6 +250,7 @@ namespace FluentAllocation.ViewModels
             return cell;
         }
 
+        // the week drawn as a free seat, as the result marks it
         private static TableCell FreeSeat(int week)
         {
             var cell = new TableCell(Weeks[week]) { Glyph = ResultViewModel.FreeSeatGlyph };
@@ -248,7 +266,7 @@ namespace FluentAllocation.ViewModels
             return cell;
         }
 
-        // the participant set by hand, in the week of a round table
+        // a cell of the rounds table: the participant set by hand, in the new week
         private static TableCell ByHandName()
         {
             var cell = new TableCell(Names[HandWho]) { Glyph = ResultViewModel.PencilGlyph };
@@ -261,7 +279,7 @@ namespace FluentAllocation.ViewModels
         // the seats of every week before the lottery, all free
         private static SeatState[][] Seats() => [.. Capacity.Select(count => Enumerable.Repeat(SeatState.Free, count).ToArray())];
 
-        // what a step took loses its frame once the next step starts, and keeps the fill of its kind
+        // takes the frame off what the step before took, which keeps the fill of its kind
         private static void Settle(SeatState[][] seats)
         {
             foreach (SeatState[] taken in seats)

@@ -151,7 +151,7 @@ namespace FluentAllocation.Controls
             }
         }
 
-        // true for a table that is only shown (an example on the page that explains the allocation): no check
+        // true for a table that is only shown (an example on the "How the Allocation Works" page): no check
         // column and its titles labels; its cells still hover and one is marked, but no row is ticked and nothing
         // is typed
         public bool IsStatic
@@ -166,8 +166,7 @@ namespace FluentAllocation.Controls
             }
         }
 
-        // the room of the check column, none in a table that is only shown
-        public double CheckWidth => _isStatic ? 0 : CheckColumnWidth;
+        public double CheckWidth => _isStatic ? 0 : CheckColumnWidth; // the room of the check column, none in a table that is only shown
 
 
         // === model ===
@@ -518,7 +517,7 @@ namespace FluentAllocation.Controls
 
         // --- workaround: a scroll viewer that only scrolls sideways keeps the wheel ---
         // problem: once the columns are wider than the table its scroll viewer takes the wheel, scrolls sideways and
-        // never hands it on, so the page stops under the pointer; seen on the page that explains the allocation at
+        // never hands it on, so the page stops under the pointer; seen on the "How the Allocation Works" page at
         // the least window width, no public issue found
         // fix: a table that is only shown scrolls the page around it itself; Shift and a sideways wheel stay with the table
         private void Sheet_PointerWheelChanged(object sender, PointerRoutedEventArgs e)
