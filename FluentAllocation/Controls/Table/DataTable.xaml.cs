@@ -62,6 +62,7 @@ namespace FluentAllocation.Controls
         private bool _resizing; // a column edge is dragged; the widths are pixels until it ends
         private bool _showsRows = true;
         private bool _labelsOnly;
+        private bool _isStatic;
         private static readonly TextBlock Measurer = new() { FontSize = TextSize };
         private readonly HashSet<DataTableRow> _shownRows = [];
 
@@ -149,6 +150,23 @@ namespace FluentAllocation.Controls
                 Rebuild();
             }
         }
+
+        // true for a table that is only shown (an example on the "How the Allocation Works" page): no check
+        // column and its titles labels; its cells still hover and one is marked, but no row is ticked and nothing
+        // is typed
+        public bool IsStatic
+        {
+            get => _isStatic;
+            set
+            {
+                _isStatic = value;
+                HeaderCheckColumn.Width = new GridLength(CheckWidth);
+                AllCheck.Visibility = value ? Visibility.Collapsed : Visibility.Visible;
+                LabelsOnly = value;
+            }
+        }
+
+        public double CheckWidth => _isStatic ? 0 : CheckColumnWidth; // the room of the check column, none in a table that is only shown
 
 
         // === model ===
@@ -318,7 +336,7 @@ namespace FluentAllocation.Controls
 
         private double ColumnLeft(int index)
         {
-            double x = CheckColumnWidth;
+            double x = CheckWidth;
             for (int column = 0; column < index && column < _widths.Length; column++) x += _widths[column];
             return x;
         }
@@ -372,7 +390,7 @@ namespace FluentAllocation.Controls
             if (_resizing) return;
             IReadOnlyList<TableColumn> columns = _model?.VisibleColumns ?? [];
             _fits = [.. columns.Select(FitWidth)];
-            double available = Math.Max(0, ActualWidth - CheckColumnWidth);
+            double available = Math.Max(0, ActualWidth - CheckWidth);
             double shared = Math.Max(0, available - _fits.Where(fit => !double.IsNaN(fit)).Sum());
             double weights = columns.Where(column => !column.FitsContent).Sum(column => column.Weight);
 
@@ -401,7 +419,7 @@ namespace FluentAllocation.Controls
         private void ApplyWidths()
         {
             IReadOnlyList<TableColumn> columns = _model?.VisibleColumns ?? [];
-            Sheet.Width = Math.Max(ActualWidth, CheckColumnWidth + _widths.Sum());
+            Sheet.Width = Math.Max(ActualWidth, CheckWidth + _widths.Sum());
             PlaceGroupLines(columns);
             HeaderCells.Relayout();
             foreach (DataTableRow row in _shownRows) row.Relayout();
@@ -497,6 +515,22 @@ namespace FluentAllocation.Controls
             ClearCurrent();
         }
 
+        // --- workaround: a scroll viewer that only scrolls sideways keeps the wheel ---
+        // problem: once the columns are wider than the table its scroll viewer takes the wheel, scrolls sideways and
+        // never hands it on, so the page stops under the pointer; seen on the "How the Allocation Works" page at
+        // the least window width, no public issue found
+        // fix: a table that is only shown scrolls the page around it itself; Shift and a sideways wheel stay with the table
+        private void Sheet_PointerWheelChanged(object sender, PointerRoutedEventArgs e)
+        {
+            if (!_isStatic || HorizontalScroller.ScrollableWidth <= 0 || IsDown(VirtualKey.Shift)) return;
+            Microsoft.UI.Input.PointerPointProperties wheel = e.GetCurrentPoint(this).Properties;
+            if (wheel.IsHorizontalMouseWheel) return;
+            _scroller ??= FindScroller();
+            if (_scroller == null) return;
+            _scroller.ChangeView(null, _scroller.VerticalOffset - wheel.MouseWheelDelta, null, disableAnimation: true);
+            e.Handled = true;
+        }
+
         // only the left button of a mouse marks and ticks; the middle and the right one leave the ticks as they are
         private bool IsPrimaryPress(PointerRoutedEventArgs e) =>
             e.Pointer.PointerDeviceType != Microsoft.UI.Input.PointerDeviceType.Mouse || e.GetCurrentPoint(this).Properties.IsLeftButtonPressed;
@@ -505,8 +539,8 @@ namespace FluentAllocation.Controls
         private (int Row, int Column) HitTest(Point point)
         {
             int row = (int)Math.Floor(point.Y / RowHeight);
-            if (point.X < CheckColumnWidth) return (row, -1);
-            double x = CheckColumnWidth;
+            if (point.X < CheckWidth) return (row, -1);
+            double x = CheckWidth;
             for (int column = 0; column < _widths.Length; column++)
             {
                 x += _widths[column];
@@ -538,6 +572,15 @@ namespace FluentAllocation.Controls
             _pressRow = row;
             _pressColumn = column;
             _selecting = Body.CapturePointer(e.Pointer);
+
+            // a table that is only shown marks the cell, or takes the mark off it again, and ticks nothing
+            if (_isStatic)
+            {
+                _clickClears = HasCurrent && _row == row && _column == column;
+                MoveTo(row, column);
+                _rowDrag = false;
+                return;
+            }
 
             // Shift ticks from the anchor row to this one, instead of the ticks (with Ctrl on top of them); Ctrl turns
             // this row over and makes it the anchor; neither marks a cell
@@ -633,7 +676,7 @@ namespace FluentAllocation.Controls
         // the block follows the pointer; past the edge of the scroll area the rows scroll on under it
         private void Body_PointerMoved(object sender, PointerRoutedEventArgs e)
         {
-            if (!_selecting || _model == null) return;
+            if (!_selecting || _model == null || _isStatic) return;
             _scroller ??= FindScroller();
             if (_scroller != null)
             {
@@ -740,7 +783,7 @@ namespace FluentAllocation.Controls
 
         private void Body_DoubleTapped(object sender, DoubleTappedRoutedEventArgs e)
         {
-            if (_model == null) return;
+            if (_model == null || _isStatic) return;
             (int row, int column) = HitTest(e.GetPosition(Body));
             if (row < 0 || row >= RowCount || column < 0) return;
             // the second click of a double click may have taken the mark away, or would on its release
@@ -779,6 +822,12 @@ namespace FluentAllocation.Controls
             int lastColumn = _model.VisibleColumns.Count - 1;
             if (lastRow < 0 || lastColumn < 0) return;
 
+            // a table that is only shown moves the mark it has and copies it, and leaves every other key to the page
+            if (_isStatic && (!HasCurrent || shift || e.Key is not (VirtualKey.Up or VirtualKey.Down or VirtualKey.Left or VirtualKey.Right or VirtualKey.Home or VirtualKey.End or VirtualKey.Escape or VirtualKey.C)))
+            {
+                return;
+            }
+
             // the first key a table gets without a current cell starts at the top left
             if (!HasCurrent && e.Key is VirtualKey.Up or VirtualKey.Down or VirtualKey.Left or VirtualKey.Right or VirtualKey.Tab or VirtualKey.Enter or VirtualKey.F2)
             {
@@ -816,7 +865,7 @@ namespace FluentAllocation.Controls
         // typing on a cell replaces its text, the way a spreadsheet does
         private void DataTable_CharacterReceived(UIElement sender, CharacterReceivedRoutedEventArgs args)
         {
-            if (_editing || !HasCurrent || !CanEdit(_model!.VisibleColumns[_column]) || char.IsControl(args.Character) || args.Character == ' ' || IsDown(VirtualKey.Control)) return;
+            if (_editing || _isStatic || !HasCurrent || !CanEdit(_model!.VisibleColumns[_column]) || char.IsControl(args.Character) || args.Character == ' ' || IsDown(VirtualKey.Control)) return;
             BeginEdit(args.Character.ToString());
             args.Handled = true;
         }

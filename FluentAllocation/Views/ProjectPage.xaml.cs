@@ -558,6 +558,18 @@ namespace FluentAllocation.Views
             if (e.Key is Windows.System.VirtualKey.Enter or Windows.System.VirtualKey.Escape) ReleaseLotteryFocus(FocusState.Keyboard);
         }
 
+        // the link beside the Allocation section title was clicked: opens the "How the Allocation Works" page as a tab
+        // of the window this step is in
+        private void Explain_Click(object sender, RoutedEventArgs e)
+        {
+            for (DependencyObject? element = this; element != null; element = VisualTreeHelper.GetParent(element))
+            {
+                if (element is not ProjectsPage tabs) continue;
+                tabs.ShowExplain();
+                return;
+            }
+        }
+
         // a press that hits no control of its own (a card counts as none) takes the focus off the box it was in
         private void LotteryScroller_PointerPressed(object sender, PointerRoutedEventArgs e)
         {

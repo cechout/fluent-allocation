@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<UserControl
+    x:Class="FluentAllocation.Controls.SeatSquare"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    IsTabStop="False">
+
+    <!--  seat square:  -->
+    <!--
+        one seat of an option, 16 by 16 beside text of 12 (tuned)
+
+        Free: an outline
+        Taken: gray
+        FreeSeat, ByHand: the fill the cell box of that outcome has
+        TakenNow, FreeSeatNow, ByHandNow: the same fill with an accent frame of 2, for the step shown
+
+        (a fill says what the seat is and stays after its step; the frame says it is new and goes)
+    -->
+    <Border
+        x:Name="Box"
+        Width="16"
+        Height="16"
+        BorderBrush="{ThemeResource ControlStrongStrokeColorDefaultBrush}"
+        BorderThickness="1"
+        CornerRadius="{ThemeResource ControlCornerRadius}">
+        <VisualStateManager.VisualStateGroups>
+            <VisualStateGroup x:Name="SeatStates">
+                <VisualState x:Name="Free" />
+                <VisualState x:Name="Taken">
+                    <VisualState.Setters>
+                        <Setter Target="Box.Background" Value="{ThemeResource ControlStrongFillColorDisabledBrush}" />
+                        <Setter Target="Box.BorderThickness" Value="0" />
+                    </VisualState.Setters>
+                </VisualState>
+                <VisualState x:Name="TakenNow">
+                    <VisualState.Setters>
+                        <Setter Target="Box.Background" Value="{ThemeResource ControlStrongFillColorDisabledBrush}" />
+                        <Setter Target="Box.BorderBrush" Value="{ThemeResource AccentFillColorDefaultBrush}" />
+                        <Setter Target="Box.BorderThickness" Value="2" />
+                    </VisualState.Setters>
+                </VisualState>
+                <VisualState x:Name="FreeSeat">
+                    <VisualState.Setters>
+                        <Setter Target="Box.Background" Value="{ThemeResource FreeSeatFillBrush}" />
+                        <Setter Target="Box.BorderThickness" Value="0" />
+                    </VisualState.Setters>
+                </VisualState>
+                <VisualState x:Name="FreeSeatNow">
+                    <VisualState.Setters>
+                        <Setter Target="Box.Background" Value="{ThemeResource FreeSeatFillBrush}" />
+                        <Setter Target="Box.BorderBrush" Value="{ThemeResource AccentFillColorDefaultBrush}" />
+                        <Setter Target="Box.BorderThickness" Value="2" />
+                    </VisualState.Setters>
+                </VisualState>
+                <VisualState x:Name="ByHand">
+                    <VisualState.Setters>
+                        <Setter Target="Box.Background" Value="{ThemeResource ByHandFillBrush}" />
+                        <Setter Target="Box.BorderThickness" Value="0" />
+                    </VisualState.Setters>
+                </VisualState>
+                <VisualState x:Name="ByHandNow">
+                    <VisualState.Setters>
+                        <Setter Target="Box.Background" Value="{ThemeResource ByHandFillBrush}" />
+                        <Setter Target="Box.BorderBrush" Value="{ThemeResource AccentFillColorDefaultBrush}" />
+                        <Setter Target="Box.BorderThickness" Value="2" />
+                    </VisualState.Setters>
+                </VisualState>
+            </VisualStateGroup>
+        </VisualStateManager.VisualStateGroups>
+    </Border>
+</UserControl>

@@ -231,7 +231,6 @@
                                 </ResourceDictionary>
                             </AppBarButton.Resources>
                         </AppBarButton>
-                        <AppBarSeparator />
                         <AppBarButton
                             Click="AddPriority_Click"
                             Icon="Add"
@@ -652,10 +651,19 @@
                         IsHitTestVisible="False" />
 
                     <!--  allocation: how many options everyone gets, the procedure, and the free seats  -->
-                    <TextBlock
-                        Margin="4,0,0,8"
-                        Style="{StaticResource BodyStrongTextBlockStyle}"
-                        Text="Allocation" />
+                    <!--  (the link to the "How the Allocation Works" page right after the section title, pulled back by its own padding)  -->
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock
+                            Margin="4,0,0,8"
+                            Style="{StaticResource BodyStrongTextBlockStyle}"
+                            Text="Allocation" />
+                        <HyperlinkButton
+                            Margin="4,-5,0,0"
+                            Padding="8,4,8,4"
+                            VerticalAlignment="Top"
+                            Click="Explain_Click"
+                            Content="How the allocation works" />
+                    </StackPanel>
                     <toolkit:SettingsCard
                         Description="How many options every participant gets"
                         Header="Options per Participant"

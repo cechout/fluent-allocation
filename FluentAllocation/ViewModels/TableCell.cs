@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using CommunityToolkit.Mvvm.ComponentModel;
 using FluentAllocation.Models;
 
@@ -10,7 +11,8 @@ namespace FluentAllocation.ViewModels
         Warning,
         Error,
         Marked, // set apart in a fill of its own (an option set by hand), walked as no problem
-        Drawn // set apart in the fill of a free seat, walked as no problem
+        Drawn, // set apart in the fill of a free seat, walked as no problem
+        Granted // in the fill of a wish that was granted, walked as no problem
     }
 
     // one editable cell of a table: its text and, after a check, what is wrong with it
@@ -46,6 +48,29 @@ namespace FluentAllocation.ViewModels
             Severity = severity;
             Problem = problem;
         }
+    }
+
+    // a seat of an option in a seats cell
+    public enum SeatState
+    {
+        Free,
+        Taken, // taken in a turn before
+        TakenNow, // taken in this turn, for a wish
+        FreeSeat, // drawn as a free seat in a turn before
+        FreeSeatNow, // taken in this turn, drawn as a free seat
+        ByHand, // set by hand in a step before
+        ByHandNow // set by hand in the step shown
+    }
+
+    // a cell drawn as the seats of an option, a square each; its text is not shown
+    public sealed class SeatsCell : TableCell
+    {
+        public SeatsCell(IReadOnlyList<SeatState> seats) : base($"{seats.Count(seat => seat != SeatState.Free)} / {seats.Count}")
+        {
+            Seats = seats;
+        }
+
+        public IReadOnlyList<SeatState> Seats { get; }
     }
 
     // a cell drawn as a small bar of parts against a whole (the seats of an option by the choice they went to); its

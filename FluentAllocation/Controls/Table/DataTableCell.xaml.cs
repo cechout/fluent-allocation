@@ -28,6 +28,7 @@ namespace FluentAllocation.Controls
             Label.FontSize = DataTable.TextSize;
             EmptyLabel.FontSize = DataTable.TextSize;
             BarArea.Margin = Label.Margin;
+            SeatsArea.Margin = Label.Margin;
             BarLabel.FontSize = DataTable.TextSize;
             BarTrack.Height = BarHeight;
             OverflowTrack.Height = BarHeight;
@@ -79,6 +80,9 @@ namespace FluentAllocation.Controls
             UpdatePointer();
         }
 
+        // a cell that stands alone, outside a table, gets its release itself
+        private void Cell_PointerReleased(object sender, PointerRoutedEventArgs e) => Release(true);
+
         // the table captures the pointer on a press, so the release reaches the cell through the table, with
         // whether the pointer is over it now
         public void Release(bool pointerOver)
@@ -111,7 +115,10 @@ namespace FluentAllocation.Controls
             LeadGlyph.Margin = new Thickness(DataTable.TextInset, 0, 0, 0);
             Label.Margin = new Thickness(DataTable.TextInset + (glyph ? GlyphRoom : 0), 0, DataTable.TextInset, 0);
             bool isBar = _cell is BarCell;
-            Label.Visibility = isBar ? Visibility.Collapsed : Visibility.Visible;
+            bool isSeats = _cell is SeatsCell;
+            Label.Visibility = isBar || isSeats ? Visibility.Collapsed : Visibility.Visible;
+            SeatsArea.Visibility = isSeats ? Visibility.Visible : Visibility.Collapsed;
+            SeatsArea.Seats = (_cell as SeatsCell)?.Seats;
             EmptyLabel.Margin = Label.Margin;
             EmptyLabel.Visibility = !isBar && _cell != null && Label.Text.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
             BarArea.Visibility = isBar ? Visibility.Visible : Visibility.Collapsed;
@@ -124,6 +131,7 @@ namespace FluentAllocation.Controls
                 CellSeverity.Warning => "Warning",
                 CellSeverity.Marked => "SetApart",
                 CellSeverity.Drawn => "FreeSeat",
+                CellSeverity.Granted => "Granted",
                 _ => "NoProblem"
             }, false);
             UpdateToolTip();

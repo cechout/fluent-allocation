@@ -24,6 +24,9 @@ namespace FluentAllocation.Controls
         {
             Cells.Owner = owner;
             _owner = owner;
+            CheckColumn.Width = new GridLength(owner.CheckWidth);
+            Check.Visibility = owner.IsStatic ? Visibility.Collapsed : Visibility.Visible;
+            RowFill.BorderThickness = new Thickness(0, row?.ContinuesRow == true ? 0 : 1, 0, 0);
 
             while (Cells.Children.Count > columns.Count) Cells.Children.RemoveAt(Cells.Children.Count - 1);
             while (Cells.Children.Count < columns.Count) Cells.Children.Add(new DataTableCell());

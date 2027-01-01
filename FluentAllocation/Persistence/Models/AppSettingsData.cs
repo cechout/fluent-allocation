@@ -60,7 +60,8 @@ namespace FluentAllocation.Persistence.Models
     {
         Start,
         Project,
-        Settings
+        Settings,
+        Explain // the "How the Allocation Works" page
     }
 
     // a tab; a project tab names its file

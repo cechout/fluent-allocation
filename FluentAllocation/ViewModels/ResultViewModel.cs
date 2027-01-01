@@ -214,13 +214,13 @@ namespace FluentAllocation.ViewModels
             _optionIds = new Dictionary<string, int>(StringComparer.CurrentCultureIgnoreCase);
             foreach (Option option in input.Options) _optionIds.TryAdd(option.Name.Text.Trim(), option.Id);
 
-            // the rank each given option was wished at; outside the counted wishes ByHand for one set by hand, else
-            // FreeSeat
+            // ByHand for an option set by hand, also one that was wished, as its cell says; else the rank it was
+            // wished at, and FreeSeat outside the counted wishes
             int KindOf(Participant participant, Option option)
             {
+                if (saved.SetByHand(participant.Id).Contains(option.Id)) return ChoicePart.ByHand;
                 int rank = participant.Priorities.Take(priorities).ToList().IndexOf(option.Id);
-                if (rank >= 0) return rank;
-                return saved.SetByHand(participant.Id).Contains(option.Id) ? ChoicePart.ByHand : ChoicePart.FreeSeat;
+                return rank >= 0 ? rank : ChoicePart.FreeSeat;
             }
 
             AllocationResult? run = AllocationExplanation.Reproduce(input, project.Rules, saved);
