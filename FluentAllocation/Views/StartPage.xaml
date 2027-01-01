@@ -5,12 +5,20 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:viewmodels="using:FluentAllocation.ViewModels">
 
-    <!--  start:  -->
-    <!--  error bar, the three ways in and the recent projects  -->
-    <!--  (no page margin, so the scroll bar sits on the edge of the page; the stack carries the margin itself)  -->
+    <!--
+        the start page:
+        shows in a new tab until a project is open in it; every part of it is a way into a project
+    -->
     <Page.Resources>
-        <!--  section title: a subtle button that folds its section, its box in line with the hover boxes of the rows  -->
-        <!--  (the text 12 inside it, as in the rows; the chevron points up while the section is open)  -->
+        <!--  sections:  -->
+        <!--  section title:  -->
+        <!--
+            a subtle button that folds its section
+
+            padding: 12 left and right, so its text stands on the line of the row texts and its hover box on
+            the line of theirs
+            (a row: the 4 its hover box stands in + 12 = its padding of 16; derived)
+        -->
         <Style
             x:Key="SectionTitleStyle"
             BasedOn="{StaticResource SubtleButtonStyle}"
@@ -18,15 +26,29 @@
             <Setter Property="Padding" Value="12,6,12,6" />
             <Setter Property="HorizontalAlignment" Value="Left" />
         </Style>
+        <!--  section title spacing; between a section title and what stands under it  -->
         <x:Double x:Key="SectionTitleGap">2</x:Double>
     </Page.Resources>
 
+    <!--  page:  -->
+    <!--
+        first: error bar
+        second: tiles: New project, Open project, Import workbook
+        third: templates section
+        fourth: recent section
+
+        (the scroll area has no margin, so its scroll bar sits on the edge of the page; the stack carries the page padding)
+    -->
     <Grid>
         <ScrollViewer>
             <StackPanel Padding="20" Spacing="16">
 
-                <!--  error bar: a project that could not be opened or created  -->
-                <!--  (closing it clears the message)  -->
+
+                <!--  === error bar ===  -->
+                <!--
+                    (says why a project could not be opened or made)
+                    (closing it clears the message)
+                -->
                 <InfoBar
                     CloseButtonCommand="{x:Bind ViewModel.DismissErrorCommand}"
                     IsOpen="{x:Bind ViewModel.HasError, Mode=OneWay}"
@@ -34,8 +56,16 @@
                     Severity="Error" />
 
 
-                <!--  ways in: new tile, open tile and import tile  -->
-                <!--  (new is the accent, the one way that needs nothing)  -->
+                <!--  === tiles ===  -->
+                <!--
+                    tiles: New project, Open project, Import workbook
+
+                    each tile, top to bottom: icon, tile title, tile description
+
+                    wide: side by side, in three columns of one width
+                    narrow: one under the other
+                    (see the window width states at the end of the page)
+                -->
                 <Grid ColumnSpacing="8" RowSpacing="8">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
@@ -48,7 +78,8 @@
                         <RowDefinition Height="Auto" />
                     </Grid.RowDefinitions>
 
-                    <!--  new tile  -->
+                    <!--  new-tile  -->
+                    <!--  (the accent button: the one tile that needs nothing to start from)  -->
                     <Button
                         x:Name="NewTile"
                         Grid.Row="0"
@@ -74,7 +105,7 @@
                         </StackPanel>
                     </Button>
 
-                    <!--  open tile  -->
+                    <!--  open-tile  -->
                     <Button
                         x:Name="OpenTile"
                         Grid.Row="1"
@@ -99,7 +130,7 @@
                         </StackPanel>
                     </Button>
 
-                    <!--  import tile  -->
+                    <!--  import-tile  -->
                     <Button
                         x:Name="ImportTile"
                         Grid.Row="2"
@@ -126,9 +157,16 @@
                 </Grid>
 
 
-                <!--  templates: title and list  -->
-                <!--  (a click saves a copy under a name of its own and opens it; the list looks like the recent one)  -->
+                <!--  === templates section ===  -->
+                <!--
+                    first: section title
+                    second: templates list
+
+                    (shows only where the app has templates)
+                -->
                 <StackPanel Spacing="{StaticResource SectionTitleGap}" Visibility="{x:Bind ViewModel.HasTemplates}">
+                    <!--  section title  -->
+                    <!--  (folds the templates list; its chevron-icon points up while the list shows)  -->
                     <Button
                         x:Name="TemplatesTitle"
                         AutomationProperties.Name="Templates"
@@ -143,6 +181,11 @@
                                 Glyph="&#xE70E;" />
                         </StackPanel>
                     </Button>
+                    <!--  templates list:  -->
+                    <!--
+                        a click on a row saves a copy of its template under a name picked for it and opens the copy
+                        (flat, with the hover box and the row padding of the recent list; see there)
+                    -->
                     <ListView
                         x:Name="TemplateList"
                         Margin="-4,0,-4,0"
@@ -158,6 +201,7 @@
                             </Style>
                         </ListView.ItemContainerStyle>
                         <ListView.ItemTemplate>
+                            <!--  one row: icon, then the name of the template over its template detail  -->
                             <DataTemplate x:DataType="viewmodels:TemplateItem">
                                 <Grid
                                     Padding="0,8"
@@ -183,8 +227,14 @@
                 </StackPanel>
 
 
-                <!--  recent projects: title, empty hint and list  -->
+                <!--  === recent section ===  -->
+                <!--
+                    first: section title
+                    second: recent hint or recent list
+                -->
                 <StackPanel Spacing="{StaticResource SectionTitleGap}">
+                    <!--  section title  -->
+                    <!--  (folds the recent hint and the recent list; its chevron-icon points up while they show)  -->
                     <Button
                         x:Name="RecentTitle"
                         AutomationProperties.Name="Recent"
@@ -199,7 +249,13 @@
                                 Glyph="&#xE70E;" />
                         </StackPanel>
                     </Button>
+                    <!--  recent hint or recent list  -->
                     <StackPanel x:Name="RecentBody" Spacing="{StaticResource SectionTitleGap}">
+                        <!--  recent hint  -->
+                        <!--
+                            (shows while the recent list is empty)
+                            (12 in, on the line of the row texts)
+                        -->
                         <TextBlock
                             x:Name="RecentHint"
                             Margin="12,0,0,0"
@@ -207,11 +263,17 @@
                             Text="Projects you open show up here."
                             Visibility="{x:Bind ViewModel.HasNoRecent, Mode=OneWay}" />
 
-                        <!--  recent list  -->
+                        <!--  recent list:  -->
                         <!--
-                            (flat, the way a list to pick from is: no card and no lines; the hover is one box over
-                            the whole row with the platform radius, its edge in line with the tiles, and the text 12
-                            inside it; the platform draws the fill 4 in)
+                            a click on a row opens its project
+
+                            flat, as a list to pick from: no card around it and no lines between its rows
+
+                            hover box: over the whole row, with the platform radius, its edge in line with the tiles
+                            (the platform draws it 4 in from the row, so the list reaches 4 over the page padding on both sides)
+
+                            row padding: the 4 of the hover box + 12 to the text = 16 (derived)
+                            (no row floor, so a row is as high as its two lines and the 8 above and below them)
                         -->
                         <ListView
                             x:Name="RecentList"
@@ -229,6 +291,8 @@
                                 </Style>
                             </ListView.ItemContainerStyle>
                             <ListView.ItemTemplate>
+                                <!--  one row: icon, then the name of the project over its folder, opened label right  -->
+                                <!--  (its tooltip is the whole path)  -->
                                 <DataTemplate x:DataType="viewmodels:RecentProjectItem">
                                     <Grid
                                         Padding="0,8"
@@ -265,8 +329,9 @@
         </ScrollViewer>
 
         <VisualStateManager.VisualStateGroups>
-            <!--  the three tiles side by side once the page column has room, stacked below that  -->
+            <!--  window width states: wide or narrow  -->
             <VisualStateGroup>
+                <!--  wide, from a window width of 640: the three tiles side by side, each in a column of its own  -->
                 <VisualState x:Name="Wide">
                     <VisualState.StateTriggers>
                         <AdaptiveTrigger MinWindowWidth="640" />
@@ -281,6 +346,7 @@
                         <Setter Target="ImportTile.(Grid.ColumnSpan)" Value="1" />
                     </VisualState.Setters>
                 </VisualState>
+                <!--  narrow: the three tiles one under the other, as the markup sets them  -->
                 <VisualState x:Name="Narrow">
                     <VisualState.StateTriggers>
                         <AdaptiveTrigger MinWindowWidth="0" />
