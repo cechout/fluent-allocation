@@ -5,6 +5,7 @@ using FluentAllocation.Models;
 
 namespace FluentAllocation.ViewModels
 {
+    // what a check or a result says about a cell, which picks the fill of its cell box
     public enum CellSeverity
     {
         None,
@@ -15,7 +16,7 @@ namespace FluentAllocation.ViewModels
         Granted // in the fill of a wish that was granted, walked as no problem
     }
 
-    // one editable cell of a table: its text and, after a check, what is wrong with it
+    // one cell of a data table: its text and, after a check, what is wrong with it
     public partial class TableCell : ObservableObject
     {
         public TableCell(string text, SheetValue? source = null)
@@ -27,6 +28,7 @@ namespace FluentAllocation.ViewModels
         // the imported value the text came from, so a number or a date stays one while its text is not changed
         public SheetValue? Source { get; }
 
+        // the value a run reads: the imported one while its text is not changed, else the text as typed
         public SheetValue Value => Source != null && Source.Text == Text ? Source : Text.Length == 0 ? SheetValue.Empty : new SheetValue(Text, Text);
 
         [ObservableProperty]
@@ -39,10 +41,11 @@ namespace FluentAllocation.ViewModels
         [ObservableProperty]
         public partial string? Problem { get; set; }
 
-        // a glyph before the text (the pencil of an option set by hand); null for none
+        // the lead glyph (the pencil of an option set by hand); null for none
         [ObservableProperty]
         public partial string? Glyph { get; set; }
 
+        // sets what a check or a result says about the cell, and what is wrong with it, together
         public void Mark(CellSeverity severity, string? problem)
         {
             Severity = severity;
@@ -62,7 +65,10 @@ namespace FluentAllocation.ViewModels
         ByHandNow // set by hand in the step shown
     }
 
-    // a cell drawn as the seats of an option, a square each; its text is not shown
+    // a seats cell:
+    // drawn as the seats of an option, a seat square each;
+    // its text, the seats taken of the seats there are, is not shown:
+    // 2 of 3 seats taken → "2 / 3"
     public sealed class SeatsCell : TableCell
     {
         public SeatsCell(IReadOnlyList<SeatState> seats) : base($"{seats.Count(seat => seat != SeatState.Free)} / {seats.Count}")
@@ -73,8 +79,9 @@ namespace FluentAllocation.ViewModels
         public IReadOnlyList<SeatState> Seats { get; }
     }
 
-    // a cell drawn as a small bar of parts against a whole (the seats of an option by the choice they went to); its
-    // text ("2 / 2") is what it sorts, filters and copies by
+    // a bar cell:
+    // drawn as a small bar of parts against a whole (the seats of an option by the choice they went to);
+    // its text ("2 / 2") is what it sorts, filters and copies by
     public sealed partial class BarCell : TableCell
     {
         public BarCell(string text, IReadOnlyList<ChoicePart> parts, double share = 1, string? widestText = null) : base(text)

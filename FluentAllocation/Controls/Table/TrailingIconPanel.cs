@@ -5,8 +5,10 @@ using Microsoft.UI.Xaml.Controls;
 
 namespace FluentAllocation.Controls
 {
-    // a text with an icon right behind it: the icon keeps its size and the text gets what is left, so a long text
-    // trims while a short one keeps the icon next to it (a Grid of an Auto and a star column cannot do both)
+    // a text with an icon right behind it (a column title with its sort arrow):
+    // the icon keeps its size and the text gets what is left,
+    // so a long text trims while a short one keeps the icon next to it
+    // (a Grid of an Auto and a star column cannot do both)
     public sealed partial class TrailingIconPanel : Panel
     {
         protected override Size MeasureOverride(Size availableSize)
@@ -38,6 +40,7 @@ namespace FluentAllocation.Controls
             return finalSize;
         }
 
+        // with one child or none, the panel is as large as that child
         private Size MeasureFirst(Size availableSize)
         {
             if (Children.Count == 0) return new Size(0, 0);

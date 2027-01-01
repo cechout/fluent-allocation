@@ -4,7 +4,8 @@ using Microsoft.UI.Xaml.Controls;
 
 namespace FluentAllocation.Controls
 {
-    // the cells of a row, or the headers, side by side at the column widths of their table; child n is column n
+    // the cells of a row, or the column titles, side by side at the column widths of their table;
+    // child n is column n
     public sealed partial class DataTableCellsPanel : Panel
     {
         public DataTable? Owner { get; set; }

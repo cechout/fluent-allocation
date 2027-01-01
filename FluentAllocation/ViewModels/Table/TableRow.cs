@@ -6,7 +6,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 
 namespace FluentAllocation.ViewModels.Table
 {
-    // a row of an editable table: one cell per column of the table, and whether its check box is ticked
+    // a row of a data table: one cell per column of the table, and whether its check box is ticked
     public sealed partial class TableRow : ObservableObject
     {
         public TableRow(IEnumerable<string> cells)
@@ -28,7 +28,8 @@ namespace FluentAllocation.ViewModels.Table
         public bool ContinuesRow { get; init; }
     }
 
-    // a block of cells by their place on screen: rows of the shown rows, columns of the shown columns, both ends in
+    // a block of cells by their places on screen:
+    // rows of the visible rows, columns of the shown columns; both ends belong to the block
     public readonly record struct TableRange(int Top, int Left, int Bottom, int Right)
     {
         public static TableRange Between(int row, int column, int otherRow, int otherColumn)
@@ -69,7 +70,7 @@ namespace FluentAllocation.ViewModels.Table
 
         public string Key { get; } // empty for the rows without a value
 
-        public int Start { get; }
+        public int Start { get; } // the place of its first row in the visible rows
 
         public ObservableCollection<TableRow> Rows { get; } = [];
     }

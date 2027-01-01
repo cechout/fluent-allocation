@@ -11,15 +11,22 @@ using Microsoft.UI.Xaml.Input;
 
 namespace FluentAllocation.Controls
 {
-    // one cell of a DataTable row; reused for another cell when its row is recycled, so it follows its cell by hand
+    // a cell of the data table:
+    // - text: with a lead glyph before it, or the dash in its place while the cell is empty
+    // - bar cell: a small bar of parts, its text beside it
+    // - seats cell: the seat squares of an option
+    // - cell box: the fill of a problem or of an outcome
+    // - subtle fill: hover, press and the mark of the current cell
+    //
+    // reused for another cell when its row is recycled, so it follows its cell by hand
     public sealed partial class DataTableCell : UserControl
     {
-        private const double GlyphRoom = 18; // a 12 glyph and 6 to the text; first cut
+        private const double GlyphRoom = 18; // the room of a lead glyph: the 12 glyph + 6 to the text = 18 (first cut)
 
-        private TableCell? _cell;
+        private TableCell? _cell; // the cell of the model shown right now
         private bool _pointerOver;
         private bool _pressed;
-        private bool _marked;
+        private bool _marked; // the cell is the current cell of its table
 
         public DataTableCell()
         {
@@ -36,10 +43,13 @@ namespace FluentAllocation.Controls
             Label.IsTextTrimmedChanged += (_, _) => UpdateToolTip();
         }
 
-        private const double BarHeight = 20; // the track of a bar cell; first cut
-        private const double OverflowGap = 4; // between a bar and its overflow bar; first cut (2 or 4)
-        private static readonly TextBlock BarMeasurer = new() { FontSize = DataTable.TextSize };
+        private const double BarHeight = 20; // the height of the track of a bar cell (first cut)
+        private const double OverflowGap = 4; // between a bar and the bar of what goes past the whole (first cut; 2 or 4)
+        private static readonly TextBlock BarMeasurer = new() { FontSize = DataTable.TextSize }; // measures the widest text of a column of bar cells
 
+        // shows a cell of the model, or none:
+        // the side its text stands on and its kind, then what it holds
+        // (the same cell again only takes the side and the kind)
         public void Show(TableCell? cell, TableColumn? column)
         {
             bool right = column?.IsNumber == true && SettingsService.Instance.NumberAlignment == NumberAlignment.Right;
@@ -59,7 +69,9 @@ namespace FluentAllocation.Controls
             Update();
         }
 
-        private void Cell_PropertyChanged(object? sender, PropertyChangedEventArgs e) => Update();
+        private void Cell_PropertyChanged(object? sender, PropertyChangedEventArgs e) => Update(); // the cell of the model changed
+
+        // --- subtle fill: hover, press and mark ---
 
         private void Cell_PointerEntered(object sender, PointerRoutedEventArgs e)
         {
@@ -92,7 +104,7 @@ namespace FluentAllocation.Controls
             UpdatePointer();
         }
 
-        // the current cell of the table
+        // marks the cell as the current cell of its table, or takes the mark off it
         public void SetMarked(bool marked)
         {
             if (_marked == marked) return;
@@ -100,12 +112,17 @@ namespace FluentAllocation.Controls
             UpdatePointer();
         }
 
+        // picks the pointer state: pressed first, then the current cell, at rest or under the pointer, then hover
         private void UpdatePointer()
         {
             string state = _pressed ? "Pressed" : _marked ? (_pointerOver ? "MarkedPointerOver" : "Marked") : _pointerOver ? "PointerOver" : "Normal";
             VisualStateManager.GoToState(this, state, false);
         }
 
+        // --- what the cell holds ---
+
+        // shows the cell of the model:
+        // its text with the lead glyph or the dash, or its bar or its seat squares, then its cell box and its tooltip
         private void Update()
         {
             Label.Text = _cell?.Text ?? string.Empty;
@@ -137,7 +154,9 @@ namespace FluentAllocation.Controls
             UpdateToolTip();
         }
 
-        // the parts of a bar; otherwise the whole text while it is cut short, and what is wrong with the cell
+        // the tooltip of the cell:
+        // - a bar cell: its parts, one per line
+        // - any other cell: its whole text while it is cut short, then what is wrong with the cell
         private void UpdateToolTip()
         {
             string? full = Label.IsTextTrimmed && Label.Text.Length > 0 ? Label.Text : null;
@@ -145,12 +164,18 @@ namespace FluentAllocation.Controls
             ToolTipService.SetToolTip(this, tip);
         }
 
+        // --- bar cell ---
+
         private void BarTrack_SizeChanged(object sender, SizeChangedEventArgs e) => DrawBar();
 
         private void BarArea_SizeChanged(object sender, SizeChangedEventArgs e) => SizeBar();
 
-        // the text in the room of the widest text of the column, the bars their share of what is left: the whole first,
-        // then after a gap what goes past it, each as long as its count
+        // sets the lengths of a bar cell:
+        // - the text gets the room of the widest text of the column
+        // - the bars get their share of what is left: the whole first, then after OverflowGap what goes past it,
+        //   each as long as its count
+        // - a bar shorter than 2 does not show
+        // 200 left, a share of 1, 6 in the whole and 2 past it → 147 and 49
         private void SizeBar()
         {
             if (_cell is not BarCell bar) return;
@@ -179,6 +204,7 @@ namespace FluentAllocation.Controls
             DrawOverflow();
         }
 
+        // draws the parts of the whole into the track, inside its border of 1 on each side
         private void DrawBar()
         {
             double inner = Math.Max(0, BarTrack.ActualWidth - 2);
@@ -187,6 +213,7 @@ namespace FluentAllocation.Controls
             DrawOverflow();
         }
 
+        // draws the parts past the whole into the dashed bar, inside its frame of 1 on each side
         private void DrawOverflow()
         {
             if (_cell is BarCell { Overflow.Count: > 0 } bar && OverflowTrack.Width >= 2)

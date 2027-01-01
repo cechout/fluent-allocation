@@ -5,30 +5,46 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:local="using:FluentAllocation.Controls">
 
+    <!--
+        the column filter:
+        the filter of one column, in a flyout
+    -->
+
     <!--  column filter:  -->
-    <!--  the filter of one column in a flyout: a search over its values, the values with a box each, OK and Cancel  -->
+    <!--
+        first: the box that searches the values
+        second: "Select all"
+        third: the values of the column, a check box each
+        fourth: buttons: OK, Cancel
+    -->
     <StackPanel Width="240" Spacing="8">
-        <!--  search box  -->
+        <!--  the box that searches the values  -->
         <TextBox
             x:Name="SearchBox"
             AutomationProperties.Name="Search values"
             PlaceholderText="Search"
             TextChanged="SearchBox_TextChanged" />
 
-        <!--  select all  -->
+        <!--  "Select all"  -->
+        <!--  (ticks or clears the values the search shows; half ticked while only some of them are ticked)  -->
         <CheckBox
             x:Name="AllBox"
             Click="AllBox_Click"
             Content="Select all"
             IsThreeState="False" />
 
-        <!--  values, a box each  -->
+        <!--  the values of the column, a check box each  -->
+        <!--
+            (scrolls past a height of 240)
+            (pulled up by the 8 of the stack spacing, so the first value stands right under "Select all")
+        -->
         <ScrollViewer
             MaxHeight="240"
             Margin="0,-8,0,0"
             VerticalScrollBarVisibility="Auto">
             <ItemsRepeater x:Name="ValueList" ItemsSource="{x:Bind Shown}">
                 <ItemsRepeater.ItemTemplate>
+                    <!--  one value: a check box with the value and how many rows have it  -->
                     <DataTemplate x:DataType="local:FilterChoice">
                         <CheckBox Content="{x:Bind Label}" IsChecked="{x:Bind IsSelected, Mode=TwoWay}" />
                     </DataTemplate>
@@ -36,7 +52,8 @@
             </ItemsRepeater>
         </ScrollViewer>
 
-        <!--  ok and cancel  -->
+        <!--  buttons: OK, Cancel  -->
+        <!--  (OK is off while no value is ticked)  -->
         <Grid ColumnSpacing="8">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*" />

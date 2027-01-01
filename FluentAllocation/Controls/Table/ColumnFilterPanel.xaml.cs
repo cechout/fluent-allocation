@@ -10,7 +10,9 @@ using Microsoft.UI.Xaml.Controls;
 
 namespace FluentAllocation.Controls
 {
-    // a value in the filter list, with the label the box shows
+    // one value of the column filter, with the label its check box shows:
+    // "Sales" in 3 rows → "Sales  3"
+    // no text in 2 rows → "(Empty)  2"
     public sealed partial class FilterChoice : ObservableObject
     {
         public FilterChoice(TableFilterValue value)
@@ -28,10 +30,13 @@ namespace FluentAllocation.Controls
         public partial bool IsSelected { get; set; }
     }
 
-    // the filter of one column; OK hands the ticked values to Apply, Cancel and a light dismiss leave the filter alone
+    // the column filter:
+    // the values of one column, a check box each, with a search over them
+    // - OK: hands the ticked values to Apply
+    // - Cancel and a light dismiss: leave the filter alone
     public sealed partial class ColumnFilterPanel : UserControl
     {
-        private readonly List<FilterChoice> _all;
+        private readonly List<FilterChoice> _all; // every value of the column; Shown holds the ones the search lets through
 
         public ColumnFilterPanel(IReadOnlyList<TableFilterValue> values)
         {
@@ -46,8 +51,9 @@ namespace FluentAllocation.Controls
         // the ticked values, or null when every value is ticked
         public Action<IReadOnlyList<string>?>? Apply { get; set; }
 
-        public Action? Close { get; set; }
+        public Action? Close { get; set; } // closes the flyout around the column filter
 
+        // shows the values whose label holds the search text
         private void Filter(string search)
         {
             Shown.Clear();
@@ -57,7 +63,7 @@ namespace FluentAllocation.Controls
 
         private void SearchBox_TextChanged(object sender, TextChangedEventArgs e) => Filter(SearchBox.Text);
 
-        // ticks or clears the values the search shows
+        // "Select all": ticks or clears the values the search shows
         private void AllBox_Click(object sender, RoutedEventArgs e)
         {
             bool value = AllBox.IsChecked == true;
@@ -66,6 +72,8 @@ namespace FluentAllocation.Controls
 
         private void Choice_PropertyChanged(object? sender, PropertyChangedEventArgs e) => UpdateAllBox();
 
+        // "Select all" is ticked when every shown value is, empty when none is, half ticked between;
+        // OK is off while no value at all is ticked
         private void UpdateAllBox()
         {
             int ticked = Shown.Count(choice => choice.IsSelected);
@@ -73,6 +81,7 @@ namespace FluentAllocation.Controls
             OkButton.IsEnabled = _all.Any(choice => choice.IsSelected);
         }
 
+        // OK: hands the ticked values to Apply, or null when every value is ticked, and closes the flyout
         private void OkButton_Click(object sender, RoutedEventArgs e)
         {
             Apply?.Invoke(_all.All(choice => choice.IsSelected) ? null : _all.Where(choice => choice.IsSelected).Select(choice => choice.Value).ToList());

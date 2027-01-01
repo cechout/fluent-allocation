@@ -6,14 +6,20 @@
     xmlns:local="using:FluentAllocation.Controls"
     IsTabStop="False">
 
-    <!--  the marked cell under the pointer: a step lighter than the marked cell at rest, in both themes (first cut)  -->
-    <!--  (SubtleFillColorTertiary is lighter in light and darker in dark, and is the pressed fill)  -->
+    <!--
+        a cell of the data table:
+        its text, or a small bar or seat squares in place of the text; behind it its cell box, over the cell box its subtle fill
+    -->
     <UserControl.Resources>
         <ResourceDictionary>
+            <!--  current cell fill under the pointer; a step lighter than the current cell at rest, in both themes (first cut)  -->
+            <!--  (SubtleFillColorTertiaryBrush is lighter in light and darker in dark, and is the pressed fill)  -->
             <ResourceDictionary.ThemeDictionaries>
+                <!--  dark  -->
                 <ResourceDictionary x:Key="Default">
                     <SolidColorBrush x:Key="CellMarkedPointerOverBrush" Color="#17FFFFFF" />
                 </ResourceDictionary>
+                <!--  light  -->
                 <ResourceDictionary x:Key="Light">
                     <SolidColorBrush x:Key="CellMarkedPointerOverBrush" Color="#04000000" />
                 </ResourceDictionary>
@@ -22,10 +28,14 @@
     </UserControl.Resources>
 
 
-    <!--  a cell: its text, behind it a Fluent fill while it has a problem, and over that its subtle fill  -->
+    <!--  cell:  -->
     <!--
-        (both fills 4 in from the cell on every side with the platform radius; the subtle fill hovers and presses like
-        the title button of a column, empty cell or not, and the marked cell keeps the hover fill at rest)
+        cell box, subtle fill over it, then what the cell holds: text with its lead glyph, dash, bar cell or seats cell
+
+        cell box: a Fluent fill while the cell has a problem or shows an outcome (see the cell box states)
+        subtle fill: hovers and presses like the sort-button of a column, empty cell or not
+        (the current cell keeps the hover fill at rest, see the pointer states)
+        (both fills 4 in from the cell on every side, with the platform radius)
     -->
     <Grid
         Background="Transparent"
@@ -34,28 +44,33 @@
         PointerExited="Cell_PointerExited"
         PointerPressed="Cell_PointerPressed"
         PointerReleased="Cell_PointerReleased">
+        <!--  cell box  -->
         <Border
             x:Name="ProblemFill"
             Margin="4"
             CornerRadius="{ThemeResource ControlCornerRadius}" />
+        <!--  subtle fill  -->
         <Border
             x:Name="HoverFill"
             Margin="4"
             Background="{ThemeResource SubtleFillColorTransparentBrush}"
             CornerRadius="{ThemeResource ControlCornerRadius}" />
+        <!--  text  -->
         <TextBlock
             x:Name="Label"
             VerticalAlignment="Center"
             TextTrimming="CharacterEllipsis"
             TextWrapping="NoWrap" />
-        <!--  (an empty cell: a plain dash in tertiary text, so empty reads as empty and not as missing)  -->
+        <!--  dash  -->
+        <!--  (in an empty cell, in tertiary text, so empty reads as empty and not as missing)  -->
         <TextBlock
             x:Name="EmptyLabel"
             VerticalAlignment="Center"
             Foreground="{ThemeResource TextFillColorTertiaryBrush}"
             Text="-"
             Visibility="Collapsed" />
-        <!--  (a glyph before the text, on the text inset; the text moves over by it)  -->
+        <!--  lead glyph  -->
+        <!--  (before the text, on the text inset; the text moves over by it)  -->
         <FontIcon
             x:Name="LeadGlyph"
             HorizontalAlignment="Left"
@@ -64,10 +79,13 @@
             Foreground="{ThemeResource TextFillColorSecondaryBrush}"
             Visibility="Collapsed" />
 
-        <!--  a bar cell: the parts on a small track like the choice bar over the result, its text beside it  -->
+        <!--  bar cell:  -->
         <!--
-            (the track as long as its share of the longest bar of the column, from the left; the text in the room the
-            widest text of the column takes, on the right, so every bar starts and ends in the same place)
+            the parts on a small track like the choice bar over the result, its text beside it
+
+            track: as long as its share of the longest bar of the column, from the left
+            text: in the room the widest text of the column takes, at the right
+            (so the room of the bars starts and ends in the same place in every cell of the column)
         -->
         <Grid
             x:Name="BarArea"
@@ -78,6 +96,7 @@
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition x:Name="BarLabelColumn" Width="Auto" />
             </Grid.ColumnDefinitions>
+            <!--  track, with the parts in it  -->
             <Border
                 x:Name="BarTrack"
                 HorizontalAlignment="Left"
@@ -107,6 +126,7 @@
                     Margin="1"
                     Orientation="Horizontal" />
             </Grid>
+            <!--  text  -->
             <TextBlock
                 x:Name="BarLabel"
                 Grid.Column="1"
@@ -115,7 +135,7 @@
                 TextWrapping="NoWrap" />
         </Grid>
 
-        <!--  a seats cell: the seats of an option, a square each  -->
+        <!--  seats cell: the seats of an option, a seat square each  -->
         <local:SeatSquares
             x:Name="SeatsArea"
             HorizontalAlignment="Left"
@@ -123,28 +143,34 @@
             Visibility="Collapsed" />
 
         <VisualStateManager.VisualStateGroups>
+            <!--  cell box states: no fill, or the fill of a problem or of an outcome  -->
             <VisualStateGroup x:Name="ProblemStates">
                 <VisualState x:Name="NoProblem" />
+                <!--  a warning  -->
                 <VisualState x:Name="Warning">
                     <VisualState.Setters>
                         <Setter Target="ProblemFill.Background" Value="{ThemeResource SystemFillColorCautionBackgroundBrush}" />
                     </VisualState.Setters>
                 </VisualState>
+                <!--  an option set by hand  -->
                 <VisualState x:Name="SetApart">
                     <VisualState.Setters>
                         <Setter Target="ProblemFill.Background" Value="{ThemeResource ByHandFillBrush}" />
                     </VisualState.Setters>
                 </VisualState>
+                <!--  an option drawn as a free seat  -->
                 <VisualState x:Name="FreeSeat">
                     <VisualState.Setters>
                         <Setter Target="ProblemFill.Background" Value="{ThemeResource FreeSeatFillBrush}" />
                     </VisualState.Setters>
                 </VisualState>
+                <!--  a wish that was granted  -->
                 <VisualState x:Name="Granted">
                     <VisualState.Setters>
                         <Setter Target="ProblemFill.Background" Value="{ThemeResource SystemFillColorSuccessBackgroundBrush}" />
                     </VisualState.Setters>
                 </VisualState>
+                <!--  an error  -->
                 <VisualState x:Name="Error">
                     <VisualState.Setters>
                         <Setter Target="ProblemFill.Background" Value="{ThemeResource SystemFillColorCriticalBackgroundBrush}" />
@@ -152,6 +178,7 @@
                 </VisualState>
             </VisualStateGroup>
 
+            <!--  pointer states: at rest, under the pointer or pressed, and the current cell at rest or under the pointer  -->
             <VisualStateGroup x:Name="PointerStates">
                 <VisualState x:Name="Normal" />
                 <VisualState x:Name="PointerOver">
@@ -164,11 +191,13 @@
                         <Setter Target="HoverFill.Background" Value="{ThemeResource SubtleFillColorTertiaryBrush}" />
                     </VisualState.Setters>
                 </VisualState>
+                <!--  the current cell at rest: the fill of a cell under the pointer  -->
                 <VisualState x:Name="Marked">
                     <VisualState.Setters>
                         <Setter Target="HoverFill.Background" Value="{ThemeResource SubtleFillColorSecondaryBrush}" />
                     </VisualState.Setters>
                 </VisualState>
+                <!--  the current cell under the pointer: a step lighter  -->
                 <VisualState x:Name="MarkedPointerOver">
                     <VisualState.Setters>
                         <Setter Target="HoverFill.Background" Value="{ThemeResource CellMarkedPointerOverBrush}" />
@@ -176,9 +205,10 @@
                 </VisualState>
             </VisualStateGroup>
 
-            <!--  a counted column is worked out, not typed: secondary text  -->
+            <!--  kind states: typed or counted  -->
             <VisualStateGroup x:Name="KindStates">
                 <VisualState x:Name="Typed" />
+                <!--  counted: a column that is worked out, not typed, in secondary text  -->
                 <VisualState x:Name="Counted">
                     <VisualState.Setters>
                         <Setter Target="Label.Foreground" Value="{ThemeResource TextFillColorSecondaryBrush}" />
