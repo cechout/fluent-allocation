@@ -21,6 +21,10 @@ For version [`v2.0.0`](https://github.com/cechout/fluent-allocation/releases/tag
 3. **Rank by rank (the procedure of version 1 and v2.0):** for priority 1, every option takes the people who put it first; if there are more of them than seats, a lottery picks who gets in. Then the same happens for priority 2 with the seats that are left, and so on. It stays available so earlier results can be reproduced.
 4. Whoever still lacks options after the last priority is listed separately. Optionally they draw for the seats that are still free, so no seat stays empty while someone has none.
 
+## 🔒 Privacy
+The app collects nothing, has no telemetry and no account, and your projects never leave your machine. It only goes online for updates: to check whether a newer version exists and to download it once you confirm. One switch in the settings keeps it from checking on its own. [PRIVACY.md](PRIVACY.md) explains exactly what is sent and when.
+
+
 ## 🛠️ How to Build
 
 ### 1. Prerequisites

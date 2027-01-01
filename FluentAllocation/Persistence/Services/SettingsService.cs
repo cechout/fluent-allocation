@@ -21,6 +21,8 @@ namespace FluentAllocation.Persistence.Services
 
         private AppTheme _appTheme = AppTheme.System;
         private NumberAlignment _numberAlignment = NumberAlignment.Right;
+        private bool _checkUpdatesOnStartup = true;
+        private string _skippedUpdateVersion = string.Empty;
         private bool _templatesCollapsed;
         private bool _recentCollapsed;
         private double? _detailsWidth;
@@ -63,6 +65,32 @@ namespace FluentAllocation.Persistence.Services
                 _numberAlignment = value;
                 Save();
                 NumberAlignmentChanged?.Invoke();
+            }
+        }
+
+        // whether the app asks for a newer version once per start
+        public bool CheckUpdatesOnStartup
+        {
+            get => _checkUpdatesOnStartup;
+            set
+            {
+                if (_checkUpdatesOnStartup == value) return;
+
+                _checkUpdatesOnStartup = value;
+                Save();
+            }
+        }
+
+        // the version "Skip this version" was ticked for; empty for none
+        public string SkippedUpdateVersion
+        {
+            get => _skippedUpdateVersion;
+            set
+            {
+                if (_skippedUpdateVersion == value) return;
+
+                _skippedUpdateVersion = value;
+                Save();
             }
         }
 
@@ -178,6 +206,8 @@ namespace FluentAllocation.Persistence.Services
         {
             _appTheme = Enum.IsDefined(data.AppTheme) ? data.AppTheme : AppTheme.System;
             _numberAlignment = Enum.IsDefined(data.NumberAlignment) ? data.NumberAlignment : NumberAlignment.Right;
+            _checkUpdatesOnStartup = data.CheckUpdatesOnStartup;
+            _skippedUpdateVersion = data.SkippedUpdateVersion ?? string.Empty;
             _templatesCollapsed = data.TemplatesCollapsed;
             _recentCollapsed = data.RecentCollapsed;
             _detailsWidth = data.DetailsWidth;
@@ -192,6 +222,8 @@ namespace FluentAllocation.Persistence.Services
         {
             AppTheme = _appTheme,
             NumberAlignment = _numberAlignment,
+            CheckUpdatesOnStartup = _checkUpdatesOnStartup,
+            SkippedUpdateVersion = _skippedUpdateVersion,
             TemplatesCollapsed = _templatesCollapsed,
             RecentCollapsed = _recentCollapsed,
             DetailsWidth = _detailsWidth,

@@ -36,6 +36,9 @@ namespace FluentAllocation
             _window.OpenFiles(ActivationFiles.Of(AppInstance.GetCurrent().GetActivatedEventArgs()));
         }
 
+        // ends the app for the update script, which waits for this process
+        public static void ExitForUpdate() => _window?.ExitForUpdate();
+
         // a later start of the app, handed over by Program:
         // opens its project files in the window and brings the window to the front
         // (it arrives on a thread of its own, so both run on the thread of the window)

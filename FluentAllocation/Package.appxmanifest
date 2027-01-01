@@ -58,8 +58,9 @@
       </Extensions>
     </Application>
   </Applications>
-  <!--  no network capability; the app never goes online  -->
+  <!--  internetClient for the update check  -->
   <Capabilities>
+    <Capability Name="internetClient" />
     <rescap:Capability Name="runFullTrust" />
   </Capabilities>
 </Package>

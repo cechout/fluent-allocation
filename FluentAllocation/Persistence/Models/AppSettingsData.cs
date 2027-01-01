@@ -24,6 +24,9 @@ namespace FluentAllocation.Persistence.Models
         public AppTheme AppTheme { get; set; } = AppTheme.System;
         public NumberAlignment NumberAlignment { get; set; } = NumberAlignment.Right;
 
+        public bool CheckUpdatesOnStartup { get; set; } = true;
+        public string SkippedUpdateVersion { get; set; } = string.Empty; // e.g. "2.5.0"; empty for none
+
         // the templates section and the recent section of the start page, folded away
         public bool TemplatesCollapsed { get; set; }
         public bool RecentCollapsed { get; set; }

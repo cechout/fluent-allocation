@@ -77,8 +77,9 @@
 
                 <!--  expander "Fluent Allocation":  -->
                 <!--
-                    at the right of its title: version
-                    its items: "Documentation", "Developer Profile", each with a link
+                    at the right of its title: update pill, version
+                    its items: update card, "Check for Updates on Startup", then "Documentation" and "Developer Profile",
+                    each with a link
                 -->
                 <controls:SettingsExpander
                     x:Name="AppInfoExpander"
@@ -86,14 +87,85 @@
                     Header="Fluent Allocation"
                     HeaderIcon="{ui:FontIcon Glyph=&#xE946;}">
 
-                    <!--  version  -->
-                    <TextBlock
-                        VerticalAlignment="Center"
-                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                        IsTextSelectionEnabled="True"
-                        Text="{x:Bind ViewModel.VersionLabel}" />
+                    <StackPanel Orientation="Horizontal" Spacing="10">
+                        <!--  update pill  -->
+                        <!--
+                            opens the update dialog
+                            (shown only while an update waits, see RefreshUpdateState)
+                            (the foreground is set on both children, since an accent button does not pass its own down)
+                        -->
+                        <Button
+                            x:Name="UpdatePillButton"
+                            Height="22"
+                            Padding="8,0"
+                            VerticalAlignment="Center"
+                            Click="UpdatePillButton_Click"
+                            Style="{StaticResource AccentButtonStyle}"
+                            Visibility="Collapsed">
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                <FontIcon
+                                    VerticalAlignment="Center"
+                                    FontSize="11"
+                                    Foreground="{ThemeResource TextOnAccentFillColorPrimaryBrush}"
+                                    Glyph="&#xE896;" />
+                                <TextBlock
+                                    x:Name="UpdatePillText"
+                                    VerticalAlignment="Center"
+                                    Foreground="{ThemeResource TextOnAccentFillColorPrimaryBrush}"
+                                    Style="{ThemeResource CaptionTextBlockStyle}" />
+                            </StackPanel>
+                        </Button>
+
+                        <!--  version  -->
+                        <TextBlock
+                            VerticalAlignment="Center"
+                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                            IsTextSelectionEnabled="True"
+                            Text="{x:Bind ViewModel.VersionLabel}" />
+                    </StackPanel>
 
                     <controls:SettingsExpander.Items>
+                        <!--  update card:  -->
+                        <!--
+                            shows the state of the update check; what a click does depends on the state (see
+                            UpdateStatusCard_Click)
+                            (right padding: 44 as on a plain card; a clickable card keeps less, for its action icon)
+                        -->
+                        <controls:SettingsCard
+                            x:Name="UpdateStatusCard"
+                            Padding="58,8,44,8"
+                            Click="UpdateStatusCard_Click"
+                            IsActionIconVisible="False"
+                            IsClickEnabled="True">
+                            <Grid>
+                                <!--  state badge, or the progress ring while a check runs  -->
+                                <Border
+                                    x:Name="UpdateBadge"
+                                    Width="24"
+                                    Height="24"
+                                    CornerRadius="12">
+                                    <FontIcon
+                                        x:Name="UpdateBadgeIcon"
+                                        FontSize="12"
+                                        Foreground="{ThemeResource TextOnAccentFillColorPrimaryBrush}" />
+                                </Border>
+                                <ProgressRing
+                                    x:Name="UpdateCheckingRing"
+                                    Width="22"
+                                    Height="22"
+                                    IsActive="False"
+                                    Visibility="Collapsed" />
+                            </Grid>
+                        </controls:SettingsCard>
+
+                        <controls:SettingsCard Description="Ask once per start whether a newer version is out" Header="Check for Updates on Startup">
+                            <ToggleSwitch
+                                AutomationProperties.Name="Check for Updates on Startup"
+                                IsOn="{x:Bind ViewModel.CheckUpdatesOnStartup, Mode=TwoWay}"
+                                OffContent="Off"
+                                OnContent="On" />
+                        </controls:SettingsCard>
+
                         <controls:SettingsCard Header="Documentation">
                             <HyperlinkButton Content="GitHub" NavigateUri="https://github.com/cechout/fluent-allocation" />
                         </controls:SettingsCard>
