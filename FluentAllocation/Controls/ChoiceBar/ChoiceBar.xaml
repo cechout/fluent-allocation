@@ -6,21 +6,38 @@
     xmlns:controls="using:FluentAllocation.Controls"
     xmlns:info="using:FluentAllocation.Controls.InfoPopup">
 
-    <!--  the legend, built in code: its brushes as theme resources in styles, so they follow the theme of the page  -->
-    <!--  (a brush looked up in the application resources from code is always the one of the default theme)  -->
+    <!--
+        the choice bar:
+        the places of a result split by the wish they were granted for, drawn like a graph card
+
+        (its heights, insets and gaps are constants in ChoiceBar.xaml.cs, which the markup reads through function bindings)
+    -->
     <UserControl.Resources>
+        <!--  legend:  -->
+        <!--
+            built in code; its brushes are theme resources in styles, so they follow the theme of the page
+            (a brush looked up in the application resources from code is always the one of the default theme)
+        -->
+        <!--  name of a part in its legend entry; secondary caption text  -->
         <Style
             x:Key="LegendLabelStyle"
             BasedOn="{StaticResource CaptionTextBlockStyle}"
             TargetType="TextBlock">
             <Setter Property="Foreground" Value="{ThemeResource TextFillColorSecondaryBrush}" />
         </Style>
+        <!--  color square of the empty rest; the fill and the frame of the track  -->
         <Style x:Key="EmptySwatchStyle" TargetType="Border">
             <Setter Property="Background" Value="{ThemeResource CardBackgroundFillColorDefaultBrush}" />
             <Setter Property="BorderBrush" Value="{ThemeResource ControlStrokeColorSecondaryBrush}" />
         </Style>
     </UserControl.Resources>
 
+    <!--  choice bar:  -->
+    <!--
+        first row: status row
+        second row: track and overflow track, with the hover label over them
+        third row: legend
+    -->
     <Grid>
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
@@ -28,12 +45,17 @@
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
-        <!--  the status row of a graph card: the name of the whole left, its sum gray right where a graph has its y-max  -->
+        <!--  status row:  -->
+        <!--
+            title with its info-button left, total right
+            (as the status row of a graph card: the name of the whole left, its sum gray right where a graph has its y-max)
+        -->
         <Grid
             Grid.Row="0"
             Height="18"
             Margin="{x:Bind GetStatusRowMargin()}">
-            <!--  (the button fits the row, so the row keeps the height of a graph status row)  -->
+            <!--  title with its info-button  -->
+            <!--  (the info-button fits the status row, so the row keeps the height of a graph card status row)  -->
             <info:InfoPopupControl
                 Title="{x:Bind Title, Mode=OneWay}"
                 Margin="{x:Bind GetTitleInset()}"
@@ -44,6 +66,7 @@
                 ShowInfoButton="{x:Bind HasInfo(Info), Mode=OneWay}"
                 TitleStyle="{StaticResource CaptionTextBlockStyle}"
                 TitleTextTrimming="CharacterEllipsis" />
+            <!--  total  -->
             <TextBlock
                 Padding="{x:Bind GetValueInset()}"
                 HorizontalAlignment="Right"
@@ -54,8 +77,13 @@
                 Typography.NumeralAlignment="Tabular" />
         </Grid>
 
-        <!--  the track is a graph card; the parts lie side by side in it, built in code  -->
-        <!--  (what goes past the whole is a second bar after a gap, its frame dashed; both as long as their counts)  -->
+        <!--  track and overflow track:  -->
+        <!--
+            track: a graph card; the parts lie side by side in it, built in code
+            overflow track: what goes past the whole, a second bar after a gap, its frame dashed
+            (both as long as their counts, see SizeBars)
+            (their row follows the pointer for the hover label, also over the gap between them)
+        -->
         <Grid
             x:Name="BarArea"
             Grid.Row="1"
@@ -63,6 +91,7 @@
             PointerExited="Track_PointerExited"
             PointerMoved="Track_PointerMoved"
             SizeChanged="BarArea_SizeChanged">
+            <!--  track  -->
             <Border
                 x:Name="Track"
                 Height="{x:Bind GetBarHeight()}"
@@ -74,6 +103,8 @@
                 SizeChanged="Track_SizeChanged">
                 <StackPanel x:Name="PartsPanel" Orientation="Horizontal" />
             </Border>
+            <!--  overflow track  -->
+            <!--  (a Rectangle draws its dashed frame; its parts lie 1 inside it, as those of the track do)  -->
             <Grid
                 x:Name="OverflowTrack"
                 Height="{x:Bind GetBarHeight()}"
@@ -93,13 +124,15 @@
             </Grid>
         </Grid>
 
-        <!--  the hover label, over the track and free to reach above it  -->
+        <!--  hover label  -->
+        <!--  (on a canvas over the track and the overflow track, so it is free to reach above them)  -->
         <Canvas
             x:Name="HoverCanvas"
             Grid.Row="1"
             IsHitTestVisible="False" />
 
-        <!--  every part with its color and value, on the insets of the status row  -->
+        <!--  legend  -->
+        <!--  (a legend entry per part: its color, name and value; on the insets of the status row)  -->
         <controls:LegendWrapPanel
             x:Name="LegendPanel"
             Grid.Row="2"

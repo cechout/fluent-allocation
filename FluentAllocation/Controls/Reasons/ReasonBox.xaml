@@ -5,14 +5,22 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     IsTabStop="False">
 
+    <!--
+        the reason box:
+        one wish or outcome beside a result as a box like a cell box: the number (or a glyph) and the title, what came of it as the fill
+    -->
     <UserControl.Resources>
+        <!--  lead column min width; as wide as a glyph  -->
         <x:Double x:Key="ReasonLeadWidth">12</x:Double>
     </UserControl.Resources>
 
-    <!--  one wish of a participant as a box of a table cell: the number (or a glyph) and the title, what came of it as the fill  -->
+    <!--  reason box:  -->
     <!--
-        (28 high with the platform radius and the text 8 in, as the problem fill of a cell; it reaches out by 8, so
-        its text stands on the content line like the name above it)
+        first column: number or glyph
+        second column: title
+
+        height: 28 with the platform radius and the text 8 in, as a cell box
+        margin: reaches out by 8, so its text stands on the content line like the name above it
     -->
     <Grid
         x:Name="Box"
@@ -26,6 +34,7 @@
             <ColumnDefinition Width="Auto" MinWidth="{StaticResource ReasonLeadWidth}" />
             <ColumnDefinition Width="*" />
         </Grid.ColumnDefinitions>
+        <!--  number  -->
         <TextBlock
             x:Name="NumberText"
             HorizontalAlignment="Center"
@@ -33,6 +42,8 @@
             FontSize="12"
             Typography.NumeralAlignment="Tabular"
             Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+        <!--  glyph  -->
+        <!--  (in place of the number: the pencil of an option set by hand, or the glyph of one drawn as a free seat)  -->
         <FontIcon
             x:Name="HandIcon"
             HorizontalAlignment="Center"
@@ -40,6 +51,8 @@
             FontSize="12"
             Foreground="{ThemeResource TextFillColorSecondaryBrush}"
             Visibility="Collapsed" />
+        <!--  title  -->
+        <!--  (takes the lead column too where the reason box has neither number nor glyph, see Update)  -->
         <TextBlock
             x:Name="TitleText"
             Grid.Column="1"
@@ -49,12 +62,15 @@
             TextWrapping="NoWrap" />
 
         <VisualStateManager.VisualStateGroups>
+            <!--  kind states: what came of the wish, a state per ReasonKind  -->
             <VisualStateGroup x:Name="KindStates">
+                <!--  given: the success fill  -->
                 <VisualState x:Name="Granted">
                     <VisualState.Setters>
                         <Setter Target="Box.Background" Value="{ThemeResource SystemFillColorSuccessBackgroundBrush}" />
                     </VisualState.Setters>
                 </VisualState>
+                <!--  missed: the critical fill  -->
                 <VisualState x:Name="Missed">
                     <VisualState.Setters>
                         <Setter Target="Box.Background" Value="{ThemeResource SystemFillColorCriticalBackgroundBrush}" />
@@ -76,7 +92,7 @@
                 </VisualState>
                 <!--  who got an option: the fill of their choice, from code  -->
                 <VisualState x:Name="Chosen" />
-                <!--  not needed any more: no fill, the title secondary  -->
+                <!--  a wish that was not needed: no fill, the title secondary  -->
                 <VisualState x:Name="Unused">
                     <VisualState.Setters>
                         <Setter Target="TitleText.Foreground" Value="{ThemeResource TextFillColorSecondaryBrush}" />

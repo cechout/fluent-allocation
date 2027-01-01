@@ -3,7 +3,8 @@ using System;
 
 namespace FluentAllocation.Controls.InfoPopup
 {
-    // one InfoPopupControl.SourceLinks entry; a Uri binds to HyperlinkButton.NavigateUri without a converter
+    // one source link of an info popup: its text and where it leads
+    // (Url is a Uri, which binds to HyperlinkButton.NavigateUri without a converter)
     public class SourceLink
     {
         public string Label { get; set; } = string.Empty;

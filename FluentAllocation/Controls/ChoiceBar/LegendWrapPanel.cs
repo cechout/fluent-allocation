@@ -5,12 +5,12 @@ using Windows.Foundation;
 
 namespace FluentAllocation.Controls
 {
-    // the entries under a bar, left to right, wrapping onto the next line when the room runs out
+    // the legend of a bar:
+    // its legend entries left to right, wrapping onto the next line when the room runs out
     public sealed partial class LegendWrapPanel : Panel
     {
-        public double HorizontalSpacing { get; set; } = 16;
-
-        public double VerticalSpacing { get; set; } = 2;
+        public double HorizontalSpacing { get; set; } = 16; // between two legend entries on a line
+        public double VerticalSpacing { get; set; } = 2; // between two lines
 
         protected override Size MeasureOverride(Size availableSize)
         {
@@ -23,7 +23,8 @@ namespace FluentAllocation.Controls
             return finalSize;
         }
 
-        // lays the children out in lines; measures them first while not placing
+        // lays the legend entries out in lines and returns the size they take;
+        // with place false it measures them and places none
         private Size Arrange(double width, bool place)
         {
             double x = 0, y = 0, lineHeight = 0, widest = 0;

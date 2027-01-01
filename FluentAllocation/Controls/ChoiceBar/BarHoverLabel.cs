@@ -5,12 +5,16 @@ using Windows.Foundation;
 
 namespace FluentAllocation.Controls
 {
-    // the label that follows the pointer over a bar, drawn like the hover label of a graph (the color of the part,
-    // white text) but without a circle or a line; the bar places it on a canvas over its track
+    // the hover label of a bar:
+    // follows the pointer over the bar, drawn like the hover label of a graph (the color of the part, white text) but
+    // without a circle or a line;
+    // the bar places it on a canvas over its track
     internal sealed class BarHoverLabel
     {
-        private const double PointerGap = 6; // pointer to label
-        private const double AbovePointer = 14; // label top above the pointer
+        // --- placement ---
+        // in px
+        private const double PointerGap = 6; // between the pointer and the hover label, at its side
+        private const double AbovePointer = 14; // the top of the hover label above the pointer
 
         private readonly Canvas _canvas;
         private readonly Border _border;
@@ -24,6 +28,8 @@ namespace FluentAllocation.Controls
             canvas.Children.Add(_border);
         }
 
+        // shows text on color at position, the pointer on the canvas:
+        // right of the pointer, or left of it where the right side would pass the end of the canvas
         public void Show(Point position, string text, Windows.UI.Color color)
         {
             _text.Text = text;
