@@ -457,7 +457,7 @@ namespace FluentAllocation.Views
         {
             ResultViewSegmented.SelectedIndex = ViewModel.Result.View == ResultView.Options ? 1 : 0;
             // the box a bar toggle shows is its inner border, 6 in from the top and the bottom of the button
-            if (FindNamed(DetailsToggle, "AppBarToggleButtonInnerBorder") is not FrameworkElement { ActualHeight: > 0 } box) return;
+            if (VisualTree.FindNamed(DetailsToggle, "AppBarToggleButtonInnerBorder") is not FrameworkElement { ActualHeight: > 0 } box) return;
             ResultViewSegmented.Height = box.ActualHeight;
             FillSegments(ResultViewSegmented, box.ActualHeight);
         }
@@ -472,8 +472,8 @@ namespace FluentAllocation.Views
             foreach (CommunityToolkit.WinUI.Controls.SegmentedItem item in segmented.Items.OfType<CommunityToolkit.WinUI.Controls.SegmentedItem>())
             {
                 item.Height = height; // the segments lie over the frame of the track, not inside it
-                if (FindNamed(item, "PART_Hover") is FrameworkElement hover) hover.Margin = new Thickness(0);
-                else item.Loaded += (_, _) => { if (FindNamed(item, "PART_Hover") is FrameworkElement late) late.Margin = new Thickness(0); };
+                if (VisualTree.FindNamed(item, "PART_Hover") is FrameworkElement hover) hover.Margin = new Thickness(0);
+                else item.Loaded += (_, _) => { if (VisualTree.FindNamed(item, "PART_Hover") is FrameworkElement late) late.Margin = new Thickness(0); };
             }
         }
 
@@ -703,7 +703,7 @@ namespace FluentAllocation.Views
             // a button collapsed when it loads has no template yet, so the chevron is shown again once it shows
             void ShowChevron()
             {
-                if (button.Flyout == null && FindNamed(button, "SubItemChevronPanel") is UIElement chevron) chevron.Visibility = Visibility.Visible;
+                if (button.Flyout == null && VisualTree.FindNamed(button, "SubItemChevronPanel") is UIElement chevron) chevron.Visibility = Visibility.Visible;
             }
             button.Loaded += (_, _) => ShowChevron();
             button.RegisterPropertyChangedCallback(VisibilityProperty, (_, _) => DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, ShowChevron));
@@ -848,19 +848,6 @@ namespace FluentAllocation.Views
             if (row < 0) (row, column) = backwards ? (0, 0) : (0, -1);
             (int Row, int Column)? problem = table.NextProblem(row, column, backwards);
             if (problem is { } place) tables.Select(place.Row, place.Column);
-        }
-
-        // --- visual tree ---
-        // the first element called name in the visual tree under parent; null without one
-        private static DependencyObject? FindNamed(DependencyObject parent, string name)
-        {
-            for (int index = 0; index < Microsoft.UI.Xaml.Media.VisualTreeHelper.GetChildrenCount(parent); index++)
-            {
-                DependencyObject child = Microsoft.UI.Xaml.Media.VisualTreeHelper.GetChild(parent, index);
-                if (child is FrameworkElement { Name: var found } && found == name) return child;
-                if (FindNamed(child, name) is DependencyObject inner) return inner;
-            }
-            return null;
         }
     }
 }

@@ -110,7 +110,7 @@ namespace FluentAllocation.Persistence.Services
         // moves the path to the top, or adds it there
         public void AddRecent(string path, DateTime openedAt)
         {
-            _recentProjects.RemoveAll(item => string.Equals(item.Path, path, StringComparison.OrdinalIgnoreCase));
+            _recentProjects.RemoveAll(item => SamePath(item.Path, path));
             _recentProjects.Insert(0, new RecentProjectData { Path = path, OpenedAt = openedAt });
             if (_recentProjects.Count > RecentProjectLimit) _recentProjects.RemoveRange(RecentProjectLimit, _recentProjects.Count - RecentProjectLimit);
             Save();
@@ -118,7 +118,7 @@ namespace FluentAllocation.Persistence.Services
 
         public void RemoveRecent(string path)
         {
-            if (_recentProjects.RemoveAll(item => string.Equals(item.Path, path, StringComparison.OrdinalIgnoreCase)) > 0) Save();
+            if (_recentProjects.RemoveAll(item => SamePath(item.Path, path)) > 0) Save();
         }
 
 

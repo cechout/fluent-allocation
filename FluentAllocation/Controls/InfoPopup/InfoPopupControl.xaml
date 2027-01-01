@@ -18,7 +18,10 @@
         <!--
             a flat button that shows its background, with the fill of its hover and pressed states over it
         -->
-        <Style x:Key="InfoButtonStyle" TargetType="Button">
+        <Style
+            x:Key="InfoButtonStyle"
+            BasedOn="{StaticResource DefaultButtonStyle}"
+            TargetType="Button">
             <Setter Property="Padding" Value="0" />
             <Setter Property="HorizontalContentAlignment" Value="Center" />
             <Setter Property="VerticalContentAlignment" Value="Center" />
@@ -75,7 +78,10 @@
         <!--
             a link button in caption size, pulled back by its padding onto the text line
         -->
-        <Style x:Key="SourceLinkButtonStyle" TargetType="HyperlinkButton">
+        <Style
+            x:Key="SourceLinkButtonStyle"
+            BasedOn="{StaticResource DefaultHyperlinkButtonStyle}"
+            TargetType="HyperlinkButton">
             <Setter Property="Padding" Value="6,2,6,2" />
             <Setter Property="Margin" Value="-7,0,0,0" />
             <Setter Property="CornerRadius" Value="4" />

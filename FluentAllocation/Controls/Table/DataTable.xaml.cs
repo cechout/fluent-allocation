@@ -1309,12 +1309,12 @@ namespace FluentAllocation.Controls
         private void HideDeleteButton(TextBox box)
         {
             box.ApplyTemplate();
-            if (FindNamed(box, "DeleteButton") is not Button delete)
+            if (VisualTree.FindNamed(box, "DeleteButton") is not Button delete)
             {
                 // the template of a box just shown is built with its first layout
                 DispatcherQueue.TryEnqueue(() =>
                 {
-                    if (FindNamed(box, "DeleteButton") is Button later) Shrink(later);
+                    if (VisualTree.FindNamed(box, "DeleteButton") is Button later) Shrink(later);
                 });
                 return;
             }
@@ -1331,17 +1331,6 @@ namespace FluentAllocation.Controls
             }
         }
 
-        // the first element of that name under parent; null without one
-        private static DependencyObject? FindNamed(DependencyObject parent, string name)
-        {
-            for (int index = 0; index < VisualTreeHelper.GetChildrenCount(parent); index++)
-            {
-                DependencyObject child = VisualTreeHelper.GetChild(parent, index);
-                if (child is FrameworkElement { Name: var found } && found == name) return child;
-                if (FindNamed(child, name) is DependencyObject inner) return inner;
-            }
-            return null;
-        }
 
         // the first TextBox under parent; null without one
         private static TextBox? FindTextBox(DependencyObject parent)

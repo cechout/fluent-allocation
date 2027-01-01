@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
+using FluentAllocation.Controls;
 using FluentAllocation.Persistence.Models;
 using FluentAllocation.Persistence.Services;
 using FluentAllocation.Services;
@@ -48,6 +49,7 @@ namespace FluentAllocation.Views
         private const string PageTitleMargin = "8,0,8,0"; // as far in as the text of a file title in its button
 
         // --- tab strip, from the template of the TabView ---
+        private FrameworkElement? _tabStrip; // the tab strip, whose foot ends the drag area
         private ScrollViewer? _tabScroller; // the scroll viewer of the tab strip
         private FrameworkElement? _tabView; // the part of _tabScroller that shows the tabs
 
@@ -62,10 +64,14 @@ namespace FluentAllocation.Views
             Tabs.Loaded += (_, _) =>
             {
                 // the tab strip changed its size: the window sets the drag area again
-                if (Find(Tabs, "TabContainerGrid") is FrameworkElement strip) strip.SizeChanged += (_, _) => StripChanged?.Invoke();
-                if (_tabScroller != null || Find(Tabs, "TabListView") is not FrameworkElement list) return;
-                _tabScroller = Find(list, "ScrollViewer") as ScrollViewer;
-                _tabView = _tabScroller != null ? Find(_tabScroller, "ScrollContentPresenter") : null;
+                if (_tabStrip == null && VisualTree.FindNamed(Tabs, "TabContainerGrid") is FrameworkElement strip)
+                {
+                    _tabStrip = strip;
+                    strip.SizeChanged += (_, _) => StripChanged?.Invoke();
+                }
+                if (_tabScroller != null || VisualTree.FindNamed(Tabs, "TabListView") is not FrameworkElement list) return;
+                _tabScroller = VisualTree.FindNamed(list, "ScrollViewer") as ScrollViewer;
+                _tabView = _tabScroller != null ? VisualTree.FindNamed(_tabScroller, "ScrollContentPresenter") : null;
                 // a click on a tab scrolls it into view whole:
                 // a click on the tab that is selected already changes no selection, but a cut tab still scrolls;
                 // only a click on a tab counts, or the scroll arrows of the tab strip, which sit in the list too,
@@ -102,7 +108,7 @@ namespace FluentAllocation.Views
         // the foot of the tab strip, from the top of root: the height of the drag area;
         // 0 while the tab strip has no template yet
         public double StripBottom(UIElement root) =>
-            Find(Tabs, "TabContainerGrid") is FrameworkElement strip
+            _tabStrip is FrameworkElement strip
                 ? strip.TransformToVisual(root).TransformPoint(new Windows.Foundation.Point(0, strip.ActualHeight)).Y
                 : 0;
 
@@ -110,8 +116,8 @@ namespace FluentAllocation.Views
         // (the rest of the tab strip moves the window)
         public IEnumerable<FrameworkElement> StripControls()
         {
-            if (Find(Tabs, "TabListView") is FrameworkElement list) yield return list;
-            if (Find(Tabs, "AddButton") is FrameworkElement add) yield return add;
+            if (VisualTree.FindNamed(Tabs, "TabListView") is FrameworkElement list) yield return list;
+            if (VisualTree.FindNamed(Tabs, "AddButton") is FrameworkElement add) yield return add;
             yield return SettingsButton;
         }
 
@@ -190,7 +196,7 @@ namespace FluentAllocation.Views
                 case TabKind.Project:
                     if (saved.Path == null || !File.Exists(saved.Path)) return null;
                     TabViewItem tab = AddStartTab();
-                    ((StartPage)((Border)tab.Content).Child).ViewModel.OpenFile(saved.Path);
+                    StartOf(tab).OpenFile(saved.Path);
                     // a project that another tab has open already closes this tab and selects that one
                     return Tabs.TabItems.Contains(tab) ? tab : Tabs.SelectedItem as TabViewItem;
                 case TabKind.Start:
@@ -438,8 +444,11 @@ namespace FluentAllocation.Views
             added = !(Tabs.SelectedItem is TabViewItem { Content: Border { Child: StartPage } });
             if (added) AddStartTab();
             tab = (TabViewItem)Tabs.SelectedItem;
-            return ((StartPage)((Border)tab.Content).Child).ViewModel;
+            return StartOf(tab);
         }
+
+        // the view model of the start page a tab shows
+        private static StartViewModel StartOf(TabViewItem tab) => ((StartPage)((Border)tab.Content).Child).ViewModel;
 
         // the paths of the dropped files; a folder and a file without a path are left out
         private static async Task<List<string>> DroppedPaths(DataPackageView data)
@@ -510,18 +519,6 @@ namespace FluentAllocation.Views
                 if (element is TabViewItem) return true;
             }
             return false;
-        }
-
-        // the first element called name under parent, in visual tree order; null without one
-        private static FrameworkElement? Find(DependencyObject parent, string name)
-        {
-            for (int index = 0; index < VisualTreeHelper.GetChildrenCount(parent); index++)
-            {
-                DependencyObject child = VisualTreeHelper.GetChild(parent, index);
-                if (child is FrameworkElement element && element.Name == name) return element;
-                if (Find(child, name) is FrameworkElement inner) return inner;
-            }
-            return null;
         }
     }
 }
