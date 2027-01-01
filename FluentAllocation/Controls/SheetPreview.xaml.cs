@@ -83,7 +83,7 @@ namespace FluentAllocation.Controls
 
             // the frame: the corner, a letter per column, a number per row
             Place(0, 0, string.Empty, SheetCellKind.Frame);
-            for (int column = 1; column <= headers.Length; column++) Place(0, column, ((char)('A' + column - 1)).ToString(), SheetCellKind.Frame);
+            for (int column = 1; column <= headers.Length; column++) Place(0, column, ColumnLetters(column), SheetCellKind.Frame);
             for (int row = 1; row < rows.Length + 3; row++) Place(row, 0, row.ToString(), SheetCellKind.Frame);
 
             // row 1, the header
@@ -104,6 +104,17 @@ namespace FluentAllocation.Controls
                     Place(row + 2, column, text, int.TryParse(text, out _) ? SheetCellKind.Number : SheetCellKind.Text);
                 }
             }
+        }
+
+        // the letters of a column, as a spreadsheet names it:
+        // 1  → "A"
+        // 26 → "Z"
+        // 27 → "AA"
+        private static string ColumnLetters(int column)
+        {
+            string letters = string.Empty;
+            for (; column > 0; column = (column - 1) / 26) letters = (char)('A' + (column - 1) % 26) + letters;
+            return letters;
         }
 
         // places one cell at row and column; its template is the resource called after its kind:
