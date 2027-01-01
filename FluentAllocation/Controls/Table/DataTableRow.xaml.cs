@@ -78,6 +78,12 @@ namespace FluentAllocation.Controls
             for (int index = 0; index < Cells.Children.Count; index++) ((DataTableCell)Cells.Children[index]).SetMarked(index == column);
         }
 
+        // hides the content of the cell in the given column under its editor, and of no other; -1 hides none
+        public void Edit(int column)
+        {
+            for (int index = 0; index < Cells.Children.Count; index++) ((DataTableCell)Cells.Children[index]).SetEdited(index == column);
+        }
+
         // the table captures the pointer for a press, so the release reaches the cells through the table; the cell
         // in the given column is the one under the pointer
         public void Release(int hoveredColumn)

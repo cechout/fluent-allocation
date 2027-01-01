@@ -23,6 +23,8 @@
             BasedOn="{StaticResource DefaultButtonStyle}"
             TargetType="Button">
             <Setter Property="Padding" Value="0" />
+            <!--  focus visual margin; on the edge of the info-button, since the platform margin of -3 reaches into the title before it  -->
+            <Setter Property="FocusVisualMargin" Value="0" />
             <Setter Property="HorizontalContentAlignment" Value="Center" />
             <Setter Property="VerticalContentAlignment" Value="Center" />
             <Setter Property="Template">
