@@ -49,9 +49,9 @@ namespace FluentAllocation.Controls
         // (the menu-button takes the place of the sort arrow while it shows)
         //
         // the sum of (first cut):
-        // - before the column title: margin 4 + border 1 + padding 8 = 13
+        // - before the column title: margin 4 + border 1 + padding 7 = 12, which is TextInset
         // - after the column title: room 5 + menu-button 28 + margin 4 = 37
-        public const double HeaderChrome = 50;
+        public const double HeaderChrome = 49;
 
         // --- editors ---
         public static readonly Thickness EditorPadding = new(10, 8, 6, 3); // puts the text of an editor on the line of the cell text (first cut)
@@ -486,7 +486,7 @@ namespace FluentAllocation.Controls
             if (columns.Count != _fits.Length) return; // a rebuild lays them out anyway
             for (int index = 0; index < columns.Count; index++)
             {
-                if (columns[index].FitsContent && FitWidth(columns[index], index) != _fits[index])
+                if (columns[index].FitsContent && FitWidth(columns[index]) != _fits[index])
                 {
                     UpdateWidths();
                     return;
@@ -497,15 +497,14 @@ namespace FluentAllocation.Controls
         // the width of a column that fits its content, whichever needs more:
         // - its column title with HeaderChrome
         // - the widest text of every row, filtered or not (so the width holds still), with TextInset on both sides
-        //   (measured on the texts with the most characters, 50 of them at most)
+        //   (measured on the 50 texts with the most characters, since a shorter text of wide letters can be the widest)
         // NaN for a column that takes a share
-        private double FitWidth(TableColumn column, int index)
+        private double FitWidth(TableColumn column)
         {
             if (!column.FitsContent || _model == null) return double.NaN;
             double header = HeaderChrome + TextWidth(column.Header);
-            int longest = _model.Rows.Count == 0 ? 0 : _model.Rows.Max(row => row.Cells[column.CellIndex].Text.Length);
-            double content = _model.Rows.Select(row => row.Cells[column.CellIndex].Text).Where(text => text.Length == longest)
-                .Distinct().Take(50).Select(TextWidth).DefaultIfEmpty(0).Max() + 2 * TextInset;
+            double content = _model.Rows.Select(row => row.Cells[column.CellIndex].Text).Distinct()
+                .OrderByDescending(text => text.Length).Take(50).Select(TextWidth).DefaultIfEmpty(0).Max() + 2 * TextInset;
             return Math.Ceiling(Math.Max(header, content));
         }
 
