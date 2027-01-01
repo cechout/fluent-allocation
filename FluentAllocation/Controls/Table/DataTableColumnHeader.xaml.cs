@@ -24,8 +24,7 @@ namespace FluentAllocation.Controls
         private bool _pointerIn; // the pointer is over the column header of this column
         private bool _menuOpen;
 
-        // ms two clicks may lie apart to be a double click, as set in Windows
-        private static readonly long DoubleClickTime = GetDoubleClickTime();
+        private static readonly long DoubleClickTime = GetDoubleClickTime(); // ms two clicks may lie apart, as set in Windows
 
         // https://learn.microsoft.com/windows/win32/api/winuser/nf-winuser-getdoubleclicktime
         [System.Runtime.InteropServices.DllImport("user32.dll")]
